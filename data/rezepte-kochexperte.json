@@ -1,19 +1,19 @@
 [
   {
     "name": "Raclette",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [],
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 2.5,
+        "menge": 2.2,
         "einheit": "kg",
         "name": "Kartoffeln, festkochend",
         "kategorie": "Obst & Gemüse"
       },
       {
-        "menge": 1400,
+        "menge": 1300,
         "einheit": "g",
         "name": "Raclettekäse in Scheiben",
         "kategorie": "Kühlregal"
@@ -55,7 +55,7 @@
         "kategorie": "Obst & Gemüse"
       },
       {
-        "menge": 400,
+        "menge": 350,
         "einheit": "g",
         "name": "Kochschinken oder Bacon",
         "kategorie": "Fleisch & Fisch"
@@ -77,7 +77,7 @@
   },
   {
     "name": "Würstchen im Blätterteig (mit Feta-Variante)",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [],
     "von": "Kochexperte",
@@ -123,7 +123,7 @@
   },
   {
     "name": "Katerbrunch mit Rührei",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegetarisch"
@@ -131,7 +131,7 @@
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 18,
+        "menge": 16,
         "einheit": "Stück",
         "name": "Eier",
         "kategorie": "Kühlregal"
@@ -143,7 +143,7 @@
         "kategorie": "Kühlregal"
       },
       {
-        "menge": 14,
+        "menge": 12,
         "einheit": "Stück",
         "name": "Aufbackbrötchen",
         "kategorie": "Brot & Backwaren"
@@ -161,7 +161,7 @@
         "kategorie": "Kühlregal"
       },
       {
-        "menge": 400,
+        "menge": 350,
         "einheit": "g",
         "name": "Käseaufschnitt",
         "kategorie": "Kühlregal"
@@ -217,7 +217,7 @@
       {
         "menge": 0,
         "einheit": "",
-        "name": "optional 300 g Wurstaufschnitt",
+        "name": "optional 250 g Wurstaufschnitt",
         "kategorie": "Fleisch & Fisch"
       }
     ],
@@ -225,14 +225,14 @@
   },
   {
     "name": "Chili sin/con Carne mit Reis",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [],
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 1,
-        "einheit": "kg",
+        "menge": 900,
+        "einheit": "g",
         "name": "Rinderhack",
         "kategorie": "Fleisch & Fisch"
       },
@@ -303,8 +303,8 @@
         "kategorie": "Obst & Gemüse"
       },
       {
-        "menge": 1,
-        "einheit": "kg",
+        "menge": 900,
+        "einheit": "g",
         "name": "Reis",
         "kategorie": "Vorrat"
       },
@@ -319,7 +319,7 @@
   },
   {
     "name": "Porridge-Bar",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegetarisch"
@@ -327,7 +327,7 @@
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 500,
+        "menge": 450,
         "einheit": "g",
         "name": "Haferflocken, zart",
         "kategorie": "Vorrat"
@@ -339,8 +339,8 @@
         "kategorie": "Kühlregal"
       },
       {
-        "menge": 1,
-        "einheit": "l",
+        "menge": 800,
+        "einheit": "ml",
         "name": "Wasser",
         "kategorie": "Getränke"
       },
@@ -385,13 +385,13 @@
   },
   {
     "name": "Kartoffel-Lauch-Suppe",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [],
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 2,
+        "menge": 1.8,
         "einheit": "kg",
         "name": "Kartoffeln",
         "kategorie": "Obst & Gemüse"
@@ -415,7 +415,7 @@
         "kategorie": "Obst & Gemüse"
       },
       {
-        "menge": 2.5,
+        "menge": 2.2,
         "einheit": "l",
         "name": "Gemüsebrühe",
         "kategorie": "Obst & Gemüse"
@@ -455,7 +455,7 @@
   },
   {
     "name": "Blechpizza zum Selberbelegen",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [],
     "von": "Kochexperte",
@@ -479,7 +479,7 @@
         "kategorie": "Sonstiges"
       },
       {
-        "menge": 800,
+        "menge": 700,
         "einheit": "g",
         "name": "Mozzarella, gerieben",
         "kategorie": "Kühlregal"
@@ -531,7 +531,7 @@
   },
   {
     "name": "Pfannkuchen",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegetarisch"
@@ -539,20 +539,20 @@
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 500,
+        "menge": 450,
         "einheit": "g",
         "name": "Mehl",
         "kategorie": "Vorrat"
       },
       {
-        "menge": 6,
+        "menge": 5,
         "einheit": "Stück",
         "name": "Eier",
         "kategorie": "Kühlregal"
       },
       {
-        "menge": 1,
-        "einheit": "l",
+        "menge": 900,
+        "einheit": "ml",
         "name": "Milch",
         "kategorie": "Kühlregal"
       },
@@ -593,11 +593,11 @@
         "kategorie": "Kühlregal"
       }
     ],
-    "zubereitung": "1. Mehl, Eier, Milch, Zucker und Salz glatt rühren, 10 Minuten ruhen lassen.\n2. In zwei Pfannen parallel dünn ausbacken, im Ofen bei 80 °C warm halten. Ergibt rund 20 Stück."
+    "zubereitung": "1. Mehl, Eier, Milch, Zucker und Salz glatt rühren, 10 Minuten ruhen lassen.\n2. In zwei Pfannen parallel dünn ausbacken, im Ofen bei 80 °C warm halten. Ergibt rund 18 Stück."
   },
   {
     "name": "Reste-Pasta in Tomatensoße",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegetarisch"
@@ -605,8 +605,8 @@
     "von": "Kochexperte",
     "zutaten": [
       {
-        "menge": 1,
-        "einheit": "kg",
+        "menge": 900,
+        "einheit": "g",
         "name": "Nudeln",
         "kategorie": "Vorrat"
       },
@@ -651,7 +651,7 @@
   },
   {
     "name": "Popcorn aus dem Topf",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegan",
@@ -683,7 +683,7 @@
   },
   {
     "name": "Schoko-Blechkuchen ohne Ei",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegan",
@@ -744,7 +744,7 @@
   },
   {
     "name": "Gemüsesticks mit Dip",
-    "portionen": 7,
+    "portionen": 6.4,
     "link": "",
     "tags": [
       "vegan",
