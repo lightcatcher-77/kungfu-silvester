@@ -3,6 +3,9 @@ import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName } from "./util.js";
 import { renderIdeen } from "./pages/ideen.js";
 import { renderProgramm } from "./pages/programm.js";
+import { renderEssen } from "./pages/essen.js";
+import { renderRezepte } from "./pages/rezepte.js";
+import { renderLeute } from "./pages/leute.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
 const $view = document.getElementById("view");
@@ -51,12 +54,12 @@ const pages = {
   start: renderStart,
   ideen: renderIdeen,
   programm: renderProgramm,
-  essen: soon("Essensplan", "🥟", "Alle Mahlzeiten mit Köchen, Rezepten und Portionen.", 3),
+  essen: renderEssen,
   mehr: renderMore,
-  rezepte: soon("Rezepte", "📖", "Rezeptsammlung mit automatischer Mengenumrechnung.", 3),
+  rezepte: renderRezepte,
   einkauf: soon("Einkaufsliste", "🛒", "Entsteht automatisch aus den Rezepten, abhakbar mit Zuständigen.", 4),
   kosten: soon("Kosten", "💰", "Wer hat was bezahlt, und wer überweist wem.", 4),
-  leute: soon("Leute", "🐼", "Wer ist dabei, wer isst vegetarisch, wer hat Allergien.", 3),
+  leute: renderLeute,
 };
 let cleanup = null;
 

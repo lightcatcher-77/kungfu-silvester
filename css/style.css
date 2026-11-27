@@ -168,3 +168,25 @@ dialog p { color: var(--muted); margin: 0; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 380px) { .row2 { grid-template-columns: 1fr; } }
 .seg.days button { flex: 1 1 0; padding: 0 6px; font-size: .85rem; }
+
+/* Etappe 3: Leute, Rezepte, Essen */
+.person { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.person .meta { margin: 0; }
+.chips { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.chips legend { font-weight: 700; font-size: .9rem; margin-bottom: 6px; }
+.chip { display: inline-flex !important; align-items: center; gap: 6px !important; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; font-weight: 600 !important; cursor: pointer; }
+.chip input { width: auto; min-height: 0; accent-color: var(--gold); }
+.recipe-head { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; color: var(--text); font: inherit; text-align: left; padding: 0; cursor: pointer; }
+.recipe-head b { font-family: var(--font-head); font-size: 1.15rem; }
+.tags { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 0; }
+.tag { font-size: .75rem; padding: 2px 8px; border-radius: 999px; background: rgba(76,175,99,.15); border: 1px solid rgba(76,175,99,.4); }
+.ingr { margin: 10px 0; padding-left: 20px; }
+.ingr li { margin: 2px 0; }
+.prep { white-space: normal; }
+.meal-art { margin: 0; font-size: .8rem; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .04em; }
+.meal-card h3 { margin: 2px 0; }
+.meal-card.open { border-style: dashed; }
+.warn { background: rgba(245,197,66,.12); border: 1px solid rgba(245,197,66,.4); border-radius: 10px; padding: 6px 10px; font-size: .85rem; }
+details summary { cursor: pointer; font-weight: 700; color: var(--gold-2); margin-top: 6px; }
+.linkbtn { background: none; border: 0; color: var(--gold-2); text-decoration: underline; font: inherit; cursor: pointer; padding: 0 4px; }
+.toast { white-space: nowrap; }

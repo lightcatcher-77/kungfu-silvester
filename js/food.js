@@ -1,0 +1,86 @@
+// Gemeinsame Logik für Leute, Rezepte, Essensplan und Einkauf
+import { DAYS } from "./util.js";
+
+export const DIETS = { alles: "isst alles", vegetarisch: "vegetarisch", vegan: "vegan" };
+export const TAGS = { vegetarisch: "🌱 vegetarisch", vegan: "🥬 vegan", glutenfrei: "🌾 glutenfrei", laktosefrei: "🥛 laktosefrei" };
+
+// Feste Mahlzeiten-Slots (anpassbar über eigene Mahlzeiten)
+export const DEFAULT_SLOTS = [
+  { tag: "2026-12-31", art: "Abendessen", zeit: "19:00" },
+  { tag: "2026-12-31", art: "Mitternachtssnack", zeit: "00:30" },
+  { tag: "2027-01-01", art: "Katerfrühstück / Brunch", zeit: "11:00" },
+  { tag: "2027-01-01", art: "Abendessen", zeit: "19:00" },
+  { tag: "2027-01-01", art: "Snacks", zeit: "" },
+  { tag: "2027-01-02", art: "Frühstück", zeit: "09:30" },
+  { tag: "2027-01-02", art: "Mittagessen", zeit: "13:00" },
+  { tag: "2027-01-02", art: "Abendessen", zeit: "19:00" },
+  { tag: "2027-01-03", art: "Frühstück", zeit: "09:30" },
+  { tag: "2027-01-03", art: "Mittagessen", zeit: "12:30" },
+].map((s) => ({ ...s, id: slotId(s.tag, s.art) }));
+
+export function slotId(tag, art) {
+  return tag + "_" + art.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+/** Vereinigt Standard-Slots mit gespeicherten Mahlzeiten. Ausgeblendete Slots fallen weg. */
+export function mealsForDay(tag, stored) {
+  const byId = new Map(stored.map((m) => [m.id, m]));
+  const list = DEFAULT_SLOTS.filter((s) => s.tag === tag).map((s) => ({ ...s, ...(byId.get(s.id) || {}), standard: true }));
+  for (const m of stored) if (m.tag === tag && !DEFAULT_SLOTS.some((s) => s.id === m.id)) list.push(m);
+  const key = (z) => { if (!z) return 9999; const [h, mm] = z.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + mm; };
+  return list.filter((m) => !m.ausgeblendet).sort((a, b) => key(a.zeit) - key(b.zeit));
+}
+
+export function allMeals(stored) { return DAYS.flatMap((d) => mealsForDay(d.id, stored)); }
+
+// ---- Zutaten ----
+const UNITS = ["g", "kg", "ml", "l", "el", "tl", "stk", "stück", "pck", "packung", "dose", "dosen", "bund", "prise", "becher", "flasche", "flaschen", "glas", "zehe", "zehen", "scheiben", "tasse"];
+const CATS = [
+  ["Obst & Gemüse", /apfel|banane|zitrone|limette|orange|beere|tomate|gurke|paprika|zwiebel|knoblauch|kartoffel|möhre|karotte|salat|spinat|zucchini|aubergine|pilz|champignon|lauch|ingwer|kräuter|petersilie|basilikum|schnittlauch|avocado|kohl|brokkoli|frühlingszwiebel|chili|obst|gemüse|trauben|mais/],
+  ["Kühlregal", /milch|butter|sahne|käse|joghurt|quark|ei\b|eier|schmand|mozzarella|feta|parmesan|frischkäse|crème|creme|tofu|raclette/],
+  ["Fleisch & Fisch", /fleisch|hack|hähnchen|huhn|pute|schwein|rind|wurst|speck|schinken|lachs|fisch|garnele|salami|bacon/],
+  ["Brot & Backwaren", /brot|brötchen|toast|baguette|croissant|wrap|tortilla|laugen/],
+  ["Vorrat", /mehl|zucker|salz|pfeffer|öl|essig|nudel|pasta|reis|linsen|bohnen|kichererbsen|brühe|gewürz|paprikapulver|curry|senf|ketchup|mayo|soße|sauce|honig|marmelade|nutella|müsli|haferflocken|backpulver|hefe|dose|tomatenmark|passata|kokosmilch|sojasauce|nüsse|chips|schokolade/],
+  ["Getränke", /wasser|saft|cola|limo|bier|wein|sekt|prosecco|kaffee|tee|sprite|tonic|gin|wodka|rum|mate/],
+  ["Tiefkühl", /tk |tiefkühl|eis\b|pommes|tk-/],
+];
+export function guessCategory(name) {
+  const n = " " + name.toLowerCase() + " ";
+  for (const [cat, re] of CATS) if (re.test(n)) return cat;
+  return "Sonstiges";
+}
+
+/** "200 g Mehl" -> {menge: 200, einheit: "g", name: "Mehl"} */
+export function parseIngredient(line) {
+  const m = line.trim().match(/^(\d+(?:[.,]\d+)?|\d+\/\d+|½|¼)?\s*([a-zA-ZäöüÄÖÜ.]+)?\s*(.*)$/);
+  if (!m) return { menge: 0, einheit: "", name: line.trim() };
+  let [, num, unit, rest] = m;
+  let menge = 0;
+  if (num) menge = num === "½" ? 0.5 : num === "¼" ? 0.25 : num.includes("/") ? num.split("/").reduce((a, b) => Number(a) / Number(b)) : parseFloat(num.replace(",", "."));
+  if (unit && !UNITS.includes(unit.toLowerCase().replace(".", ""))) { rest = (unit + " " + rest).trim(); unit = ""; }
+  if (!num && unit) { rest = (unit + " " + rest).trim(); unit = ""; }
+  const name = (rest || "").trim() || line.trim();
+  return { menge, einheit: (unit || "").replace(".", ""), name, kategorie: guessCategory(name) };
+}
+export function formatIngredient(z, factor = 1) {
+  const q = z.menge ? fmtNum(z.menge * factor) : "";
+  return [q, z.einheit, z.name].filter(Boolean).join(" ");
+}
+export function fmtNum(n) {
+  if (!n) return "";
+  const r = n >= 10 ? Math.round(n) : Math.round(n * 10) / 10;
+  return String(r).replace(".", ",");
+}
+
+/** Prüft, ob ein Rezept für alle Teilnehmenden passt. Gibt Warnungen zurück. */
+export function dietWarnings(rezept, leute) {
+  if (!rezept) return [];
+  const tags = rezept.tags || [];
+  const w = [];
+  const vegan = leute.filter((p) => p.ernaehrung === "vegan").map((p) => p.name);
+  const veg = leute.filter((p) => p.ernaehrung === "vegetarisch").map((p) => p.name);
+  if (vegan.length && !tags.includes("vegan")) w.push(`nicht vegan (${vegan.join(", ")})`);
+  if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
+  return w;
+}
+export function headcount(leute) { return leute.filter((p) => p.dabei !== false).length; }

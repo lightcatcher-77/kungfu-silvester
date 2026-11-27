@@ -1,0 +1,85 @@
+import { watch, add, update, remove } from "../store.js";
+import { esc, myName, lines, toast } from "../util.js";
+import { TAGS, parseIngredient, formatIngredient } from "../food.js";
+
+export function renderRezepte(el) {
+  let rezepte = [];
+  let editing = null;
+  let open = new Set();
+  let q = "";
+
+  el.innerHTML = `
+    <div class="pagehead"><h1>📖 Rezepte</h1><button class="btn primary" id="new" type="button">+ Rezept</button></div>
+    <input id="q" type="search" placeholder="Rezept suchen" style="margin:10px 0 14px">
+    <div id="form-slot"></div>
+    <div id="list"></div>`;
+  const $slot = el.querySelector("#form-slot");
+  const $list = el.querySelector("#list");
+  el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: 4 }); });
+  el.querySelector("#q").addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
+
+  function showForm(r) {
+    $slot.innerHTML = `
+      <form class="card form" id="f">
+        <h3>${editing ? "Rezept bearbeiten" : "Neues Rezept"}</h3>
+        <label>Name<input name="name" required maxlength="80" value="${esc(r.name)}" placeholder="z. B. Raclette"></label>
+        <div class="row2">
+          <label>Für wie viele Portionen?<input name="portionen" type="number" min="1" required value="${esc(r.portionen || 4)}"></label>
+          <label>Link (optional)<input name="link" type="url" value="${esc(r.link)}" placeholder="https://"></label>
+        </div>
+        <label>Zutaten <small class="muted">(eine pro Zeile, z. B. „200 g Mehl“, „2 Zwiebeln“)</small>
+          <textarea name="zutaten" rows="6" required>${esc((r.zutaten || []).map((z) => formatIngredient(z)).join("\n"))}</textarea></label>
+        <label>Zubereitung<textarea name="zubereitung" rows="4">${esc(r.zubereitung)}</textarea></label>
+        <fieldset class="chips"><legend>Passt für</legend>
+          ${Object.entries(TAGS).map(([k, v]) => `<label class="chip"><input type="checkbox" name="tags" value="${k}" ${(r.tags || []).includes(k) ? "checked" : ""}>${v}</label>`).join("")}
+        </fieldset>
+        <div class="actions"><button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
+      </form>`;
+    const f = $slot.querySelector("#f");
+    f.name.focus();
+    f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = {
+        name: f.name.value.trim(), portionen: Number(f.portionen.value) || 1, link: f.link.value.trim(),
+        zutaten: f.zutaten.value.split("\n").map((l) => l.trim()).filter(Boolean).map(parseIngredient),
+        zubereitung: f.zubereitung.value.trim(), tags: [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value),
+      };
+      if (editing) await update("rezepte", editing, data); else await add("rezepte", { ...data, von: myName() });
+      $slot.innerHTML = ""; editing = null; toast("Rezept gespeichert 📖");
+    });
+    f.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function draw() {
+    const list = rezepte.filter((r) => !q || r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>${q ? "Nichts gefunden." : "Noch keine Rezepte. Wer hat ein Lieblingsgericht?"}</p></div>`; return; }
+    $list.innerHTML = list.map((r) => `
+      <article class="card recipe" data-id="${r.id}">
+        <button class="recipe-head" data-act="toggle" type="button" aria-expanded="${open.has(r.id)}">
+          <span><b>${esc(r.name)}</b><small class="meta"> · ${r.portionen} Portionen · ${r.zutaten?.length || 0} Zutaten</small></span><span>${open.has(r.id) ? "▴" : "▾"}</span>
+        </button>
+        ${(r.tags || []).length ? `<p class="tags">${r.tags.map((t) => `<span class="tag">${TAGS[t] || esc(t)}</span>`).join("")}</p>` : ""}
+        ${open.has(r.id) ? `
+          <ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z))}</li>`).join("")}</ul>
+          ${r.zubereitung ? `<p class="prep">${esc(r.zubereitung).replace(/\n/g, "<br>")}</p>` : ""}
+          ${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">Zum Originalrezept ↗</a></p>` : ""}
+          <p class="meta">Eingetragen von ${esc(r.von || "?")}</p>
+          <div class="idea-actions">
+            <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
+            ${r.von === myName() ? `<button class="btn small ghost danger" data-act="del" type="button">Löschen</button>` : ""}
+          </div>` : ""}
+      </article>`).join("");
+  }
+
+  $list.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!r) return;
+    if (b.dataset.act === "toggle") { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); }
+    else if (b.dataset.act === "edit") { editing = r.id; showForm(r); }
+    else if (b.dataset.sure) { await remove("rezepte", r.id); toast("Gelöscht"); }
+    else { b.dataset.sure = "1"; b.textContent = "Wirklich löschen?"; }
+  });
+
+  return watch("rezepte", (l) => { rezepte = l; draw(); });
+}

@@ -1,0 +1,114 @@
+import { watch, add, set, toggleInList } from "../store.js";
+import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
+import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient } from "../food.js";
+
+export function renderEssen(el) {
+  let stored = [], rezepte = [], leute = [];
+  let day = ls.get("ks:essday") || todayOrFirst();
+  let editing = null; // Mahlzeit-Objekt
+
+  el.innerHTML = `
+    <div class="pagehead"><h1>🥟 Essensplan</h1><button class="btn primary" id="new" type="button">+ Mahlzeit</button></div>
+    <div class="seg days">${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}</div>
+    <p class="muted center" id="hc"></p>
+    <div id="form-slot"></div>
+    <div id="list"></div>
+    <div class="grid2" style="margin-top:14px">
+      <a class="tile" href="#rezepte"><span class="ico">📖</span><b>Rezepte</b><small>Sammlung ansehen</small></a>
+      <a class="tile" href="#leute"><span class="ico">🐼</span><b>Leute</b><small>Wer isst was</small></a>
+    </div>`;
+  const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
+  const setDay = (d) => { day = d; ls.set("ks:essday", d); el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); $slot.innerHTML = ""; draw(); };
+  el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
+  el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
+
+  const defaultPortions = () => headcount(leute) || 8;
+
+  function showForm() {
+    const m = editing;
+    $slot.innerHTML = `
+      <form class="card form" id="f">
+        <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
+        ${m.neu ? `<label>Was für eine Mahlzeit?<input name="art" required maxlength="40" placeholder="z. B. Mittagessen"></label>` : ""}
+        <label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
+          ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
+        <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Reste vom Vortag"></label>
+        <div class="row2">
+          <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
+          <label>Portionen<input name="portionen" type="number" min="1" value="${esc(m.portionen || defaultPortions())}"></label>
+        </div>
+        <label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>
+        <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
+        <div class="actions">
+          ${!m.neu ? `<button class="btn ghost danger" type="button" id="hide">${m.standard ? "Mahlzeit streichen" : "Löschen"}</button>` : ""}
+          <button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button>
+        </div>
+        <p class="muted"><small>Fehlt das Rezept? <a href="#rezepte">Neues Rezept anlegen</a></small></p>
+      </form>`;
+    const f = $slot.querySelector("#f");
+    f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    f.querySelector("#hide")?.addEventListener("click", async () => { await set("mahlzeiten", m.id, { tag: m.tag, art: m.art, ausgeblendet: true }); $slot.innerHTML = ""; toast("Gestrichen"); });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const r = rezepte.find((x) => x.id === f.rezeptId.value);
+      const data = {
+        tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
+        rezeptId: f.rezeptId.value, gericht: f.gericht.value.trim() || (r ? r.name : ""),
+        portionen: Number(f.portionen.value) || defaultPortions(), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
+      };
+      await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
+      $slot.innerHTML = ""; editing = null; toast("Gespeichert 🥟");
+    });
+    f.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function draw() {
+    el.querySelector("#hc").innerHTML = `<small>${headcount(leute) ? headcount(leute) + " Leute eingetragen" : "Noch niemand bei „Leute“ eingetragen, Standard: 8 Portionen"}</small>`;
+    const meals = mealsForDay(day, stored);
+    const me = myName();
+    $list.innerHTML = meals.map((m) => {
+      const r = rezepte.find((x) => x.id === m.rezeptId);
+      const warn = dietWarnings(r, leute);
+      const cooking = (m.koeche || []).includes(me);
+      const factor = r ? (m.portionen || defaultPortions()) / (r.portionen || 1) : 1;
+      return `
+      <article class="card meal-card ${m.gericht || r ? "" : "open"}" data-id="${m.id}">
+        <div class="idea-top">
+          <div>
+            <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
+            <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
+            <p class="meta">${m.koeche?.length ? "👩‍🍳 " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${m.portionen || defaultPortions()} Portionen` : ""}</p>
+          </div>
+          <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "✓ Ich koche" : "Ich koche mit"}</button>
+        </div>
+        ${warn.length ? `<p class="warn">⚠️ ${warn.map(esc).join("; ")}</p>` : ""}
+        ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
+        ${r ? `<details><summary>Zutaten für ${m.portionen || defaultPortions()} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
+        <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button></div>
+      </article>`;
+    }).join("") || `<div class="card empty"><span class="cookie">🥠</span><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
+    const hidden = stored.filter((m) => m.tag === day && m.ausgeblendet);
+    if (hidden.length) $list.insertAdjacentHTML("beforeend", `<p class="center"><small class="muted">Gestrichen: ${hidden.map((h) => `<button class="linkbtn" data-restore="${h.id}" type="button">${esc(h.art)} zurückholen</button>`).join(" ")}</small></p>`);
+  }
+
+  $list.addEventListener("click", async (e) => {
+    const rs = e.target.closest("[data-restore]");
+    if (rs) { await set("mahlzeiten", rs.dataset.restore, { ausgeblendet: false }); return; }
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const m = mealsForDay(day, stored).find((x) => x.id === b.closest("[data-id]").dataset.id); if (!m) return;
+    if (b.dataset.act === "edit") { editing = m; showForm(); }
+    else if (b.dataset.act === "cook") {
+      const on = !(m.koeche || []).includes(myName());
+      if (!stored.some((s) => s.id === m.id)) await set("mahlzeiten", m.id, { tag: m.tag, art: m.art, zeit: m.zeit || "", koeche: [] });
+      await toggleInList("mahlzeiten", m.id, "koeche", myName(), on);
+    }
+  });
+
+  setDay(day);
+  const us = [
+    watch("mahlzeiten", (l) => { stored = l; draw(); }),
+    watch("rezepte", (l) => { rezepte = l; draw(); }),
+    watch("leute", (l) => { leute = l; draw(); }),
+  ];
+  return () => us.forEach((u) => u());
+}

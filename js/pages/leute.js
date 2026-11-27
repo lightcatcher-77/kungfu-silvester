@@ -1,0 +1,64 @@
+import { watch, set, remove } from "../store.js";
+import { esc, myName, toast } from "../util.js";
+import { DIETS, headcount } from "../food.js";
+
+const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
+
+export function renderLeute(el) {
+  let leute = [];
+  el.innerHTML = `
+    <h1>🐼 Leute</h1>
+    <p class="muted">Wer ist dabei und was isst wer? Daraus rechnet der Essensplan die Portionen und warnt bei unpassenden Gerichten.</p>
+    <form class="card form" id="f">
+      <h3 id="ftitle">Mich eintragen</h3>
+      <label>Name<input name="name" required maxlength="30" value="${esc(myName())}"></label>
+      <label>Ernährung<select name="ernaehrung">${Object.entries(DIETS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+      <label>Allergien / Unverträglichkeiten / mag ich gar nicht<input name="allergien" maxlength="200" placeholder="z. B. Nüsse, Koriander"></label>
+      <div class="actions"><button class="btn primary" type="submit">Speichern</button></div>
+    </form>
+    <div id="count" class="muted center"></div>
+    <div id="list"></div>`;
+  const f = el.querySelector("#f");
+  const $list = el.querySelector("#list");
+
+  const fill = (p) => {
+    f.name.value = p.name; f.ernaehrung.value = p.ernaehrung || "alles"; f.allergien.value = p.allergien || "";
+    el.querySelector("#ftitle").textContent = p.name === myName() ? "Mich eintragen" : `${p.name} bearbeiten`;
+  };
+
+  f.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const name = f.name.value.trim();
+    await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true });
+    toast("Gespeichert 🐼");
+    f.name.value = myName(); fill(leute.find((p) => p.name === myName()) || { name: myName() });
+  });
+
+  $list.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const p = leute.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!p) return;
+    if (b.dataset.act === "edit") { fill(p); f.scrollIntoView({ behavior: "smooth" }); }
+    else if (b.dataset.sure) { await remove("leute", p.id); }
+    else { b.dataset.sure = "1"; b.textContent = "Sicher?"; }
+  });
+
+  function draw() {
+    el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} Leute dabei</p>` : "";
+    if (!leute.length) { $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
+    $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
+      <div class="card person" data-id="${p.id}">
+        <div><b>${esc(p.name)}</b>
+          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · ⚠️ " + esc(p.allergien) : ""}</p></div>
+        <div class="idea-actions">
+          <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
+          <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
+        </div>
+      </div>`).join("");
+  }
+
+  return watch("leute", (l) => {
+    leute = l; draw();
+    const me = leute.find((p) => p.name === myName());
+    if (me && f.name.value === myName()) fill(me);
+  });
+}

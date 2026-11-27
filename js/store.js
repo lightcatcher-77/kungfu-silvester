@@ -61,6 +61,12 @@ export async function add(name, data) {
   const all = demoRead(name); const id = newId(); all[id] = doc; demoWrite(name, all); return id;
 }
 
+/** Legt ein Dokument mit fester id an oder ergänzt es. */
+export async function set(name, id, data) {
+  if (mode === "firebase") return fs.setDoc(fs.doc(col(name), id), data, { merge: true });
+  const all = demoRead(name); all[id] = { ...(all[id] || { erstellt: Date.now() }), ...data }; demoWrite(name, all);
+}
+
 export async function update(name, id, data) {
   if (mode === "firebase") return fs.updateDoc(fs.doc(col(name), id), data);
   const all = demoRead(name); all[id] = { ...all[id], ...data }; demoWrite(name, all);
