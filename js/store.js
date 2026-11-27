@@ -1,0 +1,82 @@
+// Datenschicht: Firestore, wenn konfiguriert, sonst Demo-Modus mit localStorage.
+// Alle Daten liegen unter gruppen/<code>/<sammlung>/<dokument>.
+import { firebaseConfig } from "./firebase-config.js";
+
+const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
+let mode = "demo";
+let fs = null;     // Firestore-Funktionen
+let db = null;
+let group = null;
+
+export function isDemo() { return mode === "demo"; }
+
+export async function initStore(groupCode) {
+  group = groupCode;
+  if (!firebaseConfig) return;
+  const [{ initializeApp }, auth, firestore] = await Promise.all([
+    import(FB + "firebase-app.js"),
+    import(FB + "firebase-auth.js"),
+    import(FB + "firebase-firestore.js"),
+  ]);
+  const app = initializeApp(firebaseConfig);
+  await auth.signInAnonymously(auth.getAuth(app));
+  db = firestore.initializeFirestore(app, {
+    localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),
+  });
+  fs = firestore;
+  mode = "firebase";
+}
+
+const col = (name) => fs.collection(db, "gruppen", group, name);
+
+// ---- Demo-Modus ----
+const listeners = new Map();
+const demoKey = (name) => `ks:${group}:${name}`;
+function demoRead(name) {
+  try { return JSON.parse(localStorage.getItem(demoKey(name))) || {}; } catch { return {}; }
+}
+function demoWrite(name, data) {
+  try { localStorage.setItem(demoKey(name), JSON.stringify(data)); } catch {}
+  (listeners.get(name) || []).forEach((cb) => cb(toList(data)));
+}
+const toList = (obj) => Object.entries(obj).map(([id, v]) => ({ id, ...v }));
+const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+// ---- Öffentliche API ----
+/** Ruft cb bei jeder Änderung mit der ganzen Liste auf. Gibt eine Abmelde-Funktion zurück. */
+export function watch(name, cb) {
+  if (mode === "firebase") {
+    return fs.onSnapshot(col(name), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+  }
+  const arr = listeners.get(name) || [];
+  arr.push(cb);
+  listeners.set(name, arr);
+  cb(toList(demoRead(name)));
+  return () => listeners.set(name, (listeners.get(name) || []).filter((f) => f !== cb));
+}
+
+export async function add(name, data) {
+  const doc = { ...data, erstellt: Date.now() };
+  if (mode === "firebase") return (await fs.addDoc(col(name), doc)).id;
+  const all = demoRead(name); const id = newId(); all[id] = doc; demoWrite(name, all); return id;
+}
+
+export async function update(name, id, data) {
+  if (mode === "firebase") return fs.updateDoc(fs.doc(col(name), id), data);
+  const all = demoRead(name); all[id] = { ...all[id], ...data }; demoWrite(name, all);
+}
+
+export async function remove(name, id) {
+  if (mode === "firebase") return fs.deleteDoc(fs.doc(col(name), id));
+  const all = demoRead(name); delete all[id]; demoWrite(name, all);
+}
+
+/** Fügt einen Namen zu einem Listenfeld hinzu oder entfernt ihn (z. B. Stimmen). */
+export async function toggleInList(name, id, field, value, on) {
+  if (mode === "firebase") {
+    return fs.updateDoc(fs.doc(col(name), id), { [field]: on ? fs.arrayUnion(value) : fs.arrayRemove(value) });
+  }
+  const all = demoRead(name); const set = new Set(all[id]?.[field] || []);
+  on ? set.add(value) : set.delete(value);
+  all[id] = { ...all[id], [field]: [...set] }; demoWrite(name, all);
+}

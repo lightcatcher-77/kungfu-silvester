@@ -1,0 +1,9 @@
+{
+  "name": "Kungfu Gang Silvester",
+  "short_name": "Kungfu Silvester",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0b1530",
+  "theme_color": "#0b1530",
+  "icons": [{ "src": "img/panda.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
