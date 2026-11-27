@@ -97,3 +97,9 @@ export async function toggleInList(name, id, field, value, on) {
   on ? set.add(value) : set.delete(value);
   all[id] = { ...all[id], [field]: [...set] }; demoWrite(name, all);
 }
+
+/** Liest eine ganze Sammlung einmalig (ohne Live-Updates). */
+export async function getList(name) {
+  if (mode === "firebase") { const snap = await fs.getDocs(col(name)); return snap.docs.map((d) => ({ id: d.id, ...d.data() })); }
+  return toList(demoRead(name));
+}

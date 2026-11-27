@@ -2,6 +2,7 @@ import { watch, set, remove } from "../store.js";
 import { esc, myName, toast } from "../util.js";
 import { DIETS, headcount } from "../food.js";
 import { figurImg, figurPicker } from "../figuren.js";
+import { doppelte, zusammenfuehren } from "../personen.js";
 
 const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 
@@ -19,7 +20,8 @@ export function renderLeute(el) {
       <div class="actions"><button class="btn primary" type="submit">Speichern</button></div>
     </form>
     <div id="count" class="muted center"></div>
-    <div id="list"></div>`;
+    <div id="list"></div>
+    <section class="card" id="merge"></section>`;
   const f = el.querySelector("#f");
   const $list = el.querySelector("#list");
 
@@ -51,7 +53,49 @@ export function renderLeute(el) {
     else { b.dataset.sure = "1"; b.textContent = "Sicher?"; }
   });
 
+  // ---- Doppelte Einträge zusammenführen ----
+  const $merge = el.querySelector("#merge");
+  let mergeSel = { a: "", b: "" }, busy = false;
+  function drawMerge() {
+    const real = leute.filter((p) => !p._marker);
+    const pairs = doppelte(real);
+    const opts = (sel) => `<option value="">wählen</option>` + [...real].sort((x, y) => x.name.localeCompare(y.name)).map((p) => `<option value="${esc(p.id)}" ${p.id === sel ? "selected" : ""}>${esc(p.name)}</option>`).join("");
+    const ask = mergeSel.a && mergeSel.b && mergeSel.a !== mergeSel.b ? (() => {
+      const a = real.find((p) => p.id === mergeSel.a), b = real.find((p) => p.id === mergeSel.b);
+      return a && b ? `<div class="warn"><p><b>${esc(a.name)}</b> wird in <b>${esc(b.name)}</b> aufgenommen. Stimmen, Einkäufe, Kosten und alles, was auf „${esc(a.name)}“ steht, gehört danach zu „${esc(b.name)}“. Den Eintrag „${esc(a.name)}“ gibt es dann nicht mehr. Das lässt sich nicht rückgängig machen.</p>
+        <button class="btn primary" data-go type="button" ${busy ? "disabled" : ""}>Ja, zusammenführen</button></div>` : "";
+    })() : "";
+    $merge.innerHTML = `<h3>Doppelte Einträge</h3>
+      ${pairs.length ? `<p class="muted"><small>Diese Namen sehen nach derselben Person aus:</small></p>` + pairs.map(([a, b]) => `<p class="meta"><b>${esc(a.name)}</b> und <b>${esc(b.name)}</b> <button class="btn small" data-pair="${esc(a.id)}|${esc(b.id)}" type="button">Prüfen</button></p>`).join("") : `<p class="muted"><small>Keine doppelten Namen entdeckt.</small></p>`}
+      <details ${mergeSel.a ? "open" : ""}><summary>Zwei Einträge selbst zusammenführen</summary>
+        <label>Doppelter Eintrag (wird aufgelöst)<select data-m="a">${opts(mergeSel.a)}</select></label>
+        <label>Behalten als<select data-m="b">${opts(mergeSel.b)}</select></label>
+        ${ask}
+      </details>`;
+  }
+  $merge.addEventListener("click", async (e) => {
+    const pr = e.target.closest("[data-pair]");
+    if (pr) { const [a, b] = pr.dataset.pair.split("|"); mergeSel = { a, b }; drawMerge(); return; }
+    if (!e.target.closest("[data-go]") || busy) return;
+    const a = leute.find((p) => p.id === mergeSel.a), b = leute.find((p) => p.id === mergeSel.b);
+    if (!a || !b) return;
+    busy = true; drawMerge();
+    try {
+      const n = await zusammenfuehren(a, b);
+      if (a.name === myName()) {
+        localStorage.setItem("ks:name", b.name);
+        let prof = {}; try { prof = JSON.parse(localStorage.getItem("ks:profil") || "{}"); } catch {}
+        localStorage.setItem("ks:profil", JSON.stringify({ ...prof, figur: b.figur || prof.figur }));
+        document.dispatchEvent(new CustomEvent("ks:profil"));
+      }
+      toast(`Zusammengeführt, ${n} Einträge angepasst`);
+    } catch (err) { console.error(err); toast("Das hat nicht geklappt"); }
+    busy = false; mergeSel = { a: "", b: "" }; drawMerge();
+  });
+  $merge.addEventListener("change", (e) => { const m = e.target.dataset.m; if (m) { mergeSel[m] = e.target.value; drawMerge(); } });
+
   function draw() {
+    drawMerge();
     el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} von 7 eingetragen</p>` : "";
     if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
     $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `

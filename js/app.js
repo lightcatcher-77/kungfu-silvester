@@ -1,7 +1,8 @@
-import { initStore, isDemo, watch, set, remove } from "./store.js";
+import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
+import { ersetzeName, findeAlias, norm } from "./personen.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
-import { esc, ls, myName, dayShort } from "./util.js";
+import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { seedRezepte } from "./seed.js";
 import { initEggs, eggCount, foundEgg } from "./eggs.js";
@@ -61,19 +62,59 @@ function askName(force = false) {
     document.getElementById("dlg-btn").textContent = edit ? "Speichern" : "Los geht's";
     input.value = myName();
     document.getElementById("figur-slot").innerHTML = figurPicker(prof.figur);
+    // Neues Gerät: aus den schon eingetragenen Leuten wählen
+    let bekannte = [], picked = null;
+    const $pick = document.getElementById("pick-slot");
+    $pick.hidden = true; $pick.innerHTML = "";
+    const fill = (p) => {
+      input.value = p.name; diet.value = p.ernaehrung || "alles"; allergy.value = p.allergien || "";
+      document.getElementById("figur-slot").innerHTML = figurPicker(p.figur);
+    };
+    const drawPick = () => {
+      $pick.innerHTML = `<p>Bist du schon dabei? Tipp auf deinen Namen:</p><div class="chips pick-chips">${bekannte.map((p) => `<button type="button" class="chip ${picked?.id === p.id ? "on" : ""}" data-pick="${esc(p.id)}">${figurImg(p.figur, "who-ico")} ${esc(p.name)}</button>`).join("")}</div><p><small>Sonst unten einen neuen Namen eingeben.</small></p>`;
+    };
+    if (!edit) {
+      Promise.race([getList("leute"), new Promise((r) => setTimeout(() => r([]), 4000))]).then((l) => {
+        bekannte = l.filter((p) => !p._marker && p.name).sort((a, b) => a.name.localeCompare(b.name));
+        if (!bekannte.length) return;
+        $pick.hidden = false; drawPick();
+      }).catch(() => {});
+      $pick.onclick = (e) => {
+        const b = e.target.closest("[data-pick]"); if (!b) return;
+        picked = bekannte.find((p) => p.id === b.dataset.pick); fill(picked); drawPick();
+      };
+      input.oninput = () => { if (picked && input.value.trim() !== picked.name) { picked = null; drawPick(); } };
+    }
     diet.value = prof.ernaehrung || "alles";
     allergy.value = prof.allergien || "";
     const onClose = async () => {
       const v = input.value.trim();
       if (!v && !myName()) { dlg.showModal(); return dlg.addEventListener("close", onClose, { once: true }); }
       const oldName = myName();
-      if (v) ls.set("ks:name", v);
-      // Bei Namensänderung den alten Eintrag in "Leute" entfernen
-      if (oldName && oldName !== myName()) { try { await remove("leute", personId(oldName)); } catch {} }
+      let name = v || oldName, vorhanden = null, frueher = [];
+      if (edit) {
+        // Umbenennen: der neue Name darf keiner anderen Person gehören
+        const andere = (await getList("leute").catch(() => [])).find((p) => personId(p.name) === personId(name) && personId(name) !== personId(oldName));
+        if (andere) { name = oldName; toast(`„${andere.name}“ gibt es schon. Doppelte Einträge lassen sich unter Mehr > Leute zusammenführen.`); }
+      } else {
+        const l = await getList("leute").catch(() => []);
+        vorhanden = l.find((p) => personId(p.name) === personId(name)) || findeAlias(l, name);
+        if (vorhanden) name = vorhanden.name;
+      }
+      ls.set("ks:name", name);
+      if (oldName && oldName !== name) {
+        // Namensänderung: Verweise (Stimmen, Köche, Einkauf ...) mitnehmen, alten Eintrag entfernen
+        try { await ersetzeName(oldName, name); await remove("leute", personId(oldName)); frueher = [oldName]; } catch (err) { console.error(err); }
+      }
       const figur = document.querySelector("#name-dialog input[name=figur]:checked")?.value || "panda";
-      const data = { name: myName(), ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true, figur };
+      let data = { name, ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true, figur };
+      // Bestehende Person übernehmen, ohne ihre Angaben zu überschreiben
+      if (vorhanden && !picked) data = { name, ernaehrung: vorhanden.ernaehrung || "alles", allergien: vorhanden.allergien || "", dabei: true, figur: vorhanden.figur || figur };
       ls.set("ks:profil", JSON.stringify(data));
-      try { await set("leute", personId(myName()), data); } catch (err) { console.error(err); }
+      try {
+        const alt = vorhanden?.fruehere || (await getList("leute").catch(() => [])).find((p) => personId(p.name) === personId(name))?.fruehere || [];
+        await set("leute", personId(name), { ...data, fruehere: [...new Set([...alt, ...frueher])] });
+      } catch (err) { console.error(err); }
       showWho(); resolve(myName()); route();
     };
     dlg.showModal();

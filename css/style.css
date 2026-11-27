@@ -435,3 +435,9 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .how ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
 .how summary { cursor: pointer; font-weight: 800; }
 .meal-card.breakfast { border-color: rgba(245,197,66,.4); background: linear-gradient(135deg, rgba(245,197,66,.1), transparent); }
+
+/* Namenswahl beim Anmelden */
+.pick-chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pick-chips .chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.pick-chips .chip.on { background: var(--gold, #f5c542); color: #1a1a2e; }
+#pick-slot { width: 100%; }
