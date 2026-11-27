@@ -99,11 +99,13 @@ export function renderIdeen(el) {
       return;
     }
     const me = myName();
+    const score = (i) => (i.stimmen?.length || 0) - (i.dagegen?.length || 0);
     const sorted = [...ideen].sort((a, b) => sort === "neu"
       ? (b.erstellt || 0) - (a.erstellt || 0)
-      : (b.stimmen?.length || 0) - (a.stimmen?.length || 0) || (a.erstellt || 0) - (b.erstellt || 0));
+      : score(b) - score(a) || (a.erstellt || 0) - (b.erstellt || 0));
     $list.innerHTML = sorted.map((i) => {
       const voted = (i.stimmen || []).includes(me);
+      const downed = (i.dagegen || []).includes(me);
       const geplant = programm.find((p) => p.ideeId === i.id);
       const wann = [i.tag ? dayLabel(i.tag) : "", i.zeit ? i.zeit + " Uhr" : "", fmtDuration(i.dauer)].filter(Boolean).join(" · ");
       return `
@@ -113,13 +115,18 @@ export function renderIdeen(el) {
             <h3>${esc(i.titel)}</h3>
             <p class="meta">${i.organisator ? "<span data-ic='user'></span> " + esc(i.organisator) : ""}${wann ? ` · ${esc(wann)}` : ""}</p>
           </div>
-          <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" title="${esc((i.stimmen || []).join(", "))}">
-            <span data-ic="thumbs-up"></span><b>${i.stimmen?.length || 0}</b>
-          </button>
+          <div class="votes">
+            <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="Daumen hoch" title="${esc((i.stimmen || []).join(", "))}">
+              <span data-ic="thumbs-up"></span><b>${i.stimmen?.length || 0}</b>
+            </button>
+            <button class="vote down ${downed ? "on" : ""}" data-act="down" type="button" aria-pressed="${downed}" aria-label="Daumen runter" title="${esc((i.dagegen || []).join(", "))}">
+              <span data-ic="thumbs-down"></span><b>${i.dagegen?.length || 0}</b>
+            </button>
+          </div>
         </div>
         ${i.beschreibung ? `<p>${esc(i.beschreibung)}</p>` : ""}
         ${i.mitbringen?.length ? `<p class="bring"><span data-ic='backpack'></span> ${i.mitbringen.map(esc).join(", ")}</p>` : ""}
-        ${i.stimmen?.length ? `<p class="meta">Dafür: ${i.stimmen.map(esc).join(", ")}</p>` : ""}
+        ${i.stimmen?.length || i.dagegen?.length ? `<p class="meta">${[i.stimmen?.length ? "Dafür: " + i.stimmen.map(esc).join(", ") : "", i.dagegen?.length ? "Dagegen: " + i.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="idea-actions">
           ${geplant ? `<span class="badge ok"><span data-ic='check'></span> Im Programm: ${esc(dayLabel(geplant.tag))}, ${esc(geplant.zeit)} Uhr</span>`
                     : `<button class="btn small" data-act="plan" type="button"><span data-ic='scroll-text'></span> Ins Programm</button>`}
@@ -142,6 +149,11 @@ export function renderIdeen(el) {
       const on = !(idee.stimmen || []).includes(myName());
       if (on) { const r = btn.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
       await toggleInList("ideen", idee.id, "stimmen", myName(), on);
+      if (on && (idee.dagegen || []).includes(myName())) await toggleInList("ideen", idee.id, "dagegen", myName(), false);
+    } else if (act === "down") {
+      const on = !(idee.dagegen || []).includes(myName());
+      await toggleInList("ideen", idee.id, "dagegen", myName(), on);
+      if (on && (idee.stimmen || []).includes(myName())) await toggleInList("ideen", idee.id, "stimmen", myName(), false);
     } else if (act === "edit") { editing = idee.id; showForm(idee); }
     else if (act === "del") {
       if (btn.dataset.sure) { await remove("ideen", idee.id); toast("Gelöscht"); }

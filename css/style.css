@@ -328,3 +328,6 @@ main > *:nth-child(n+6) { animation-delay: .25s; }
 @media (prefers-reduced-motion: reduce) {
   body::before, main > *, .page-mascot, .hero img.moon, .tabbar a.active .ico, .vote.on .ic, .toast.show { animation: none !important; }
 }
+.votes { display: flex; gap: 6px; flex: none; }
+.vote.down.on { border-color: var(--red, #d7263d); background: rgba(215,38,61,.18); }
+.vote.down.on b, .vote.down.on .ic { color: #ff6b7d; fill: rgba(215,38,61,.25); }
