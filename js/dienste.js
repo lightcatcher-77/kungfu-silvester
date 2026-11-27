@@ -1,15 +1,15 @@
 // Dienste (Spülen, Putzen, Vorbereiten ...): Definition, faire Verteilung und Hilfsfunktionen.
 // Der Plan liegt als ein Dokument in der Sammlung "mahlzeiten" (typ: "dienst"), so passen die Firestore-Regeln weiter:
 //   { typ: "dienst", plan: { "<tag>": { "<dienstId>": ["Name", ...] } } }
-import { mealsForDay, isBreakfast, isLunch } from "./food.js";
+import { mealsForDay, isBreakfast, isLunch, buffetKind } from "./food.js";
 
 export const PLAN_ID = "dienste-plan";
 const ALLE = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
 
 // anker: zu welcher Mahlzeit die Zeit gehört, off: Minuten Versatz zum Beginn der Mahlzeit, sonst feste Zeit
 export const DIENSTE = [
-  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -45, dauer: 45, hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
-  { id: "mittag", name: "Mittagessen vorbereiten", icon: "sandwich", n: 2, last: 2, tage: ["2027-01-02", "2027-01-03"], anker: isLunch, off: -45, dauer: 45, hinweis: "Tisch decken, Brot und Beläge, Reste aufwärmen" },
+  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -30, dauer: 30, vorb: true, hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
+  { id: "mittag", name: "Mittagessen vorbereiten", icon: "sandwich", n: 2, last: 2, tage: ["2027-01-02", "2027-01-03"], anker: isLunch, off: -30, dauer: 30, vorb: true, hinweis: "Tisch decken, Brot und Beläge, Reste aufwärmen" },
   { id: "spuelen", name: "Spülen", icon: "droplets", n: 2, last: 2, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 45, hinweis: "Wer kocht, spült nicht" },
   { id: "kueche", name: "Küche aufräumen", icon: "sparkles", n: 1, last: 1, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 30, hinweis: "Arbeitsflächen, Boden, Geschirrtücher" },
   { id: "muell", name: "Müll rausbringen", icon: "trash-2", n: 1, last: 1, tage: ALLE, zeit: "10:00", dauer: 15, hinweis: "Restmüll, Papier, Glas und Pfand" },
@@ -83,4 +83,17 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}) {
     }
   }
   return plan;
+}
+
+export const KOCHDAUER_STANDARD = 45, KOCH_PUFFER = 15;
+
+/** Koch-Blöcke: Zubereitungsdauer (aus dem Rezept, sonst Standard) plus Puffer vor der Essenszeit, für die Köche der Mahlzeit.
+ *  Buffet-Mahlzeiten (Frühstück, Mittag ohne warmes Gericht) haben stattdessen den Vorbereitungs-Dienst. */
+export function kochBloecke(tag, stored, rezepte = []) {
+  return mealsForDay(tag, stored).filter((m) => m.zeit && (m.koeche || []).length).filter((m) => !(buffetKind(m.art) && !m.gericht && !m.rezeptId)).map((m) => {
+    const r = rezepte.find((x) => x.id === m.rezeptId);
+    const dauer = (Number(r?.dauer) || KOCHDAUER_STANDARD) + KOCH_PUFFER;
+    const ende = toMin(m.zeit);
+    return { tag, art: m.art, gericht: m.gericht || r?.name || "", namen: m.koeche, start: ende - dauer, dauer, ende, kochen: dauer - KOCH_PUFFER };
+  });
 }

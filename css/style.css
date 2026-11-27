@@ -458,3 +458,11 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 #actions.actions { margin: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .cal-ev.preview.draft { pointer-events: none; opacity: .85; }
 .cal.edit { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* Vorbereitungs- und Kochzeiten: für Beteiligte kräftig, für alle anderen blass */
+.cal-ev.prep.mine { background: rgba(245,197,66,.28); border: 1px solid #f5c542; border-left: 5px solid #f5c542; opacity: 1; z-index: 3; }
+.cal-ev.prep.dim { opacity: .5; border-style: dotted; border-left-width: 2px; }
+.cal-ev.prep.dim b { font-weight: 500; }
+.cal-ev.prep small { display: block; font-weight: 400; }
+.tl-item.dienst.mine .tl-body { border-color: #f5c542; background: rgba(245,197,66,.14); }
+.tl-item.dienst.dim { opacity: .6; }

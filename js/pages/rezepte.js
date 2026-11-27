@@ -41,8 +41,9 @@ export function renderRezepte(el) {
         <label>Name<input name="name" required maxlength="80" value="${esc(r.name)}" placeholder="z. B. Raclette"></label>
         <div class="row2">
           <label>Für wie viele Portionen?<input name="portionen" type="number" min="0.5" step="0.1" required value="${esc(r.portionen || GROUP_PORTIONS)}"></label>
-          <label>Link (optional)<input name="link" type="url" value="${esc(r.link)}" placeholder="https://"></label>
+          <label>Zubereitung dauert (Min)<input name="dauer" type="number" min="5" step="5" value="${esc(r.dauer || "")}" placeholder="z. B. 45"></label>
         </div>
+        <label>Link (optional)<input name="link" type="url" value="${esc(r.link)}" placeholder="https://"></label>
         <label>Zutaten <small class="muted">(eine pro Zeile, z. B. „200 g Mehl“, „2 Zwiebeln“)</small>
           <textarea name="zutaten" rows="6" required>${esc((r.zutaten || []).map((z) => formatIngredient(z)).join("\n"))}</textarea></label>
         <label>Zubereitung<textarea name="zubereitung" rows="4">${esc(r.zubereitung)}</textarea></label>
@@ -58,7 +59,7 @@ export function renderRezepte(el) {
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const data = {
-        name: f.name.value.trim(), portionen: Number(f.portionen.value) || GROUP_PORTIONS, link: f.link.value.trim(),
+        name: f.name.value.trim(), portionen: Number(f.portionen.value) || GROUP_PORTIONS, dauer: Number(f.dauer.value) || 0, link: f.link.value.trim(),
         zutaten: f.zutaten.value.split("\n").map((l) => l.trim()).filter(Boolean).map(parseIngredient),
         zubereitung: f.zubereitung.value.trim(), tags: [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value),
       };
@@ -74,6 +75,7 @@ export function renderRezepte(el) {
     f.portionen.value = GROUP_PORTIONS;
     f.zutaten.value = r.zutaten.join("\n");
     f.zubereitung.value = r.zubereitung;
+    if (r.dauer) f.dauer.value = r.dauer;
     f.querySelectorAll("[name=tags]").forEach((c) => { c.checked = r.tags.includes(c.value); });
     toast("Rezept übernommen, schau noch mal drüber");
   }
@@ -95,7 +97,7 @@ export function renderRezepte(el) {
     $list.innerHTML = list.map((r) => `
       <article class="card recipe" data-id="${r.id}">
         <button class="recipe-head" data-act="toggle" type="button" aria-expanded="${open.has(r.id)}">
-          <span><b>${esc(r.name)}</b><small class="meta"> · ${fmtNum(r.portionen)} Portionen · ${r.zutaten?.length || 0} Zutaten</small></span><span>${open.has(r.id) ? "▴" : "▾"}</span>
+          <span><b>${esc(r.name)}</b><small class="meta"> · ${fmtNum(r.portionen)} Portionen · ${r.zutaten?.length || 0} Zutaten${r.dauer ? " · " + r.dauer + " Min" : ""}</small></span><span>${open.has(r.id) ? "▴" : "▾"}</span>
         </button>
         ${(r.tags || []).length ? `<p class="tags">${r.tags.map((t) => `<span class="tag">${TAGS[t] || esc(t)}</span>`).join("")}</p>` : ""}
         ${open.has(r.id) ? `

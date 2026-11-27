@@ -12,8 +12,8 @@ Erstelle EIN Rezept auf Deutsch nach diesem Wunsch: "${wunsch || "etwas Leckeres
 Anforderungen: Mengen für ${GROUP_SIZE} volle Portionen, kostengünstig, schnell (höchstens 45 Minuten aktive Zeit), nicht zu kompliziert, mit normaler Ferienhaus-Küche machbar.
 ${tags.length ? `Das Rezept muss ${tags.join(", ")} sein.` : ""}
 Antworte NUR mit JSON in genau diesem Format:
-{"name": "...", "zutaten": ["700 g Nudeln", "2 Dosen gehackte Tomaten", "1 TL Salz"], "zubereitung": "1. ...\\n2. ...", "tags": ["vegetarisch"]}
-Regeln: Jede Zutat als ein String mit Menge, Einheit (g, kg, ml, l, EL, TL, Stück, Dose, Packung, Bund, Prise) und Name. Erlaubte Tags: ${Object.keys(TAGS).join(", ")}. Zubereitung als nummerierte Schritte, getrennt durch \\n.`;
+{"name": "...", "zutaten": ["700 g Nudeln", "2 Dosen gehackte Tomaten", "1 TL Salz"], "zubereitung": "1. ...\\n2. ...", "dauer": 40, "tags": ["vegetarisch"]}
+Regeln: "dauer" ist die gesamte Zubereitungszeit in Minuten (Zahl). Jede Zutat als ein String mit Menge, Einheit (g, kg, ml, l, EL, TL, Stück, Dose, Packung, Bund, Prise) und Name. Erlaubte Tags: ${Object.keys(TAGS).join(", ")}. Zubereitung als nummerierte Schritte, getrennt durch \\n.`;
 }
 
 /** Holt das erste JSON-Objekt aus einem Text (z. B. eingefügte Antwort aus einem Chat). */
@@ -27,6 +27,7 @@ export function parseRecipeText(text) {
       name: String(r.name).slice(0, 80),
       zutaten: r.zutaten.map(String).filter(Boolean),
       zubereitung: String(r.zubereitung || ""),
+      dauer: Math.max(0, Math.min(240, Number(r.dauer) || 0)),
       tags: (r.tags || []).filter((t) => t in TAGS),
     };
   } catch { return null; }
