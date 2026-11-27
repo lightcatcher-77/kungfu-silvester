@@ -3,6 +3,7 @@ import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
+import { seedRezepte } from "./seed.js";
 import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
 
 // Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
@@ -263,5 +264,6 @@ if (!group) {
   catch (err) { console.error(err); $view.innerHTML = `<div class="banner">Verbindung zur Datenbank fehlgeschlagen. Bitte Seite neu laden.</div>`; }
   showWho();
   route();
+  seedRezepte(group);
   await askName();
 }

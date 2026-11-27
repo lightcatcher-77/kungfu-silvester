@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, GROUP_SIZE } from "../food.js";
+import { allMeals, guessCategory, fmtNum, GROUP_PORTIONS, roundQty } from "../food.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
@@ -16,6 +16,7 @@ function norm(menge, einheit) {
   return [menge, e === "el" ? "EL" : e === "tl" ? "TL" : einheit || ""];
 }
 function pretty(menge, einheit) {
+  menge = roundQty(menge, einheit);
   if (einheit === "g" && menge >= 1000) return `${fmtNum(menge / 1000)} kg`;
   if (einheit === "ml" && menge >= 1000) return `${fmtNum(menge / 1000)} l`;
   return [fmtNum(menge), einheit].filter(Boolean).join(" ");
@@ -72,7 +73,7 @@ export function renderEinkauf(el) {
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
-    const auto = buildAuto(meals, rezepte, GROUP_SIZE).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
+    const auto = buildAuto(meals, rezepte, GROUP_PORTIONS).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, label: s.name }));
     return [...auto, ...manual].filter((i) => !i.entfernt);
   }

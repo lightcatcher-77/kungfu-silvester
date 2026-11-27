@@ -2,11 +2,15 @@
 // Alle Daten liegen unter gruppen/<code>/<sammlung>/<dokument>.
 import { firebaseConfig } from "./firebase-config.js";
 
-const FB = "https://www.gstatic.com/firebasejs/10.14.1/";
+export const FB = "https://www.gstatic.com/firebasejs/12.6.0/";
 let mode = "demo";
 let fs = null;     // Firestore-Funktionen
 let db = null;
 let group = null;
+let fbApp = null;
+
+/** Die Firebase-App (null im Demo-Modus), z. B. für die KI-Funktion. */
+export function getFirebaseApp() { return fbApp; }
 
 export function isDemo() { return mode === "demo"; }
 
@@ -19,6 +23,7 @@ export async function initStore(groupCode) {
     import(FB + "firebase-firestore.js"),
   ]);
   const app = initializeApp(firebaseConfig);
+  fbApp = app;
   await auth.signInAnonymously(auth.getAuth(app));
   db = firestore.initializeFirestore(app, {
     localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),
@@ -62,6 +67,12 @@ export async function add(name, data) {
 }
 
 /** Legt ein Dokument mit fester id an oder ergänzt es. */
+/** Liest ein einzelnes Dokument (oder null). */
+export async function getOne(name, id) {
+  if (mode === "firebase") { const d = await fs.getDoc(fs.doc(col(name), id)); return d.exists() ? { id: d.id, ...d.data() } : null; }
+  const all = demoRead(name); return all[id] ? { id, ...all[id] } : null;
+}
+
 export async function set(name, id, data) {
   if (mode === "firebase") return fs.setDoc(fs.doc(col(name), id), data, { merge: true });
   const all = demoRead(name); all[id] = { ...(all[id] || { erstellt: Date.now() }), ...data }; demoWrite(name, all);

@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE } from "../food.js";
+import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, MEN, WOMEN, fmtNum } from "../food.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -22,7 +22,7 @@ export function renderEssen(el) {
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
   el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
 
-  const defaultPortions = () => GROUP_SIZE;
+  const defaultPortions = () => GROUP_PORTIONS;
 
   function showForm() {
     const m = editing;
@@ -35,7 +35,7 @@ export function renderEssen(el) {
         <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Reste vom Vortag"></label>
         <div class="row2">
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
-          <label>Portionen<input name="portionen" type="number" min="1" value="${esc(m.portionen || defaultPortions())}"></label>
+          <label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(m.portionen || defaultPortions())}"></label>
         </div>
         <label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>
         <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
@@ -63,7 +63,7 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE}, also plant der Koch-Panda ${GROUP_SIZE} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
+    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE} (${MEN} Männer, ${WOMEN} Frauen). Der Koch-Panda plant ${fmtNum(GROUP_PORTIONS)} normale Portionen pro Mahlzeit, für Frauen etwas weniger.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     $list.innerHTML = meals.map((m) => {
@@ -77,13 +77,13 @@ export function renderEssen(el) {
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${m.portionen || defaultPortions()} Portionen` : ""}</p>
+            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${fmtNum(m.portionen || defaultPortions())} Portionen` : ""}</p>
           </div>
           <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>
         </div>
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
-        ${r ? `<details><summary>Zutaten für ${m.portionen || defaultPortions()} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
+        ${r ? `<details><summary>Zutaten für ${fmtNum(m.portionen || defaultPortions())} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button></div>
       </article>`;
     }).join("") || `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
@@ -107,7 +107,7 @@ export function renderEssen(el) {
   setDay(day);
   const us = [
     watch("mahlzeiten", (l) => { stored = l; draw(); }),
-    watch("rezepte", (l) => { rezepte = l; draw(); }),
+    watch("rezepte", (l) => { rezepte = l.filter((r) => !r._marker); draw(); }),
     watch("leute", (l) => { leute = l; draw(); }),
   ];
   return () => us.forEach((u) => u());

@@ -1,0 +1,783 @@
+[
+  {
+    "name": "Raclette",
+    "portionen": 7,
+    "link": "",
+    "tags": [],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 2.5,
+        "einheit": "kg",
+        "name": "Kartoffeln, festkochend",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1400,
+        "einheit": "g",
+        "name": "Raclettekäse in Scheiben",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Champignons",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Stück",
+        "name": "Paprika",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Zucchini",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Stück",
+        "name": "Zwiebeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Dose",
+        "name": "Mais",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Glas",
+        "name": "Gewürzgurken",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 400,
+        "einheit": "g",
+        "name": "Kochschinken oder Bacon",
+        "kategorie": "Fleisch & Fisch"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Baguette",
+        "kategorie": "Brot & Backwaren"
+      },
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Kräuterquark",
+        "kategorie": "Obst & Gemüse"
+      }
+    ],
+    "zubereitung": "1. Kartoffeln mit Schale 20 Minuten kochen und warm halten.\n2. Gemüse klein schneiden und auf Teller verteilen.\n3. Raclette-Gerät anheizen, jeder belegt sein Pfännchen selbst.\n4. Vegetarisch: Schinken weglassen, dafür 1 Dose Ananas oder 200 g Feta."
+  },
+  {
+    "name": "Würstchen im Blätterteig (mit Feta-Variante)",
+    "portionen": 7,
+    "link": "",
+    "tags": [],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 3,
+        "einheit": "Packung",
+        "name": "Blätterteig aus dem Kühlregal",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 12,
+        "einheit": "Stück",
+        "name": "Wiener Würstchen",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 200,
+        "einheit": "g",
+        "name": "Feta",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 1,
+        "einheit": "TL",
+        "name": "getrocknete Kräuter",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Stück",
+        "name": "Ei",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Senf und Ketchup zum Dippen",
+        "kategorie": "Vorrat"
+      }
+    ],
+    "zubereitung": "1. Ofen auf 200 °C Ober-/Unterhitze vorheizen.\n2. Teig in Streifen schneiden, Würstchen halbieren und einwickeln.\n3. Veggie-Variante: Feta zerbröseln, mit Kräutern auf Teigquadrate geben, zu Dreiecken falten.\n4. Mit verquirltem Ei bestreichen, 15 Minuten goldbraun backen. Lässt sich nachmittags vorbereiten."
+  },
+  {
+    "name": "Katerbrunch mit Rührei",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegetarisch"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 18,
+        "einheit": "Stück",
+        "name": "Eier",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 1,
+        "einheit": "",
+        "name": "Schuss Milch",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 14,
+        "einheit": "Stück",
+        "name": "Aufbackbrötchen",
+        "kategorie": "Brot & Backwaren"
+      },
+      {
+        "menge": 1,
+        "einheit": "Packung",
+        "name": "Toastbrot",
+        "kategorie": "Brot & Backwaren"
+      },
+      {
+        "menge": 250,
+        "einheit": "g",
+        "name": "Butter",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 400,
+        "einheit": "g",
+        "name": "Käseaufschnitt",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Marmelade",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Nuss -Nougat-Creme",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 1,
+        "einheit": "Stück",
+        "name": "Gurke",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Tomaten",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 4,
+        "einheit": "Stück",
+        "name": "Bananen",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 4,
+        "einheit": "Stück",
+        "name": "Äpfel",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 2,
+        "einheit": "l",
+        "name": "Orangensaft",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Kaffee und Tee",
+        "kategorie": "Getränke"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "optional 300 g Wurstaufschnitt",
+        "kategorie": "Fleisch & Fisch"
+      }
+    ],
+    "zubereitung": "1. Brötchen nach Packung aufbacken.\n2. Eier mit Milch, Salz und Pfeffer verquirlen und in der großen Pfanne bei mittlerer Hitze stocken lassen.\n3. Gemüse und Obst aufschneiden, alles auf den Tisch."
+  },
+  {
+    "name": "Chili sin/con Carne mit Reis",
+    "portionen": 7,
+    "link": "",
+    "tags": [],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 1,
+        "einheit": "kg",
+        "name": "Rinderhack",
+        "kategorie": "Fleisch & Fisch"
+      },
+      {
+        "menge": 3,
+        "einheit": "Stück",
+        "name": "Zwiebeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Zehen",
+        "name": "Knoblauch",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Paprika",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Dosen",
+        "name": "Kidneybohnen",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 2,
+        "einheit": "Dosen",
+        "name": "Mais",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Dosen",
+        "name": "gehackte Tomaten",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "EL",
+        "name": "Tomatenmark",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 300,
+        "einheit": "ml",
+        "name": "Gemüsebrühe",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "TL",
+        "name": "Paprikapulver",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "TL",
+        "name": "Kreuzkümmel",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Chiliflocken nach Geschmack",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "kg",
+        "name": "Reis",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 400,
+        "einheit": "g",
+        "name": "Schmand",
+        "kategorie": "Kühlregal"
+      }
+    ],
+    "zubereitung": "1. Zwiebeln, Knoblauch und Paprika würfeln.\n2. Hack im großen Topf krümelig braten, Zwiebeln und Knoblauch dazu.\n3. Tomatenmark und Gewürze kurz mitrösten.\n4. Tomaten, Brühe, Paprika, abgetropfte Bohnen und Mais dazu, 40 Minuten offen köcheln.\n5. Reis nach Packung kochen, mit Schmand servieren.\n6. Vegetarisch: Hack weglassen, dafür 250 g rote Linsen (mit 500 ml mehr Brühe) und 1 Dose Bohnen extra."
+  },
+  {
+    "name": "Porridge-Bar",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegetarisch"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Haferflocken, zart",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 1,
+        "einheit": "l",
+        "name": "Milch",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 1,
+        "einheit": "l",
+        "name": "Wasser",
+        "kategorie": "Getränke"
+      },
+      {
+        "menge": 1,
+        "einheit": "Prise",
+        "name": "Salz",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 4,
+        "einheit": "Stück",
+        "name": "Bananen",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Äpfel",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "TK-Beeren",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Zimt",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Honig",
+        "kategorie": "Vorrat"
+      }
+    ],
+    "zubereitung": "1. Haferflocken mit Milch, Wasser und Salz aufkochen und 5 Minuten unter Rühren quellen lassen.\n2. Toppings in Schälchen hinstellen, jeder nimmt sich selbst."
+  },
+  {
+    "name": "Kartoffel-Lauch-Suppe",
+    "portionen": 7,
+    "link": "",
+    "tags": [],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 2,
+        "einheit": "kg",
+        "name": "Kartoffeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Stück",
+        "name": "Lauch",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Zwiebeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 3,
+        "einheit": "Stück",
+        "name": "Möhren",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2.5,
+        "einheit": "l",
+        "name": "Gemüsebrühe",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 200,
+        "einheit": "ml",
+        "name": "Sahne",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Majoran",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Muskat",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 7,
+        "einheit": "Stück",
+        "name": "Wiener Würstchen",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 1,
+        "einheit": "Stück",
+        "name": "Brot",
+        "kategorie": "Brot & Backwaren"
+      }
+    ],
+    "zubereitung": "1. Gemüse schälen und klein schneiden, Zwiebeln und Lauch im großen Topf andünsten.\n2. Kartoffeln, Möhren und Brühe dazu, 20 Minuten kochen.\n3. Grob pürieren oder stampfen, Sahne und Gewürze dazu.\n4. Würstchen in Scheiben 5 Minuten in der Suppe wärmen. Vegetarisch: Würstchen getrennt erwärmen."
+  },
+  {
+    "name": "Blechpizza zum Selberbelegen",
+    "portionen": 7,
+    "link": "",
+    "tags": [],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 4,
+        "einheit": "Packung",
+        "name": "Pizzateig aus dem Kühlregal",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 750,
+        "einheit": "g",
+        "name": "passierte Tomaten",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "TL",
+        "name": "Oregano",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 800,
+        "einheit": "g",
+        "name": "Mozzarella, gerieben",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 200,
+        "einheit": "g",
+        "name": "Salami",
+        "kategorie": "Fleisch & Fisch"
+      },
+      {
+        "menge": 200,
+        "einheit": "g",
+        "name": "Kochschinken",
+        "kategorie": "Fleisch & Fisch"
+      },
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Champignons",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Paprika",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Zwiebeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Dose",
+        "name": "Mais",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Glas",
+        "name": "Oliven",
+        "kategorie": "Sonstiges"
+      }
+    ],
+    "zubereitung": "1. Ofen auf 230 °C Ober-/Unterhitze vorheizen.\n2. Passierte Tomaten mit Oregano, Salz und Pfeffer würzen.\n3. Teig aufs Blech, Soße drauf, jeder belegt ein Blech oder eine Ecke.\n4. Käse drüber, 12 bis 15 Minuten backen. Vegetarisch: ein Blech nur mit Gemüse."
+  },
+  {
+    "name": "Pfannkuchen",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegetarisch"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Mehl",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 6,
+        "einheit": "Stück",
+        "name": "Eier",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 1,
+        "einheit": "l",
+        "name": "Milch",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 2,
+        "einheit": "EL",
+        "name": "Zucker",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 1,
+        "einheit": "Prise",
+        "name": "Salz",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Öl zum Braten",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 2,
+        "einheit": "Glas",
+        "name": "Apfelmus",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Zimt und Zucker",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Nuss -Nougat-Creme",
+        "kategorie": "Kühlregal"
+      }
+    ],
+    "zubereitung": "1. Mehl, Eier, Milch, Zucker und Salz glatt rühren, 10 Minuten ruhen lassen.\n2. In zwei Pfannen parallel dünn ausbacken, im Ofen bei 80 °C warm halten. Ergibt rund 20 Stück."
+  },
+  {
+    "name": "Reste-Pasta in Tomatensoße",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegetarisch"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 1,
+        "einheit": "kg",
+        "name": "Nudeln",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 1,
+        "einheit": "kg",
+        "name": "passierte Tomaten",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Stück",
+        "name": "Zwiebeln",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Zehen",
+        "name": "Knoblauch",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 200,
+        "einheit": "ml",
+        "name": "Sahne",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 150,
+        "einheit": "g",
+        "name": "Hartkäse",
+        "kategorie": "Kühlregal"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Gemüse - und Käsereste",
+        "kategorie": "Obst & Gemüse"
+      }
+    ],
+    "zubereitung": "1. Nudeln kochen.\n2. Zwiebeln und Knoblauch andünsten, Reste kurz mitbraten.\n3. Tomaten dazu, 10 Minuten köcheln, Sahne einrühren, mit den Nudeln mischen."
+  },
+  {
+    "name": "Popcorn aus dem Topf",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegan",
+      "glutenfrei",
+      "laktosefrei"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Popcornmais",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 9,
+        "einheit": "EL",
+        "name": "Öl",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 0,
+        "einheit": "",
+        "name": "Salz oder Zucker",
+        "kategorie": "Vorrat"
+      }
+    ],
+    "zubereitung": "1. Pro Runde 3 EL Öl und 150 g Mais in einen großen Topf mit Deckel geben.\n2. Bei hoher Hitze schütteln, bis es aufhört zu ploppen.\n3. Mit Salz oder Zucker bestreuen. Reicht für drei Runden."
+  },
+  {
+    "name": "Schoko-Blechkuchen ohne Ei",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegan",
+      "laktosefrei"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 450,
+        "einheit": "g",
+        "name": "Mehl",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 300,
+        "einheit": "g",
+        "name": "Zucker",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 40,
+        "einheit": "g",
+        "name": "Backkakao",
+        "kategorie": "Sonstiges"
+      },
+      {
+        "menge": 1,
+        "einheit": "Packung",
+        "name": "Backpulver",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 1,
+        "einheit": "Packung",
+        "name": "Vanillezucker",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 1,
+        "einheit": "Prise",
+        "name": "Salz",
+        "kategorie": "Vorrat"
+      },
+      {
+        "menge": 400,
+        "einheit": "ml",
+        "name": "Mineralwasser mit Kohlensäure",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 200,
+        "einheit": "ml",
+        "name": "Öl",
+        "kategorie": "Vorrat"
+      }
+    ],
+    "zubereitung": "1. Trockene Zutaten mischen.\n2. Mineralwasser und Öl unterrühren.\n3. Auf ein Blech mit Backpapier streichen, bei 180 °C Ober-/Unterhitze 25 Minuten backen."
+  },
+  {
+    "name": "Gemüsesticks mit Dip",
+    "portionen": 7,
+    "link": "",
+    "tags": [
+      "vegan",
+      "glutenfrei",
+      "laktosefrei"
+    ],
+    "von": "Kochexperte",
+    "zutaten": [
+      {
+        "menge": 500,
+        "einheit": "g",
+        "name": "Möhren",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Stück",
+        "name": "Gurke",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 1,
+        "einheit": "Stück",
+        "name": "Paprika",
+        "kategorie": "Obst & Gemüse"
+      },
+      {
+        "menge": 2,
+        "einheit": "Becher",
+        "name": "Hummus",
+        "kategorie": "Sonstiges"
+      }
+    ],
+    "zubereitung": "1. Gemüse in Stifte schneiden, mit Hummus servieren."
+  }
+]

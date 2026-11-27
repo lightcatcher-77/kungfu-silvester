@@ -252,3 +252,7 @@ h1 .ic { width: .9em; height: .9em; color: var(--gold); vertical-align: -0.1em; 
 .speech::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; transform: translateX(-50%); }
 @keyframes pop { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -100%) scale(1.05); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -130%); } }
 dialog img { height: auto; }
+.ai-box { border: 1px dashed rgba(245,197,66,.5); border-radius: 14px; padding: 10px 12px; background: rgba(245,197,66,.06); display: grid; gap: 8px; }
+.ai-box summary { margin: 0; }
+.ai-box[open] summary { margin-bottom: 4px; }
+.ai-status:empty { display: none; }

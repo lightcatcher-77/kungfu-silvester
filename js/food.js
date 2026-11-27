@@ -62,8 +62,17 @@ export function parseIngredient(line) {
   const name = (rest || "").trim() || line.trim();
   return { menge, einheit: (unit || "").replace(".", ""), name, kategorie: guessCategory(name) };
 }
+// Ganze Dinge (Stück, Dose, Glas ...) aufrunden, Gramm/Milliliter auf 10 runden
+const COUNTABLE = /^(|stück|stk|dose|dosen|glas|gläser|packung|packungen|pck|bund|flasche|flaschen|becher|zehe|zehen|scheibe|scheiben|tüte|beutel)$/i;
+export function roundQty(menge, einheit) {
+  if (!menge) return 0;
+  const e = (einheit || "").toLowerCase();
+  if (COUNTABLE.test(e)) return menge < 1 ? Math.ceil(menge * 2) / 2 : Math.ceil(menge - 0.05);
+  if ((e === "g" || e === "ml") && menge >= 50) return Math.round(menge / 10) * 10;
+  return menge;
+}
 export function formatIngredient(z, factor = 1) {
-  const q = z.menge ? fmtNum(z.menge * factor) : "";
+  const q = z.menge ? fmtNum(roundQty(z.menge * factor, z.einheit)) : "";
   return [q, z.einheit, z.name].filter(Boolean).join(" ");
 }
 export function fmtNum(n) {
@@ -83,5 +92,11 @@ export function dietWarnings(rezept, leute) {
   if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
   return w;
 }
-export const GROUP_SIZE = 7; // Die Kungfu Gang ist zu siebt
+// Die Kungfu Gang: 4 Männer und 3 Frauen. Für Frauen wird etwas weniger eingeplant.
+// Eine "Portion" in Rezepten ist eine normale Portion (Faktor 1,0).
+export const MEN = 4;
+export const WOMEN = 3;
+export const WOMAN_FACTOR = 0.8;
+export const GROUP_SIZE = MEN + WOMEN; // Personen
+export const GROUP_PORTIONS = Math.round((MEN + WOMEN * WOMAN_FACTOR) * 10) / 10; // 6,4 normale Portionen
 export function headcount(leute) { return leute.filter((p) => p.dabei !== false).length; }
