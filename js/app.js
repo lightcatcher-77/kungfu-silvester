@@ -1,7 +1,7 @@
 import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
 import { ersetzeName, findeAlias } from "./personen.js";
 import { meineDienste } from "./dienste.js";
-import { downloadIcs } from "./ics.js";
+import { downloadIcs, feedToken, personSlug } from "./ics.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
@@ -342,6 +342,11 @@ function renderMore(el) {
       <label class="chip"><input type="checkbox" id="ics-zeit" checked> Koch- und Vorbereitungszeiten</label>
       <label>Dienste<select id="ics-dienste"><option value="meine">nur meine</option><option value="alle">alle</option><option value="keine">keine</option></select></label>
       <button class="btn block" id="ics-go" type="button">Kalenderdatei laden</button>
+      <h4 style="margin-top:16px">Live-Abo (aktualisiert sich selbst)</h4>
+      <p class="muted"><small>Im Handy-Kalender als Abo hinzufügen, dann kommen Änderungen von selbst an (Apple oft nach wenigen Stunden, Google nach bis zu einem Tag). Der Link ist geheim, gib ihn nur in der Gruppe weiter.</small></p>
+      <label>Welcher Kalender?<select id="feed-who"><option value="me">Meiner (Programm, meine Dienste und Zeiten)</option><option value="alle">Alles (Programm, Mahlzeiten, alle Dienste)</option></select></label>
+      <input id="feed-url" readonly value="">
+      <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" id="feed-open" href="#">Abonnieren</a><button class="btn" id="feed-copy" type="button">Link kopieren</button></p>
     </section>
     <section class="card">
       <h3>Dein Name</h3>
@@ -352,6 +357,19 @@ function renderMore(el) {
   el.querySelector("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }
     catch { el.querySelector("#share").select(); }
+  });
+  const feedUrl = async () => {
+    const tok = await feedToken(group), file = el.querySelector("#feed-who").value === "alle" ? "alle" : personSlug(myName());
+    return location.host + location.pathname.replace(/[^/]*$/, "") + `ics/${tok}/${file}.ics`;
+  };
+  const drawFeed = async () => {
+    const u = await feedUrl();
+    el.querySelector("#feed-url").value = "https://" + u;
+    el.querySelector("#feed-open").href = "webcal://" + u;
+  };
+  el.querySelector("#feed-who").addEventListener("change", drawFeed); drawFeed();
+  el.querySelector("#feed-copy").addEventListener("click", async (e) => {
+    try { await navigator.clipboard.writeText(el.querySelector("#feed-url").value); e.target.textContent = "Kopiert"; } catch { el.querySelector("#feed-url").select(); }
   });
   el.querySelector("#ics-go").addEventListener("click", async (e) => {
     const b = e.currentTarget; b.disabled = true;

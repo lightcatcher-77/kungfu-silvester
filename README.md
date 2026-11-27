@@ -11,3 +11,9 @@ Programmideen sammeln und abstimmen, Tagesplan, Essensplan mit Rezepten, Einkauf
 Kein Build-Schritt: einfach HTML, CSS und JavaScript-Module. Lokal testen mit `python3 -m http.server`.
 
 Alle Grafiken (Panda, Bambus) sind eigene Zeichnungen. Icons von [Lucide](https://lucide.dev) (ISC-Lizenz).
+
+## Kalender-Abo (live)
+
+`.github/workflows/kalender-abo.yml` erzeugt alle 3 Stunden aus Firestore die Kalenderdateien unter `ics/<geheimer-ordner>/` (eine pro Person plus `alle.ics`).
+Einmalig einrichten: Repo → Settings → Secrets and variables → Actions → New repository secret, Name `KS_GROUP`, Wert = Gruppen-Code (der Teil hinter `?g=` im geheimen Link).
+Der Ordnername ist ein Hash des Gruppen-Codes; die Dateien liegen im öffentlichen Repo und sind nur über diesen langen Link erreichbar.
