@@ -84,7 +84,8 @@ main { position: relative; z-index: 1; max-width: 760px; margin: 0 auto; padding
 .tabbar a.active { color: var(--gold); }
 .tabbar a.active .ico { filter: none; transform: translateY(-2px) scale(1.1); }
 @media (min-width: 900px) {
-  .tabbar { top: 0; bottom: auto; left: auto; right: 16px; width: 480px; height: 60px; padding: 0; background: transparent; border: 0; backdrop-filter: none; z-index: 6; }
+  .tabbar { position: static; width: 460px; height: 56px; margin-left: auto; padding: 0; background: transparent; border: 0; backdrop-filter: none; }
+  .who { flex: none; }
   body { padding-bottom: 24px; }
 }
 
