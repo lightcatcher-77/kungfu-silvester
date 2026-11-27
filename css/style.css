@@ -441,3 +441,18 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .pick-chips .chip { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .pick-chips .chip.on { background: var(--gold, #f5c542); color: #1a1a2e; }
 #pick-slot { width: 100%; }
+
+/* Dienste */
+.cal-ev.meal.dienst { background: rgba(90,150,230,.14); border-color: rgba(110,170,240,.65); border-left-color: #5a96e6; }
+.cal-ev.meal.dienst small { display: block; font-weight: 400; opacity: .85; }
+.tl-item.meal.dienst .tl-body { background: rgba(90,150,230,.08); }
+.dienst-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.dienst-chips .chip, .pick-box .chip { cursor: pointer; }
+.dienst-chips .chip.on { background: var(--gold, #f5c542); color: #1a1a2e; }
+.pick-box { margin-top: 10px; padding-top: 10px; border-top: 1px dashed rgba(255,255,255,.2); }
+.pick-box .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.dienst h3 .ic { width: 18px; height: 18px; vertical-align: -3px; }
+.fair-row { display: grid; grid-template-columns: 5.5em 1fr auto; gap: 8px; align-items: center; margin: 6px 0; }
+.fair-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
+.fair-bar i { display: block; height: 100%; background: var(--gold, #f5c542); border-radius: 4px; }
+#actions.actions { margin: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; }

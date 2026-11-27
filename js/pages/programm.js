@@ -1,6 +1,7 @@
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast, ls } from "../util.js";
 import { mealsForDay } from "../food.js";
+import { diensteFuerTag } from "../dienste.js";
 
 // Kalenderraster: 60 px pro Stunde, Zeiten rasten auf 15 Minuten ein.
 // Zeiten vor 6 Uhr zählen zum Vortag (Silvesternacht), im Raster also als 24:00 bis 29:59.
@@ -129,6 +130,7 @@ export function renderProgramm(el) {
     const evs = [
       ...dayItems.filter((p) => p.zeit).map((p) => ({ p, start: toMin(p.zeit), dur: Math.max(Number(p.dauer) || SHOW_DUR, MIN_DUR) })),
       ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ m, meal: true, start: toMin(m.zeit), dur: Number(m.dauer) || 60 })),
+      ...diensteFuerTag(day, meals).filter((d) => d.zeit && d.namen.length).map((d) => ({ d, dienst: true, meal: true, start: d.start, dur: d.dauer })),
     ];
     if (!evs.length && !open.length && !editMode) {
       $cal = null;
@@ -145,6 +147,10 @@ export function renderProgramm(el) {
     for (let t = range.gs; t <= range.ge; t += 60) hours.push(`<div class="cal-hour" data-t="${t}"><span>${fromMin(t)}</span></div>`);
     const blocks = evs.map((e) => {
       const geo = `left:calc(${(e.col / e.n) * 100}% + 1px);width:calc(${100 / e.n}% - 3px)" data-start="${e.start}" data-dur="${e.dur}`;
+      if (e.dienst) {
+        const d = e.d;
+        return `<div class="cal-ev meal dienst" data-dienst="1" title="Zu den Diensten" style="${geo}"><b><span data-ic='${d.icon}'></span> ${esc(d.name)}</b><small>${d.namen.map(esc).join(", ")}</small></div>`;
+      }
       if (e.meal) {
         const m = e.m;
         return `<div class="cal-ev meal" data-meal="1" title="Zum Essensplan" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${m.gericht ? ": " + esc(m.gericht) : ""}</b></div>`;
@@ -172,6 +178,7 @@ export function renderProgramm(el) {
     const entries = [
       ...items.filter((p) => p.tag === day).map((p) => ({ kind: "prog", ...p })),
       ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ kind: "meal", ...m })),
+      ...diensteFuerTag(day, meals).filter((d) => d.zeit && d.namen.length).map((d) => ({ kind: "dienst", ...d })),
     ].sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (!entries.some((e) => e.kind !== "midnight")) {
@@ -181,6 +188,11 @@ export function renderProgramm(el) {
     }
     $tl.innerHTML = entries.map((e) => {
       if (e.kind === "midnight") return midnightRow();
+      if (e.kind === "dienst") return `
+        <div class="tl-item meal dienst">
+          <div class="tl-time">${esc(e.zeit)}</div>
+          <div class="tl-body card"><h3><span data-ic="${e.icon}"></span> ${esc(e.name)}</h3><p class="meta">${e.namen.map(esc).join(", ")}</p></div>
+        </div>`;
       if (e.kind === "meal") return `
         <div class="tl-item meal">
           <div class="tl-time">${esc(e.zeit)}</div>
@@ -269,6 +281,8 @@ export function renderProgramm(el) {
       draw(); scrollBy(0, px(180));
     } else if (e.target.closest("#reset-start")) {
       startMin = 540; ls.set("ks:progstart", startMin); draw();
+    } else if (e.target.closest("[data-dienst]")) {
+      ls.set("ks:dienstday", day); location.hash = "#dienste";
     } else if (e.target.closest("[data-meal]")) {
       ls.set("ks:essday", day); location.hash = "#essen";
     }

@@ -1,5 +1,6 @@
 import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
-import { ersetzeName, findeAlias, norm } from "./personen.js";
+import { ersetzeName, findeAlias } from "./personen.js";
+import { meineDienste } from "./dienste.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
@@ -20,6 +21,7 @@ import { renderLeute } from "./pages/leute.js";
 import { renderEinkauf } from "./pages/einkauf.js";
 import { renderFruehstueck, renderMittag } from "./pages/buffet.js";
 import { renderKosten } from "./pages/kosten.js";
+import { renderDienste } from "./pages/dienste.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
 const $view = document.getElementById("view");
@@ -143,6 +145,7 @@ const pages = {
   einkauf: renderEinkauf,
   fruehstueck: renderFruehstueck,
   mittag: renderMittag,
+  dienste: renderDienste,
   kosten: renderKosten,
   leute: renderLeute,
 };
@@ -150,8 +153,8 @@ let cleanup = null;
 
 // Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
 const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
-  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen" };
-const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen" };
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", dienste: "Dienste" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", dienste: "mehr" };
 let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
 
 function route() {
@@ -287,6 +290,7 @@ function watchOverview(el) {
     const now = new Date();
     const events = [
       ...data.programm.map((p) => ({ t: ts(p.tag, p.zeit), titel: p.titel, icon: "scroll-text", tag: p.tag })),
+      ...meineDienste(myName(), data.mahlzeiten).filter((d) => d.zeit).map((d) => ({ t: ts(d.tag, d.zeit), titel: `Dienst: ${d.name}`, icon: d.icon, tag: d.tag })),
       ...allMeals(data.mahlzeiten).filter((m) => m.gericht).map((m) => ({ t: ts(m.tag, m.zeit), titel: `${m.art}: ${m.gericht}`, icon: "utensils", tag: m.tag })),
     ].filter((e) => e.t && e.t >= now).sort((a, b) => a.t - b.t).slice(0, 3);
     const $n = el.querySelector("#next");
@@ -301,6 +305,8 @@ function watchOverview(el) {
     if (!$m) return;
     const parts = [];
     if (kochen.length) parts.push(`<li><span data-ic="chef-hat"></span> Du kochst: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)})`).join(", ")}</li>`);
+    const dienste = meineDienste(me, data.mahlzeiten);
+    if (dienste.length) parts.push(`<li><span data-ic="list-checks"></span> Deine Dienste: ${dienste.map((d) => `${esc(d.name)} (${dayShort(d.tag)}${d.zeit ? " " + esc(d.zeit) : ""})`).join(", ")} · <a href="#dienste">Plan</a></li>`);
     if (kaufen.length) parts.push(`<li><span data-ic="shopping-bag"></span> Du kaufst noch ${kaufen.length} Sache${kaufen.length > 1 ? "n" : ""} · <a href="#einkauf">Liste</a></li>`);
     if (orga.length) parts.push(`<li><span data-ic="user"></span> Du organisierst: ${orga.map((p) => esc(p.titel)).join(", ")}</li>`);
     $m.innerHTML = `<h3>Deine Aufgaben</h3>` + (parts.length ? `<ul class="tx">${parts.join("")}</ul>` : `<p class="muted">Gerade nichts. Genieß die Ruhe, junger Meister.</p>`);
@@ -316,6 +322,7 @@ function renderMore(el) {
       <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung</small></a>
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
+      <a class="tile" href="#dienste"><span class="ico" data-ic="list-checks"></span><b>Dienste</b><small>Spülen, Putzen, Vorbereiten</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Liste</small></a>
       <a class="tile" href="#kosten"><span class="ico" data-ic="wallet"></span><b>Kosten</b><small>Aufteilen</small></a>
       <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer ist dabei</small></a>

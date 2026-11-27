@@ -26,8 +26,14 @@ export async function ersetzeName(alt, neu) {
       for (const k of f.single) if (d[k] === alt) patch[k] = neu;
       for (const k of f.multi) if (Array.isArray(d[k]) && d[k].includes(alt)) patch[k] = [...new Set(d[k].map((x) => (x === alt ? neu : x)))];
       if (f.plan && d.typ === "dienst" && d.plan) {
-        const plan = {}; let ch = false;
-        for (const [dk, arr] of Object.entries(d.plan)) { const m = [...new Set((arr || []).map((x) => (x === alt ? neu : x)))]; if (m.length !== (arr || []).length || (arr || []).includes(alt)) ch = true; plan[dk] = m; }
+        let ch = false; const plan = {};
+        for (const [tag, dienste] of Object.entries(d.plan)) {
+          plan[tag] = {};
+          for (const [id, arr] of Object.entries(dienste || {})) {
+            if ((arr || []).includes(alt)) ch = true;
+            plan[tag][id] = [...new Set((arr || []).map((x) => (x === alt ? neu : x)))];
+          }
+        }
         if (ch) patch.plan = plan;
       }
       if (Object.keys(patch).length) { await update(f.col, d.id, patch); n++; }
