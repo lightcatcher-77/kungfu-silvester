@@ -3,13 +3,16 @@ import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast,
 
 // Kalenderraster: 60 px pro Stunde, Zeiten rasten auf 15 Minuten ein.
 // Zeiten vor 6 Uhr zählen zum Vortag (Silvesternacht), im Raster also als 24:00 bis 29:59.
-const HOUR_H = 60, SNAP = 15, MIN_DUR = 15, SHOW_DUR = 30;
+const SNAP = 15, MIN_DUR = 15, SHOW_DUR = 30, MIN_H = 26, MAX_H = 180;
+let hourH = Math.min(MAX_H, Math.max(MIN_H, Number(ls.get("ks:progzoom")) || 60)); // Pixel pro Stunde (Zoom)
 const pad = (n) => String(n).padStart(2, "0");
 const toMin = (zeit) => { const [h, m] = zeit.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
 const fromMin = (t) => { t = ((t % 1440) + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
 const snap = (t) => Math.round(t / SNAP) * SNAP;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const px = (min) => (min / 60) * HOUR_H;
+const px = (min) => (min / 60) * hourH;
+const sortKey = (zeit) => (zeit ? toMin(zeit) : -1);
+const endTime = (zeit, dauer) => (zeit && dauer ? fromMin(toMin(zeit) + Number(dauer)) : "");
 const inside = (r, x, y) => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
 
 export function renderProgramm(el) {
@@ -18,6 +21,7 @@ export function renderProgramm(el) {
   let day = ls.get("ks:progday") || todayOrFirst();
   let editing = null;      // Formular: id des Punkts, der bearbeitet wird
   let editMode = false;    // Kalender-Bearbeitungsmodus (Ziehen erlaubt)
+  let view = ls.get("ks:progview") === "kompakt" ? "kompakt" : "zeit"; // Ansicht merkt sich jede Person selbst
   let selected = null;     // Punkt, dessen Details unten angezeigt werden
   let range = { gs: 540, ge: 1440 };
   let drag = null, pendingDraw = false;
@@ -34,6 +38,16 @@ export function renderProgramm(el) {
     <div class="chef-row"><img class="page-mascot" src="img/panda-sparkler.svg" alt="Panda mit Wunderkerze"><p class="muted">Der feste Plan für jeden Tag. Ideen mit vielen Daumen landen hier.</p></div>
     <div class="seg days" role="tablist">
       ${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}
+    </div>
+    <div class="viewbar">
+      <div class="seg mini" id="viewseg" role="tablist" aria-label="Ansicht">
+        <button type="button" data-view="zeit">Zeitleiste</button>
+        <button type="button" data-view="kompakt">Kompakt</button>
+      </div>
+      <div class="zoombar" id="zoombar" role="group" aria-label="Zoom">
+        <button class="btn small ghost" id="zoom-out" type="button" aria-label="Herauszoomen" title="Herauszoomen"><span data-ic="minus"></span></button>
+        <button class="btn small ghost" id="zoom-in" type="button" aria-label="Hineinzoomen" title="Hineinzoomen"><span data-ic="plus"></span></button>
+      </div>
     </div>
     <p class="edit-hint" id="edit-hint" hidden><span data-ic="pencil"></span> Bearbeitungsmodus: Punkte aus „Ohne Uhrzeit“ in den Tag ziehen, im Tag verschieben und oben oder unten am Rand die Dauer ändern. Zurück in „Ohne Uhrzeit“ ziehen entfernt die Uhrzeit.</p>
     <div id="form-slot"></div>
@@ -106,6 +120,7 @@ export function renderProgramm(el) {
   function draw() {
     if (drag) { pendingDraw = true; return; }
     pendingDraw = false;
+    if (view === "kompakt") { drawCompact(); return; }
     const dayItems = items.filter((p) => p.tag === day);
     const open = dayItems.filter((p) => !p.zeit);
     const evs = [
@@ -124,9 +139,9 @@ export function renderProgramm(el) {
     range = { gs: Math.max(0, gs), ge: Math.min(ge, 1800) };
     layout(evs);
     const hours = [];
-    for (let t = range.gs; t <= range.ge; t += 60) hours.push(`<div class="cal-hour" style="top:${px(t - range.gs)}px"><span>${fromMin(t)}</span></div>`);
+    for (let t = range.gs; t <= range.ge; t += 60) hours.push(`<div class="cal-hour" data-t="${t}"><span>${fromMin(t)}</span></div>`);
     const blocks = evs.map((e) => {
-      const geo = `top:${px(e.start - range.gs)}px;height:${px(e.dur) - 2}px;left:calc(${(e.col / e.n) * 100}% + 1px);width:calc(${100 / e.n}% - 3px)`;
+      const geo = `left:calc(${(e.col / e.n) * 100}% + 1px);width:calc(${100 / e.n}% - 3px)" data-start="${e.start}" data-dur="${e.dur}`;
       if (e.meal) {
         const m = e.m;
         return `<div class="cal-ev meal" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${m.gericht ? ": " + esc(m.gericht) : ""}</b></div>`;
@@ -136,14 +151,78 @@ export function renderProgramm(el) {
         <span class="h top" data-h="top"></span><b>${esc(p.titel)}</b><small>${fromMin(e.start)}–${fromMin(e.start + e.dur)}</small><span class="h bottom" data-h="bottom"></span></div>`;
     }).join("");
     const midnight = party && range.gs <= 1440 && range.ge >= 1440
-      ? `<div class="cal-midnight" style="top:${px(1440 - range.gs)}px"><span><span data-ic='party-popper'></span> Mitternacht</span></div>` : "";
+      ? `<div class="cal-midnight"><span><span data-ic='party-popper'></span> Mitternacht</span></div>` : "";
     const tray = open.length || editMode ? `
       <div class="cal-tray ${editMode ? "drop" : ""}" id="tray"><h4>Ohne Uhrzeit</h4>${open.length
         ? open.map((p) => `<div class="tray-chip ${p.id === selected ? "sel" : ""}" data-id="${p.id}"><b>${esc(p.titel)}</b>${p.dauer ? `<small>${fmtDuration(p.dauer)}</small>` : ""}</div>`).join("")
         : `<p class="muted"><small>Nichts offen. ${editMode ? "Hierher ziehen entfernt die Uhrzeit." : ""}</small></p>`}</div>` : "";
-    $tl.innerHTML = `${tray}<div class="cal-wrap"><div class="cal ${editMode ? "edit" : ""}" id="cal" style="height:${px(range.ge - range.gs)}px">${hours.join("")}<div class="cal-events">${blocks}${midnight}</div></div></div>`;
+    $tl.innerHTML = `${tray}<div class="cal-wrap"><div class="cal ${editMode ? "edit" : ""}" id="cal">${hours.join("")}<div class="cal-events">${blocks}${midnight}</div></div></div>`;
     $cal = $tl.querySelector("#cal");
+    restyle();
     drawSheet();
+  }
+
+  // ---------- Kompakte Ansicht (Kartenliste wie vorher) ----------
+  function drawCompact() {
+    $cal = null; selected = null; drawSheet();
+    const entries = [
+      ...items.filter((p) => p.tag === day).map((p) => ({ kind: "prog", ...p })),
+      ...meals.filter((m) => m.tag === day && m.zeit).map((m) => ({ kind: "meal", ...m })),
+    ].sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
+    if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
+    if (!entries.some((e) => e.kind !== "midnight")) {
+      $tl.innerHTML = (day === "2026-12-31" ? midnightRow() : "") +
+        `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag steht noch nichts fest.</p></div>`;
+      return;
+    }
+    $tl.innerHTML = entries.map((e) => {
+      if (e.kind === "midnight") return midnightRow();
+      if (e.kind === "meal") return `
+        <div class="tl-item meal">
+          <div class="tl-time">${esc(e.zeit)}</div>
+          <div class="tl-body card"><h3><span data-ic='utensils'></span> ${esc(e.art || "Essen")}${e.gericht ? ": " + esc(e.gericht) : ""}</h3>
+          ${e.koeche?.length ? `<p class="meta">Küche: ${e.koeche.map(esc).join(", ")}</p>` : ""}</div>
+        </div>`;
+      const ende = endTime(e.zeit, e.dauer);
+      return `
+        <div class="tl-item" data-id="${e.id}">
+          <div class="tl-time">${esc(e.zeit || "")}${ende ? `<small>bis ${ende}</small>` : ""}</div>
+          <div class="tl-body card">
+            <h3>${esc(e.titel)}</h3>
+            <p class="meta">${e.verantwortlich ? "<span data-ic='user'></span> " + esc(e.verantwortlich) : ""}${e.dauer ? " · " + fmtDuration(e.dauer) : ""}</p>
+            ${e.beschreibung ? `<p>${esc(e.beschreibung)}</p>` : ""}
+            ${e.mitbringen?.length ? `<p class="bring"><span data-ic='backpack'></span> ${e.mitbringen.map(esc).join(", ")}</p>` : ""}
+            <div class="idea-actions">
+              <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
+              <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+  }
+  $tl.addEventListener("click", async (e) => {
+    if (view !== "kompakt") return;
+    const btn = e.target.closest("[data-act]");
+    if (!btn) return;
+    const p = items.find((x) => x.id === btn.closest("[data-id]")?.dataset.id);
+    if (!p) return;
+    if (btn.dataset.act === "edit") { editing = p.id; showForm(p); $slot.scrollIntoView({ behavior: "smooth" }); }
+    else if (btn.dataset.sure) { await remove("programm", p.id); toast("Entfernt"); }
+    else { btn.dataset.sure = "1"; btn.textContent = "Wirklich entfernen?"; }
+  });
+
+  // Positionen und Höhen aus dem Zoom berechnen (ohne neu zu zeichnen, damit Pinch flüssig bleibt)
+  function restyle() {
+    if (!$cal) return;
+    const { gs, ge } = range;
+    $cal.style.height = px(ge - gs) + "px";
+    $cal.querySelectorAll(".cal-hour").forEach((h) => { h.style.top = px(h.dataset.t - gs) + "px"; });
+    $cal.querySelectorAll(".cal-ev[data-start]").forEach((b) => {
+      const hgt = px(b.dataset.dur) - 2;
+      b.style.top = px(b.dataset.start - gs) + "px"; b.style.height = hgt + "px";
+      b.classList.toggle("tiny", hgt < 44);
+    });
+    const mn = $cal.querySelector(".cal-midnight"); if (mn) mn.style.top = px(1440 - gs) + "px";
   }
 
   // ---------- Details unten (statt langer Karten) ----------
@@ -187,15 +266,59 @@ export function renderProgramm(el) {
 
   // ---------- Bearbeitungsmodus ----------
   const $et = el.querySelector("#edit-toggle");
-  $et.addEventListener("click", () => {
-    editMode = !editMode;
+  function setEdit(on) {
+    editMode = on;
     $et.classList.toggle("on", editMode); $et.setAttribute("aria-pressed", editMode);
     $et.innerHTML = editMode ? `<span data-ic="check"></span> Fertig` : `<span data-ic="pencil"></span> Bearbeiten`;
     el.querySelector("#edit-hint").hidden = !editMode;
     draw();
-  });
+  }
+  $et.addEventListener("click", () => setEdit(!editMode));
 
-  const pointerMin = (y) => range.gs + ((y - $cal.getBoundingClientRect().top) / HOUR_H) * 60;
+  // ---------- Ansicht (Zeitleiste / Kompakt) und Zoom ----------
+  const $zoombar = el.querySelector("#zoombar");
+  function setView(v, redraw = true) {
+    view = v; ls.set("ks:progview", v);
+    el.querySelectorAll("[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+    $zoombar.hidden = v === "kompakt"; $et.hidden = v === "kompakt";
+    if (v === "kompakt" && editMode) { setEdit(false); return; }
+    if (redraw) draw();
+  }
+  el.querySelectorAll("[data-view]").forEach((b) => b.addEventListener("click", () => setView(b.dataset.view)));
+
+  // Zoom um einen Fixpunkt (Bildschirm-y), damit die Stelle unter dem Finger stehen bleibt
+  function setZoom(h, anchorY = innerHeight / 2, save = true) {
+    h = Math.min(MAX_H, Math.max(MIN_H, Math.round(h)));
+    if (!$cal || h === hourH) return;
+    const m = range.gs + ((anchorY - $cal.getBoundingClientRect().top) / hourH) * 60;
+    hourH = h; if (save) ls.set("ks:progzoom", h);
+    restyle();
+    scrollBy(0, $cal.getBoundingClientRect().top + ((m - range.gs) / 60) * hourH - anchorY);
+  }
+  el.querySelector("#zoom-in").addEventListener("click", () => setZoom(hourH * 1.3));
+  el.querySelector("#zoom-out").addEventListener("click", () => setZoom(hourH / 1.3));
+  // Trackpad-Pinch / Strg + Mausrad am Computer
+  $tl.addEventListener("wheel", (e) => {
+    if (!e.ctrlKey || view !== "zeit" || !$cal) return;
+    e.preventDefault(); setZoom(hourH * Math.exp(-e.deltaY / 200), e.clientY);
+  }, { passive: false });
+  // Zwei-Finger-Pinch auf dem Handy
+  let pinch = null;
+  const tdist = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  $tl.addEventListener("touchstart", (e) => {
+    if (view !== "zeit" || !$cal || e.touches.length !== 2) return;
+    if (drag) onCancel();
+    pinch = { d: tdist(e.touches), h: hourH };
+  }, { passive: true });
+  $tl.addEventListener("touchmove", (e) => {
+    if (!pinch || e.touches.length !== 2) return;
+    if (e.cancelable) e.preventDefault();
+    setZoom(pinch.h * (tdist(e.touches) / pinch.d), (e.touches[0].clientY + e.touches[1].clientY) / 2, false);
+  }, { passive: false });
+  const endPinch = (e) => { if (pinch && e.touches.length < 2) { ls.set("ks:progzoom", hourH); pinch = null; } };
+  $tl.addEventListener("touchend", endPinch); $tl.addEventListener("touchcancel", endPinch);
+
+  const pointerMin = (y) => range.gs + ((y - $cal.getBoundingClientRect().top) / hourH) * 60;
 
   $tl.addEventListener("pointerdown", (e) => {
     if (!editMode || !$cal || drag) return;
@@ -305,6 +428,7 @@ export function renderProgramm(el) {
     }
   }
 
+  setView(view, false);
   setDay(day);
   const u1 = watch("programm", (l) => { items = l; draw(); });
   const u2 = watch("mahlzeiten", (l) => { meals = l; draw(); });

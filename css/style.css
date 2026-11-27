@@ -404,3 +404,17 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .dojo-m small { color: var(--muted); font-size: .7rem; }
 @media (min-width: 560px) { .dojo-row { grid-template-columns: repeat(6, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .master-img.hop, .dojo-m img.hop { animation: none; } }
+
+/* Ansicht und Zoom im Tagesplan */
+.viewbar { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin: 0 0 12px; }
+.seg.mini { margin: 0; flex: 1 1 auto; max-width: 280px; }
+.seg.mini button { min-height: 34px; font-size: .82rem; }
+.zoombar { display: flex; gap: 6px; flex: none; }
+.zoombar .btn { min-width: 44px; padding: 0 10px; }
+.zoombar[hidden], #edit-toggle[hidden] { display: none; }
+.cal-wrap { touch-action: pan-y; }
+.cal-ev.tiny { padding-top: 1px; padding-bottom: 1px; line-height: 1.1; }
+.cal-ev.tiny small { display: none; }
+.cal-ev.tiny b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .78rem; }
+.pagehead h1 { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+@media (max-width: 430px) { .pagehead h1 { font-size: 1.55rem; } .head-actions { gap: 6px; } }
