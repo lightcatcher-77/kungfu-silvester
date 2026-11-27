@@ -1,4 +1,4 @@
-import { initStore, isDemo, watch } from "./store.js";
+import { initStore, isDemo, watch, set, remove } from "./store.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
@@ -36,25 +36,49 @@ function newGroupCode() {
 function shareLink() { return location.origin + location.pathname + "?g=" + encodeURIComponent(group); }
 
 // ---------- Name ----------
+// Beim ersten Besuch (oder beim Ändern): Name, Ernährung und Allergien abfragen
+// und direkt in die Teilnehmerliste ("Leute") eintragen.
+function needsProfile() { return !myName() || !ls.get("ks:profil"); }
 function askName(force = false) {
   return new Promise((resolve) => {
-    if (myName() && !force) return resolve(myName());
+    if (!needsProfile() && !force) return resolve(myName());
     const dlg = document.getElementById("name-dialog");
     const input = document.getElementById("name-input");
+    const diet = document.getElementById("diet-input");
+    const allergy = document.getElementById("allergy-input");
+    let prof = {};
+    try { prof = JSON.parse(ls.get("ks:profil") || "{}"); } catch {}
+    const edit = !!myName();
+    document.getElementById("dlg-title").textContent = edit ? "Dein Profil" : "Wer betritt den Dojo?";
+    document.getElementById("dlg-text").textContent = edit
+      ? "Hier kannst du deinen Namen, deine Ernährung und Allergien ändern."
+      : "Gib deinen Namen ein, damit die anderen sehen, was von dir kommt. Ernährung und Allergien helfen beim Essensplan.";
+    document.getElementById("dlg-btn").textContent = edit ? "Speichern" : "Los geht's";
     input.value = myName();
-    dlg.showModal();
-    dlg.addEventListener("close", () => {
+    diet.value = prof.ernaehrung || "alles";
+    allergy.value = prof.allergien || "";
+    const onClose = async () => {
       const v = input.value.trim();
+      if (!v && !myName()) { dlg.showModal(); return dlg.addEventListener("close", onClose, { once: true }); }
+      const oldName = myName();
       if (v) ls.set("ks:name", v);
-      if (!myName()) return dlg.showModal();
+      // Bei Namensänderung den alten Eintrag in "Leute" entfernen
+      if (oldName && oldName !== myName()) { try { await remove("leute", personId(oldName)); } catch {} }
+      const data = { name: myName(), ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true };
+      ls.set("ks:profil", JSON.stringify(data));
+      try { await set("leute", personId(myName()), data); } catch (err) { console.error(err); }
       showWho(); resolve(myName()); route();
-    }, { once: true });
+    };
+    dlg.showModal();
+    dlg.addEventListener("close", onClose, { once: true });
   });
 }
 function showWho() {
   $who.hidden = !myName();
   $who.innerHTML = ic("user") + " " + esc(myName());
+  $who.title = "Name und Ernährung ändern";
 }
+export const personId = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 $who.addEventListener("click", () => askName(true));
 
 // ---------- Seiten ----------
@@ -184,7 +208,7 @@ function renderMore(el) {
     <section class="card">
       <h3>Dein Name</h3>
       <p class="muted">Du bist als <b>${esc(myName())}</b> unterwegs.</p>
-      <button class="btn block" id="rename" type="button">Namen ändern</button>
+      <button class="btn block" id="rename" type="button">Name & Ernährung ändern</button>
     </section>`;
   el.querySelector("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }

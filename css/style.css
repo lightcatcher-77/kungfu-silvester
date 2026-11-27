@@ -225,3 +225,4 @@ h1 .ic { width: .9em; height: .9em; color: var(--gold); vertical-align: -0.1em; 
 .who .ic { width: 16px; height: 16px; color: var(--gold); }
 #cd-title .ic { color: var(--gold); }
 .btn.small { white-space: nowrap; }
+.dlg-field { display: grid; gap: 4px; width: 100%; text-align: left; font-weight: 700; font-size: .85rem; }

@@ -35,10 +35,20 @@
   <dialog id="name-dialog">
     <form method="dialog" id="name-form">
       <img src="img/panda.svg" alt="" width="88" height="88">
-      <h2>Wer betritt den Dojo?</h2>
-      <p>Gib deinen Namen ein, damit die anderen sehen, was von dir kommt.</p>
+      <h2 id="dlg-title">Wer betritt den Dojo?</h2>
+      <p id="dlg-text">Gib deinen Namen ein, damit die anderen sehen, was von dir kommt. Ernährung und Allergien helfen beim Essensplan.</p>
       <input id="name-input" name="name" autocomplete="nickname" maxlength="30" required placeholder="Dein Name">
-      <button class="btn primary" type="submit">Los geht's</button>
+      <label class="dlg-field">Ernährung
+        <select id="diet-input" name="ernaehrung">
+          <option value="alles">isst alles</option>
+          <option value="vegetarisch">vegetarisch</option>
+          <option value="vegan">vegan</option>
+        </select>
+      </label>
+      <label class="dlg-field">Allergien / Unverträglichkeiten / mag ich gar nicht
+        <input id="allergy-input" name="allergien" maxlength="200" placeholder="z. B. Nüsse, Koriander (optional)">
+      </label>
+      <button class="btn primary" type="submit" id="dlg-btn">Los geht's</button>
     </form>
   </dialog>
 
