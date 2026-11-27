@@ -10,4 +10,4 @@ Programmideen sammeln und abstimmen, Tagesplan, Essensplan mit Rezepten, Einkauf
 
 Kein Build-Schritt: einfach HTML, CSS und JavaScript-Module. Lokal testen mit `python3 -m http.server`.
 
-Alle Grafiken (Panda, Bambus) sind eigene Zeichnungen.
+Alle Grafiken (Panda, Bambus) sind eigene Zeichnungen. Icons von [Lucide](https://lucide.dev) (ISC-Lizenz).

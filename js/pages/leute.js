@@ -7,7 +7,7 @@ const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g,
 export function renderLeute(el) {
   let leute = [];
   el.innerHTML = `
-    <h1>🐼 Leute</h1>
+    <h1><span data-ic="users"></span> Leute</h1>
     <p class="muted">Wer ist dabei und was isst wer? Daraus rechnet der Essensplan die Portionen und warnt bei unpassenden Gerichten.</p>
     <form class="card form" id="f">
       <h3 id="ftitle">Mich eintragen</h3>
@@ -30,7 +30,7 @@ export function renderLeute(el) {
     e.preventDefault();
     const name = f.name.value.trim();
     await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true });
-    toast("Gespeichert 🐼");
+    toast("Gespeichert");
     f.name.value = myName(); fill(leute.find((p) => p.name === myName()) || { name: myName() });
   });
 
@@ -44,11 +44,11 @@ export function renderLeute(el) {
 
   function draw() {
     el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} Leute dabei</p>` : "";
-    if (!leute.length) { $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
+    if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
     $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
         <div><b>${esc(p.name)}</b>
-          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · ⚠️ " + esc(p.allergien) : ""}</p></div>
+          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}</p></div>
         <div class="idea-actions">
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>

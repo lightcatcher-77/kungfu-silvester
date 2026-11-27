@@ -2,6 +2,11 @@ import { initStore, isDemo, watch } from "./store.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
+import { ic, hydrateIcons } from "./icons.js";
+
+// Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
+hydrateIcons();
+new MutationObserver(() => hydrateIcons()).observe(document.body, { childList: true, subtree: true });
 import { renderIdeen } from "./pages/ideen.js";
 import { renderProgramm } from "./pages/programm.js";
 import { renderEssen } from "./pages/essen.js";
@@ -48,7 +53,7 @@ function askName(force = false) {
 }
 function showWho() {
   $who.hidden = !myName();
-  $who.textContent = "🥋 " + myName();
+  $who.innerHTML = ic("user") + " " + esc(myName());
 }
 $who.addEventListener("click", () => askName(true));
 
@@ -95,10 +100,10 @@ function renderStart(el) {
       <p class="muted" id="cd-sub">31.12. bis 03.01., die Gang im Haus</p>
     </section>
     <div class="grid2">
-      <a class="tile" href="#ideen"><span class="ico">💡</span><b>Ideen</b><small>Vorschlagen und abstimmen</small></a>
-      <a class="tile" href="#programm"><span class="ico">📜</span><b>Programm</b><small>Was läuft wann</small></a>
-      <a class="tile" href="#essen"><span class="ico">🥟</span><b>Essensplan</b><small>Alle Mahlzeiten</small></a>
-      <a class="tile" href="#einkauf"><span class="ico">🛒</span><b>Einkauf</b><small>Wer kauft was</small></a>
+      <a class="tile" href="#ideen"><span class="ico" data-ic="lightbulb"></span><b>Ideen</b><small>Vorschlagen und abstimmen</small></a>
+      <a class="tile" href="#programm"><span class="ico" data-ic="scroll-text"></span><b>Programm</b><small>Was läuft wann</small></a>
+      <a class="tile" href="#essen"><span class="ico" data-ic="utensils"></span><b>Essensplan</b><small>Alle Mahlzeiten</small></a>
+      <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>
     <section class="card" id="next" style="margin-top:14px"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
     <section class="card" id="mine"></section>`;
@@ -108,7 +113,7 @@ function renderStart(el) {
     const ms = NEW_YEAR - Date.now();
     if (ms <= 0) {
       el.querySelector("#cd").hidden = true;
-      el.querySelector("#cd-title").textContent = "Frohes neues Jahr, Kungfu Gang! 🎆";
+      el.querySelector("#cd-title").innerHTML = "Frohes neues Jahr, Kungfu Gang! " + ic("party-popper");
       if (!celebrated) { celebrated = true; startFireworks(true); }
       return;
     }
@@ -138,12 +143,12 @@ function watchOverview(el) {
   const draw = () => {
     const now = new Date();
     const events = [
-      ...data.programm.map((p) => ({ t: ts(p.tag, p.zeit), titel: "📜 " + p.titel, tag: p.tag })),
-      ...allMeals(data.mahlzeiten).filter((m) => m.gericht).map((m) => ({ t: ts(m.tag, m.zeit), titel: `🥟 ${m.art}: ${m.gericht}`, tag: m.tag })),
+      ...data.programm.map((p) => ({ t: ts(p.tag, p.zeit), titel: p.titel, icon: "scroll-text", tag: p.tag })),
+      ...allMeals(data.mahlzeiten).filter((m) => m.gericht).map((m) => ({ t: ts(m.tag, m.zeit), titel: `${m.art}: ${m.gericht}`, icon: "utensils", tag: m.tag })),
     ].filter((e) => e.t && e.t >= now).sort((a, b) => a.t - b.t).slice(0, 3);
     const $n = el.querySelector("#next");
     if ($n) $n.innerHTML = `<h3>Als Nächstes</h3>` + (events.length
-      ? `<ul class="tx">${events.map((e) => `<li><b>${dayShort(e.tag)} ${e.t.toTimeString().slice(0, 5)}</b> ${esc(e.titel)}</li>`).join("")}</ul>`
+      ? `<ul class="tx">${events.map((e) => `<li><b>${dayShort(e.tag)} ${e.t.toTimeString().slice(0, 5)}</b> ${ic(e.icon)} ${esc(e.titel)}</li>`).join("")}</ul>`
       : `<p class="muted">Noch nichts geplant. Schau bei den <a href="#ideen">Ideen</a> vorbei.</p>`);
     const me = myName();
     const kochen = allMeals(data.mahlzeiten).filter((m) => (m.koeche || []).includes(me));
@@ -152,9 +157,9 @@ function watchOverview(el) {
     const $m = el.querySelector("#mine");
     if (!$m) return;
     const parts = [];
-    if (kochen.length) parts.push(`<li>👩‍🍳 Du kochst: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)})`).join(", ")}</li>`);
-    if (kaufen.length) parts.push(`<li>🛍️ Du kaufst noch ${kaufen.length} Sache${kaufen.length > 1 ? "n" : ""} · <a href="#einkauf">Liste</a></li>`);
-    if (orga.length) parts.push(`<li>🥋 Du organisierst: ${orga.map((p) => esc(p.titel)).join(", ")}</li>`);
+    if (kochen.length) parts.push(`<li><span data-ic="chef-hat"></span> Du kochst: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)})`).join(", ")}</li>`);
+    if (kaufen.length) parts.push(`<li><span data-ic="shopping-bag"></span> Du kaufst noch ${kaufen.length} Sache${kaufen.length > 1 ? "n" : ""} · <a href="#einkauf">Liste</a></li>`);
+    if (orga.length) parts.push(`<li><span data-ic="user"></span> Du organisierst: ${orga.map((p) => esc(p.titel)).join(", ")}</li>`);
     $m.innerHTML = `<h3>Deine Aufgaben</h3>` + (parts.length ? `<ul class="tx">${parts.join("")}</ul>` : `<p class="muted">Gerade nichts. Genieß die Ruhe, junger Meister.</p>`);
   };
   const us = Object.keys(data).map((k) => watch(k, (l) => { data[k] = l; draw(); }));
@@ -163,12 +168,12 @@ function watchOverview(el) {
 
 function renderMore(el) {
   el.innerHTML = `
-    <h1>🎋 Mehr</h1>
+    <h1><span data-ic="layout-grid"></span> Mehr</h1>
     <div class="grid2">
-      <a class="tile" href="#rezepte"><span class="ico">📖</span><b>Rezepte</b><small>Sammlung</small></a>
-      <a class="tile" href="#einkauf"><span class="ico">🛒</span><b>Einkauf</b><small>Liste</small></a>
-      <a class="tile" href="#kosten"><span class="ico">💰</span><b>Kosten</b><small>Aufteilen</small></a>
-      <a class="tile" href="#leute"><span class="ico">🐼</span><b>Leute</b><small>Wer ist dabei</small></a>
+      <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung</small></a>
+      <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Liste</small></a>
+      <a class="tile" href="#kosten"><span class="ico" data-ic="wallet"></span><b>Kosten</b><small>Aufteilen</small></a>
+      <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer ist dabei</small></a>
     </div>
     <section class="card" style="margin-top:14px">
       <h3>Geheimer Gruppen-Link</h3>
@@ -182,7 +187,7 @@ function renderMore(el) {
       <button class="btn block" id="rename" type="button">Namen ändern</button>
     </section>`;
   el.querySelector("#copy").addEventListener("click", async (e) => {
-    try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert ✓"; }
+    try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }
     catch { el.querySelector("#share").select(); }
   });
   el.querySelector("#rename").addEventListener("click", () => askName(true));

@@ -206,3 +206,22 @@ details summary { cursor: pointer; font-weight: 700; color: var(--gold-2); margi
 .tx { padding-left: 20px; margin: 6px 0; }
 .tx li { margin: 4px 0; }
 .pos { color: #8fe0a0; } .neg { color: var(--red-2); }
+
+/* Icons (Lucide) */
+.ic { width: 1.1em; height: 1.1em; vertical-align: -0.18em; flex: none; }
+h1 .ic { width: .9em; height: .9em; color: var(--gold); vertical-align: -0.1em; }
+.tabbar .ico { filter: none; display: grid; place-items: center; width: 40px; height: 30px; border-radius: 999px; transition: background .15s, transform .15s; }
+.tabbar .ico .ic { width: 22px; height: 22px; stroke-width: 1.8; }
+.tabbar a.active .ico { background: rgba(245,197,66,.16); transform: none; }
+.tile .ico { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: rgba(245,197,66,.12); border: 1px solid rgba(245,197,66,.3); color: var(--gold); font-size: 1rem; }
+.tile .ico .ic { width: 24px; height: 24px; }
+.meta .ic, .bring .ic { color: var(--gold); }
+.vote .ic { width: 22px; height: 22px; }
+.vote.on .ic { color: var(--gold); fill: rgba(245,197,66,.25); }
+.warn .ic { color: var(--gold); }
+.badge .ic { margin-right: 4px; }
+.btn .ic { width: 1em; height: 1em; }
+.empty img.cookie { width: 64px; height: 64px; opacity: .85; display: block; margin: 0 auto 8px; }
+.who .ic { width: 16px; height: 16px; color: var(--gold); }
+#cd-title .ic { color: var(--gold); }
+.btn.small { white-space: nowrap; }

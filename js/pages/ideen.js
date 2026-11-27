@@ -10,7 +10,7 @@ export function renderIdeen(el) {
 
   el.innerHTML = `
     <div class="pagehead">
-      <h1>💡 Ideen</h1>
+      <h1><span data-ic="lightbulb"></span> Ideen</h1>
       <button class="btn primary" id="new" type="button">+ Idee</button>
     </div>
     <p class="muted">Schlag vor, was wir machen könnten, und gib den Ideen der anderen einen Daumen.</p>
@@ -67,7 +67,7 @@ export function renderIdeen(el) {
         mitbringen: lines(f.mitbringen.value),
       };
       if (editing) { await update("ideen", editing, data); toast("Gespeichert"); }
-      else { await add("ideen", { ...data, stimmen: [myName()], von: myName() }); toast("Idee eingereicht 🥋"); }
+      else { await add("ideen", { ...data, stimmen: [myName()], von: myName() }); toast("Idee eingereicht"); }
       $slot.innerHTML = ""; editing = null;
     });
     f.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -89,13 +89,13 @@ export function renderIdeen(el) {
         dauer: idee.dauer || 60, verantwortlich: idee.organisator || "", mitbringen: idee.mitbringen || [],
         ideeId: idee.id, von: myName(),
       });
-      toast("Ins Programm übernommen 📜");
+      toast("Ins Programm übernommen");
     });
   }
 
   function draw() {
     if (!ideen.length) {
-      $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>Noch keine Ideen. Der Meister wartet.</p></div>`;
+      $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Noch keine Ideen. Der Meister wartet.</p></div>`;
       return;
     }
     const me = myName();
@@ -111,18 +111,18 @@ export function renderIdeen(el) {
         <div class="idea-top">
           <div>
             <h3>${esc(i.titel)}</h3>
-            <p class="meta">${i.organisator ? "🥋 " + esc(i.organisator) : ""}${wann ? ` · ${esc(wann)}` : ""}</p>
+            <p class="meta">${i.organisator ? "<span data-ic='user'></span> " + esc(i.organisator) : ""}${wann ? ` · ${esc(wann)}` : ""}</p>
           </div>
           <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" title="${esc((i.stimmen || []).join(", "))}">
-            👍<b>${i.stimmen?.length || 0}</b>
+            <span data-ic="thumbs-up"></span><b>${i.stimmen?.length || 0}</b>
           </button>
         </div>
         ${i.beschreibung ? `<p>${esc(i.beschreibung)}</p>` : ""}
-        ${i.mitbringen?.length ? `<p class="bring">🎒 ${i.mitbringen.map(esc).join(", ")}</p>` : ""}
+        ${i.mitbringen?.length ? `<p class="bring"><span data-ic='backpack'></span> ${i.mitbringen.map(esc).join(", ")}</p>` : ""}
         ${i.stimmen?.length ? `<p class="meta">Dafür: ${i.stimmen.map(esc).join(", ")}</p>` : ""}
         <div class="idea-actions">
-          ${geplant ? `<span class="badge ok">✓ Im Programm: ${esc(dayLabel(geplant.tag))}, ${esc(geplant.zeit)} Uhr</span>`
-                    : `<button class="btn small" data-act="plan" type="button">📜 Ins Programm</button>`}
+          ${geplant ? `<span class="badge ok"><span data-ic='check'></span> Im Programm: ${esc(dayLabel(geplant.tag))}, ${esc(geplant.zeit)} Uhr</span>`
+                    : `<button class="btn small" data-act="plan" type="button"><span data-ic='scroll-text'></span> Ins Programm</button>`}
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           ${i.von === me ? `<button class="btn small ghost danger" data-act="del" type="button">Löschen</button>` : ""}
         </div>

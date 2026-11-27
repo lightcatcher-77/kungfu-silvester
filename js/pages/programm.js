@@ -18,7 +18,7 @@ export function renderProgramm(el) {
 
   el.innerHTML = `
     <div class="pagehead">
-      <h1>📜 Programm</h1>
+      <h1><span data-ic="scroll-text"></span> Programm</h1>
       <button class="btn primary" id="new" type="button">+ Punkt</button>
     </div>
     <div class="seg days" role="tablist">
@@ -81,7 +81,7 @@ export function renderProgramm(el) {
     if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (!entries.some((e) => e.kind !== "midnight")) {
       $tl.innerHTML = (day === "2026-12-31" ? midnightRow() : "") +
-        `<div class="card empty"><span class="cookie">🥠</span><p>Für diesen Tag steht noch nichts fest.</p></div>`;
+        `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Für diesen Tag steht noch nichts fest.</p></div>`;
       return;
     }
     $tl.innerHTML = entries.map((e) => {
@@ -89,7 +89,7 @@ export function renderProgramm(el) {
       if (e.kind === "meal") return `
         <div class="tl-item meal">
           <div class="tl-time">${esc(e.zeit)}</div>
-          <div class="tl-body card"><h3>🥟 ${esc(e.art || "Essen")}${e.gericht ? ": " + esc(e.gericht) : ""}</h3>
+          <div class="tl-body card"><h3><span data-ic='utensils'></span> ${esc(e.art || "Essen")}${e.gericht ? ": " + esc(e.gericht) : ""}</h3>
           ${e.koeche?.length ? `<p class="meta">Küche: ${e.koeche.map(esc).join(", ")}</p>` : ""}</div>
         </div>`;
       const ende = endTime(e.zeit, e.dauer);
@@ -98,9 +98,9 @@ export function renderProgramm(el) {
           <div class="tl-time">${esc(e.zeit)}${ende ? `<small>bis ${ende}</small>` : ""}</div>
           <div class="tl-body card">
             <h3>${esc(e.titel)}</h3>
-            <p class="meta">${e.verantwortlich ? "🥋 " + esc(e.verantwortlich) : ""}${e.dauer ? " · " + fmtDuration(e.dauer) : ""}</p>
+            <p class="meta">${e.verantwortlich ? "<span data-ic='user'></span> " + esc(e.verantwortlich) : ""}${e.dauer ? " · " + fmtDuration(e.dauer) : ""}</p>
             ${e.beschreibung ? `<p>${esc(e.beschreibung)}</p>` : ""}
-            ${e.mitbringen?.length ? `<p class="bring">🎒 ${e.mitbringen.map(esc).join(", ")}</p>` : ""}
+            ${e.mitbringen?.length ? `<p class="bring"><span data-ic='backpack'></span> ${e.mitbringen.map(esc).join(", ")}</p>` : ""}
             <div class="idea-actions">
               <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
               <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
@@ -111,7 +111,7 @@ export function renderProgramm(el) {
   }
   const midnightRow = () => `
     <div class="tl-item midnight"><div class="tl-time">00:00</div>
-    <div class="tl-body card gold"><h3>🎆 Mitternacht: Frohes neues Jahr!</h3></div></div>`;
+    <div class="tl-body card gold"><h3><span data-ic='party-popper'></span> Mitternacht: Frohes neues Jahr!</h3></div></div>`;
 
   $tl.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-act]");

@@ -46,7 +46,7 @@ export function renderEinkauf(el) {
   let filter = ls.get("ks:einkauffilter") || "alle";
 
   el.innerHTML = `
-    <h1>🛒 Einkaufsliste</h1>
+    <h1><span data-ic="shopping-cart"></span> Einkaufsliste</h1>
     <p class="muted">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Alles andere trägst du unten selbst ein.</p>
     <form class="card inline-add" id="f">
       <input name="name" required maxlength="80" placeholder="z. B. 6 Flaschen Sekt">
@@ -85,7 +85,7 @@ export function renderEinkauf(el) {
     let list = all;
     if (filter === "offen") list = list.filter((i) => !i.erledigt && !i.vorhanden);
     if (filter === "meine") list = list.filter((i) => i.wer === myName());
-    if (!list.length) { $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>${all.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>${all.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
     const groups = new Map();
     for (const i of list) { const k = CAT_ORDER.includes(i.kategorie) ? i.kategorie : "Sonstiges"; (groups.get(k) || groups.set(k, []).get(k)).push(i); }
     $list.innerHTML = CAT_ORDER.filter((c) => groups.has(c)).map((c) => `
@@ -99,9 +99,9 @@ export function renderEinkauf(el) {
               ${i.vorhanden ? `<small class="muted">· schon da / bringt jemand mit</small>` : ""}
             </div>
             <div class="shop-actions">
-              <button class="btn small ${i.wer ? "" : "ghost"}" data-act="wer" type="button">${i.wer ? "🛍️ " + esc(i.wer) : "Ich kaufe"}</button>
+              <button class="btn small ${i.wer ? "" : "ghost"}" data-act="wer" type="button">${i.wer ? "<span data-ic='shopping-bag'></span> " + esc(i.wer) : "Ich kaufe"}</button>
               <button class="btn small ghost" data-act="da" type="button">${i.vorhanden ? "Doch kaufen" : "Schon da"}</button>
-              <button class="btn small ghost danger" data-act="del" type="button" aria-label="Entfernen">✕</button>
+              <button class="btn small ghost danger" data-act="del" type="button" aria-label="Entfernen"><span data-ic='x'></span></button>
             </div>
           </div>`).join("")}
       </section>`).join("");

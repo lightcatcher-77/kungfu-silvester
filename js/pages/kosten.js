@@ -29,7 +29,7 @@ export function settle(ausgaben) {
 export function renderKosten(el) {
   let ausgaben = [], leute = [];
   el.innerHTML = `
-    <h1>💰 Kosten</h1>
+    <h1><span data-ic="wallet"></span> Kosten</h1>
     <p class="muted">Trag ein, was du bezahlt hast. Die Seite rechnet aus, wer wem was überweist.</p>
     <form class="card form" id="f"></form>
     <section class="card gold" id="settle"></section>
@@ -58,7 +58,7 @@ export function renderKosten(el) {
     if (!(betrag > 0)) { f.betrag.focus(); return toast("Bitte einen Betrag eingeben"); }
     const fuer = [...f.querySelectorAll("[name=fuer]:checked")].map((c) => c.value);
     await add("ausgaben", { betrag, zahler: f.zahler.value, beschreibung: f.beschreibung.value.trim(), fuer, von: myName() });
-    toast("Eingetragen 💰"); drawForm();
+    toast("Eingetragen"); drawForm();
   });
 
   function draw() {
@@ -67,7 +67,7 @@ export function renderKosten(el) {
     el.querySelector("#settle").innerHTML = `
       <h3>Ausgleich</h3>
       <p class="muted">Gesamt: <b>${eur(total)}</b></p>
-      ${tx.length ? `<ul class="tx">${tx.map((t) => `<li><b>${esc(t.von)}</b> → <b>${esc(t.an)}</b>: ${eur(t.betrag)}</li>`).join("")}</ul>` : `<p>Alles ausgeglichen. 🐼</p>`}
+      ${tx.length ? `<ul class="tx">${tx.map((t) => `<li><b>${esc(t.von)}</b> <span data-ic='arrow-right'></span> <b>${esc(t.an)}</b>: ${eur(t.betrag)}</li>`).join("")}</ul>` : `<p>Alles ausgeglichen.</p>`}
       ${bal.size ? `<details><summary>Stand pro Person</summary><ul class="tx">${[...bal].sort((a, b) => b[1] - a[1]).map(([n, v]) => `<li>${esc(n)}: <span class="${v >= 0 ? "pos" : "neg"}">${v >= 0 ? "+" : ""}${eur(v)}</span></li>`).join("")}</ul></details>` : ""}`;
     el.querySelector("#list").innerHTML = [...ausgaben].sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0)).map((a) => `
       <div class="card person" data-id="${a.id}">

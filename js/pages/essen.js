@@ -8,14 +8,14 @@ export function renderEssen(el) {
   let editing = null; // Mahlzeit-Objekt
 
   el.innerHTML = `
-    <div class="pagehead"><h1>🥟 Essensplan</h1><button class="btn primary" id="new" type="button">+ Mahlzeit</button></div>
+    <div class="pagehead"><h1><span data-ic='utensils'></span> Essensplan</h1><button class="btn primary" id="new" type="button">+ Mahlzeit</button></div>
     <div class="seg days">${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}</div>
     <p class="muted center" id="hc"></p>
     <div id="form-slot"></div>
     <div id="list"></div>
     <div class="grid2" style="margin-top:14px">
-      <a class="tile" href="#rezepte"><span class="ico">📖</span><b>Rezepte</b><small>Sammlung ansehen</small></a>
-      <a class="tile" href="#leute"><span class="ico">🐼</span><b>Leute</b><small>Wer isst was</small></a>
+      <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung ansehen</small></a>
+      <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer isst was</small></a>
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
   const setDay = (d) => { day = d; ls.set("ks:essday", d); el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); $slot.innerHTML = ""; draw(); };
@@ -57,7 +57,7 @@ export function renderEssen(el) {
         portionen: Number(f.portionen.value) || defaultPortions(), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
-      $slot.innerHTML = ""; editing = null; toast("Gespeichert 🥟");
+      $slot.innerHTML = ""; editing = null; toast("Gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
   }
@@ -77,16 +77,16 @@ export function renderEssen(el) {
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${m.koeche?.length ? "👩‍🍳 " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${m.portionen || defaultPortions()} Portionen` : ""}</p>
+            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${m.portionen || defaultPortions()} Portionen` : ""}</p>
           </div>
-          <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "✓ Ich koche" : "Ich koche mit"}</button>
+          <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>
         </div>
-        ${warn.length ? `<p class="warn">⚠️ ${warn.map(esc).join("; ")}</p>` : ""}
+        ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
         ${r ? `<details><summary>Zutaten für ${m.portionen || defaultPortions()} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button></div>
       </article>`;
-    }).join("") || `<div class="card empty"><span class="cookie">🥠</span><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
+    }).join("") || `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
     const hidden = stored.filter((m) => m.tag === day && m.ausgeblendet);
     if (hidden.length) $list.insertAdjacentHTML("beforeend", `<p class="center"><small class="muted">Gestrichen: ${hidden.map((h) => `<button class="linkbtn" data-restore="${h.id}" type="button">${esc(h.art)} zurückholen</button>`).join(" ")}</small></p>`);
   }

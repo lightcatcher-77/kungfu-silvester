@@ -2,7 +2,7 @@
 import { DAYS } from "./util.js";
 
 export const DIETS = { alles: "isst alles", vegetarisch: "vegetarisch", vegan: "vegan" };
-export const TAGS = { vegetarisch: "🌱 vegetarisch", vegan: "🥬 vegan", glutenfrei: "🌾 glutenfrei", laktosefrei: "🥛 laktosefrei" };
+export const TAGS = { vegetarisch: '<span data-ic="sprout"></span> vegetarisch', vegan: '<span data-ic="leaf"></span> vegan', glutenfrei: '<span data-ic="wheat-off"></span> glutenfrei', laktosefrei: '<span data-ic="milk-off"></span> laktosefrei' };
 
 // Feste Mahlzeiten-Slots (anpassbar über eigene Mahlzeiten)
 export const DEFAULT_SLOTS = [

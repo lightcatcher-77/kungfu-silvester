@@ -9,7 +9,7 @@ export function renderRezepte(el) {
   let q = "";
 
   el.innerHTML = `
-    <div class="pagehead"><h1>📖 Rezepte</h1><button class="btn primary" id="new" type="button">+ Rezept</button></div>
+    <div class="pagehead"><h1><span data-ic='book-open'></span> Rezepte</h1><button class="btn primary" id="new" type="button">+ Rezept</button></div>
     <input id="q" type="search" placeholder="Rezept suchen" style="margin:10px 0 14px">
     <div id="form-slot"></div>
     <div id="list"></div>`;
@@ -46,14 +46,14 @@ export function renderRezepte(el) {
         zubereitung: f.zubereitung.value.trim(), tags: [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value),
       };
       if (editing) await update("rezepte", editing, data); else await add("rezepte", { ...data, von: myName() });
-      $slot.innerHTML = ""; editing = null; toast("Rezept gespeichert 📖");
+      $slot.innerHTML = ""; editing = null; toast("Rezept gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
   }
 
   function draw() {
     const list = rezepte.filter((r) => !q || r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
-    if (!list.length) { $list.innerHTML = `<div class="card empty"><span class="cookie">🥠</span><p>${q ? "Nichts gefunden." : "Noch keine Rezepte. Wer hat ein Lieblingsgericht?"}</p></div>`; return; }
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>${q ? "Nichts gefunden." : "Noch keine Rezepte. Wer hat ein Lieblingsgericht?"}</p></div>`; return; }
     $list.innerHTML = list.map((r) => `
       <article class="card recipe" data-id="${r.id}">
         <button class="recipe-head" data-act="toggle" type="button" aria-expanded="${open.has(r.id)}">
@@ -63,7 +63,7 @@ export function renderRezepte(el) {
         ${open.has(r.id) ? `
           <ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z))}</li>`).join("")}</ul>
           ${r.zubereitung ? `<p class="prep">${esc(r.zubereitung).replace(/\n/g, "<br>")}</p>` : ""}
-          ${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">Zum Originalrezept ↗</a></p>` : ""}
+          ${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">Zum Originalrezept <span data-ic='external-link'></span></a></p>` : ""}
           <p class="meta">Eingetragen von ${esc(r.von || "?")}</p>
           <div class="idea-actions">
             <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
