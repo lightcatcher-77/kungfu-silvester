@@ -7,6 +7,10 @@ export function renderRezepte(el) {
   let rezepte = [];
   let editing = null;
   let open = new Set();
+  // Direktlink wie #rezepte/<id>: dieses Rezept aufgeklappt anzeigen
+  const focusId = decodeURIComponent(location.hash.split("/")[1] || "");
+  let focused = false;
+  if (focusId) open.add(focusId);
   let q = "";
 
   el.innerHTML = `
@@ -130,5 +134,11 @@ export function renderRezepte(el) {
     else { b.dataset.sure = "1"; b.textContent = "Wirklich löschen?"; }
   });
 
-  return watch("rezepte", (l) => { rezepte = l.filter((r) => !r._marker); draw(); });
+  return watch("rezepte", (l) => {
+    rezepte = l.filter((r) => !r._marker); draw();
+    if (focusId && !focused) {
+      const card = $list.querySelector(`[data-id="${CSS.escape(focusId)}"]`);
+      if (card) { focused = true; card.classList.add("focus"); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
+    }
+  });
 }

@@ -264,3 +264,4 @@ dialog img { height: auto; }
 .crumb .trail a { color: var(--muted); }
 .crumb .trail b { color: var(--text); }
 .crumb .trail .ic { width: 14px; height: 14px; }
+.recipe.focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,197,66,.3); }
