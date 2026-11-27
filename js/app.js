@@ -142,6 +142,7 @@ window.addEventListener("hashchange", route);
 function renderStart(el) {
   el.innerHTML = `
     <section class="card gold hero">
+      <img class="moon" src="img/moon.svg" alt="" aria-hidden="true">
       <div class="lanterns" aria-hidden="true"><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""></div>
       <img class="mascot" draggable="false" src="img/panda-party.svg" alt="Panda-Maskottchen mit Partyhut" title="Tipp mich an!">
       <h1 id="cd-title">Countdown bis 2027</h1>

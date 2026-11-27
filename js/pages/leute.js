@@ -8,7 +8,7 @@ export function renderLeute(el) {
   let leute = [];
   el.innerHTML = `
     <h1><span data-ic="users"></span> Leute</h1>
-    <p class="muted">Wer ist dabei und was isst wer? Daraus rechnet der Essensplan die Portionen und warnt bei unpassenden Gerichten.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-wave.svg" alt="Winkender Panda">Wer ist dabei und was isst wer? Daraus rechnet der Essensplan die Portionen und warnt bei unpassenden Gerichten.</p>
     <form class="card form" id="f">
       <h3 id="ftitle">Mich eintragen</h3>
       <label>Name<input name="name" required maxlength="30" value="${esc(myName())}"></label>

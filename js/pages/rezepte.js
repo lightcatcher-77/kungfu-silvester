@@ -15,6 +15,7 @@ export function renderRezepte(el) {
 
   el.innerHTML = `
     <div class="pagehead"><h1><span data-ic='book-open'></span> Rezepte</h1><button class="btn primary" id="new" type="button">+ Rezept</button></div>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-book.svg" alt="Panda mit Rezeptbuch"><p class="muted">Unsere Rezeptsammlung. Eigene Rezepte gehen jederzeit, auf Wunsch auch mit KI.</p></div>
     <input id="q" type="search" placeholder="Rezept suchen" style="margin:10px 0 14px">
     <div id="form-slot"></div>
     <div id="list"></div>`;

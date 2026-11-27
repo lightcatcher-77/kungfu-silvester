@@ -21,6 +21,7 @@ export function renderProgramm(el) {
       <h1><span data-ic="scroll-text"></span> Programm</h1>
       <button class="btn primary" id="new" type="button">+ Punkt</button>
     </div>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-sparkler.svg" alt="Panda mit Wunderkerze"><p class="muted">Der feste Plan für jeden Tag. Ideen mit vielen Daumen landen hier.</p></div>
     <div class="seg days" role="tablist">
       ${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}
     </div>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 170" role="img" aria-label="Panda mit Rezeptbuch">
+  <style>.eyes{transform-origin:60px 62px;animation:blink 4s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}} .steam path{animation:st 2.4s ease-in-out infinite;opacity:0}.steam path:nth-child(2){animation-delay:.8s}.steam path:nth-child(3){animation-delay:1.6s}@keyframes st{0%{opacity:0;transform:translateY(6px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-14px)}}.page{transform-origin:80px 130px;animation:flip 3s ease-in-out infinite}@keyframes flip{0%,70%,100%{transform:scaleX(1)}85%{transform:scaleX(-1)}}</style>
+  <ellipse cx="80" cy="150" rx="44" ry="20" fill="#1b1b1f"/>
+  <ellipse cx="80" cy="140" rx="30" ry="22" fill="#fdfbf5"/>
+  <g transform="translate(20 22)"><g id="head"><circle cx="30" cy="30" r="15" fill="#1b1b1f"/><circle cx="90" cy="30" r="15" fill="#1b1b1f"/><ellipse cx="60" cy="62" rx="42" ry="38" fill="#fdfbf5"/><ellipse cx="43" cy="62" rx="10" ry="13" transform="rotate(-20 43 62)" fill="#1b1b1f"/><ellipse cx="77" cy="62" rx="10" ry="13" transform="rotate(20 77 62)" fill="#1b1b1f"/><g class="eyes"><circle cx="45" cy="61" r="3.6" fill="#fff"/><circle cx="75" cy="61" r="3.6" fill="#fff"/><circle cx="46" cy="62" r="1.8" fill="#1b1b1f"/><circle cx="74" cy="62" r="1.8" fill="#1b1b1f"/></g><ellipse cx="60" cy="77" rx="6.5" ry="4.5" fill="#1b1b1f"/><path d="M52 85 Q60 92 68 85" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="35" cy="79" r="5" fill="#f7a1a8" opacity=".6"/><circle cx="85" cy="79" r="5" fill="#f7a1a8" opacity=".6"/></g></g>
+  <path d="M46 116 h68 v32 h-68z" fill="#d7263d" rx="4"/>
+  <path d="M50 114 h28 v30 h-28z" fill="#fdf3dc"/><path class="page" d="M80 114 h28 v30 h-28z" fill="#f7e8c4"/>
+  <path d="M55 122 h18 M55 129 h14 M55 136 h17" stroke="#c9a874" stroke-width="2"/>
+  <path d="M36 140 Q40 124 52 128 M124 140 Q120 124 108 128" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <g class="steam" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"><path d="M128 40 q-6 -8 0 -16"/><path d="M138 44 q-6 -8 0 -16"/><path d="M148 40 q-6 -8 0 -16"/></g>
+</svg>

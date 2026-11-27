@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" aria-hidden="true">
+  <style>.s{animation:tw 2.2s ease-in-out infinite}.s:nth-of-type(2){animation-delay:.7s}.s:nth-of-type(3){animation-delay:1.4s}@keyframes tw{50%{opacity:.15}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <path d="M70 8 a30 30 0 1 0 30 40 a24 24 0 1 1 -30 -40z" fill="#fff3c4"/>
+  <circle cx="80" cy="30" r="3" fill="#e9dca6"/><circle cx="72" cy="50" r="2" fill="#e9dca6"/>
+  <path class="s" d="M20 20 l2 -6 2 6 6 2 -6 2 -2 6 -2 -6 -6 -2z" fill="#f5c542"/>
+  <path class="s" d="M110 64 l1.5 -4 1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5z" fill="#fff"/>
+  <path class="s" d="M40 60 l1.5 -4 1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5z" fill="#fff"/>
+</svg>

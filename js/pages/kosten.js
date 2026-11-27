@@ -30,7 +30,7 @@ export function renderKosten(el) {
   let ausgaben = [], leute = [];
   el.innerHTML = `
     <h1><span data-ic="wallet"></span> Kosten</h1>
-    <p class="muted">Trag ein, was du bezahlt hast. Die Seite rechnet aus, wer wem was überweist.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-coins.svg" alt="Panda mit Goldmünzen">Trag ein, was du bezahlt hast. Die Seite rechnet aus, wer wem was überweist.</p>
     <form class="card form" id="f"></form>
     <section class="card gold" id="settle"></section>
     <div id="list"></div>`;

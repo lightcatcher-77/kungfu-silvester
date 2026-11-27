@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Panda">
   <!-- Eigenes Motiv: einfacher Panda mit rotem Stirnband -->
+  <style>.eyes{transform-origin:60px 64px;animation:blink 5s infinite}@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){.eyes{animation:none}}</style>
   <circle cx="30" cy="30" r="16" fill="#1b1b1f"/>
   <circle cx="90" cy="30" r="16" fill="#1b1b1f"/>
   <ellipse cx="60" cy="64" rx="44" ry="40" fill="#fdfbf5"/>
@@ -7,10 +8,10 @@
   <path d="M100 47 l14 -6 -4 10 8 6 -16 -2 Z" fill="#d7263d"/>
   <ellipse cx="42" cy="64" rx="11" ry="14" transform="rotate(-20 42 64)" fill="#1b1b1f"/>
   <ellipse cx="78" cy="64" rx="11" ry="14" transform="rotate(20 78 64)" fill="#1b1b1f"/>
-  <circle cx="44" cy="63" r="4" fill="#fff"/>
+  <g class="eyes"><circle cx="44" cy="63" r="4" fill="#fff"/>
   <circle cx="76" cy="63" r="4" fill="#fff"/>
   <circle cx="45" cy="64" r="2" fill="#1b1b1f"/>
-  <circle cx="75" cy="64" r="2" fill="#1b1b1f"/>
+  <circle cx="75" cy="64" r="2" fill="#1b1b1f"/></g>
   <ellipse cx="60" cy="80" rx="7" ry="5" fill="#1b1b1f"/>
   <path d="M52 89 Q60 96 68 89" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/>
   <circle cx="34" cy="82" r="5" fill="#f7a1a8" opacity=".6"/>

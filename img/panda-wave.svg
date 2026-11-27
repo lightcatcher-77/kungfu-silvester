@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 170" role="img" aria-label="Winkender Panda">
+  <style>.eyes{transform-origin:60px 62px;animation:blink 4s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}} .hand{transform-origin:122px 126px;animation:hi 1.2s ease-in-out infinite}@keyframes hi{0%,100%{transform:rotate(0)}25%{transform:rotate(-22deg)}75%{transform:rotate(12deg)}}.heart{transform-origin:140px 34px;animation:beat 1.2s ease-in-out infinite}@keyframes beat{50%{transform:scale(1.25)}}</style>
+  <ellipse cx="80" cy="150" rx="44" ry="20" fill="#1b1b1f"/>
+  <ellipse cx="80" cy="140" rx="30" ry="22" fill="#fdfbf5"/>
+  <g transform="translate(20 30)"><g id="head"><circle cx="30" cy="30" r="15" fill="#1b1b1f"/><circle cx="90" cy="30" r="15" fill="#1b1b1f"/><ellipse cx="60" cy="62" rx="42" ry="38" fill="#fdfbf5"/><ellipse cx="43" cy="62" rx="10" ry="13" transform="rotate(-20 43 62)" fill="#1b1b1f"/><ellipse cx="77" cy="62" rx="10" ry="13" transform="rotate(20 77 62)" fill="#1b1b1f"/><g class="eyes"><circle cx="45" cy="61" r="3.6" fill="#fff"/><circle cx="75" cy="61" r="3.6" fill="#fff"/><circle cx="46" cy="62" r="1.8" fill="#1b1b1f"/><circle cx="74" cy="62" r="1.8" fill="#1b1b1f"/></g><ellipse cx="60" cy="77" rx="6.5" ry="4.5" fill="#1b1b1f"/><path d="M52 85 Q60 92 68 85" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="35" cy="79" r="5" fill="#f7a1a8" opacity=".6"/><circle cx="85" cy="79" r="5" fill="#f7a1a8" opacity=".6"/></g></g>
+  <path d="M36 142 Q18 128 24 108" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <g class="hand"><path d="M122 128 Q144 110 140 84" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round" fill="none"/></g>
+  <path class="heart" d="M140 44 C124 32 130 18 140 26 C150 18 156 32 140 44z" fill="#d7263d"/>
+</svg>
