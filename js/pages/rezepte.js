@@ -53,7 +53,7 @@ export function renderRezepte(el) {
 
   function draw() {
     const list = rezepte.filter((r) => !q || r.name.toLowerCase().includes(q)).sort((a, b) => a.name.localeCompare(b.name));
-    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>${q ? "Nichts gefunden." : "Noch keine Rezepte. Wer hat ein Lieblingsgericht?"}</p></div>`; return; }
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${q ? "Nichts gefunden." : "Noch keine Rezepte. Wer hat ein Lieblingsgericht?"}</p></div>`; return; }
     $list.innerHTML = list.map((r) => `
       <article class="card recipe" data-id="${r.id}">
         <button class="recipe-head" data-act="toggle" type="button" aria-expanded="${open.has(r.id)}">

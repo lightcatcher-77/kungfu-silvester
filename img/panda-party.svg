@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -6 165 176" role="img" aria-label="Panda mit Partyhut und Wunderkerze">
+  <ellipse cx="80" cy="150" rx="44" ry="20" fill="#1b1b1f"/>
+  <ellipse cx="80" cy="140" rx="30" ry="22" fill="#fdfbf5"/>
+  <g transform="translate(20 30)"><g id="head"><circle cx="30" cy="30" r="15" fill="#1b1b1f"/><circle cx="90" cy="30" r="15" fill="#1b1b1f"/><ellipse cx="60" cy="62" rx="42" ry="38" fill="#fdfbf5"/><ellipse cx="43" cy="62" rx="10" ry="13" transform="rotate(-20 43 62)" fill="#1b1b1f"/><ellipse cx="77" cy="62" rx="10" ry="13" transform="rotate(20 77 62)" fill="#1b1b1f"/><circle cx="45" cy="61" r="3.6" fill="#fff"/><circle cx="75" cy="61" r="3.6" fill="#fff"/><circle cx="46" cy="62" r="1.8" fill="#1b1b1f"/><circle cx="74" cy="62" r="1.8" fill="#1b1b1f"/><ellipse cx="60" cy="77" rx="6.5" ry="4.5" fill="#1b1b1f"/><path d="M52 85 Q60 92 68 85" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="35" cy="79" r="5" fill="#f7a1a8" opacity=".6"/><circle cx="85" cy="79" r="5" fill="#f7a1a8" opacity=".6"/></g></g>
+  <g transform="translate(0 20)"><path d="M62 34 L80 -2 L98 34 Z" fill="#d7263d"/><path d="M68 22 L92 22 M73 12 L87 12" stroke="#f5c542" stroke-width="4"/><circle cx="80" cy="-2" r="6" fill="#f5c542"/></g>
+  <path d="M126 140 Q140 120 138 92" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round" fill="none"/>
+  <line x1="138" y1="94" x2="150" y2="40" stroke="#888" stroke-width="3"/>
+  <g stroke="#ffde7a" stroke-width="3" stroke-linecap="round" class="spark">
+    <path d="M150 40 l0 -16 M150 40 l12 -10 M150 40 l14 4 M150 40 l-12 -10 M150 40 l-14 4 M150 40 l8 12 M150 40 l-8 12"/>
+  </g>
+  <circle cx="150" cy="40" r="5" fill="#fff"/>
+  <path d="M34 140 Q20 124 26 104" stroke="#1b1b1f" stroke-width="12" stroke-linecap="round" fill="none"/>
+</svg>

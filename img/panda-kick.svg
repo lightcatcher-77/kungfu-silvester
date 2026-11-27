@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 185 180" role="img" aria-label="Panda macht einen Kung-Fu-Tritt">
+  <g transform="rotate(-8 90 90)">
+    <ellipse cx="80" cy="120" rx="32" ry="30" fill="#1b1b1f"/>
+    <ellipse cx="80" cy="118" rx="22" ry="20" fill="#fdfbf5"/>
+    <rect x="56" y="126" width="48" height="8" rx="3" fill="#d7263d"/>
+    <path d="M100 128 L168 104" stroke="#1b1b1f" stroke-width="16" stroke-linecap="round"/>
+    <ellipse cx="170" cy="103" rx="9" ry="7" fill="#1b1b1f"/>
+    <path d="M70 146 L60 166" stroke="#1b1b1f" stroke-width="16" stroke-linecap="round"/>
+    <path d="M56 104 L24 84" stroke="#1b1b1f" stroke-width="13" stroke-linecap="round"/>
+    <path d="M104 104 L126 80" stroke="#1b1b1f" stroke-width="13" stroke-linecap="round"/>
+    <g transform="translate(28 12) scale(.85)"><g id="head"><circle cx="30" cy="30" r="15" fill="#1b1b1f"/><circle cx="90" cy="30" r="15" fill="#1b1b1f"/><ellipse cx="60" cy="62" rx="42" ry="38" fill="#fdfbf5"/><ellipse cx="43" cy="62" rx="10" ry="13" transform="rotate(-20 43 62)" fill="#1b1b1f"/><ellipse cx="77" cy="62" rx="10" ry="13" transform="rotate(20 77 62)" fill="#1b1b1f"/><circle cx="45" cy="61" r="3.6" fill="#fff"/><circle cx="75" cy="61" r="3.6" fill="#fff"/><circle cx="46" cy="62" r="1.8" fill="#1b1b1f"/><circle cx="74" cy="62" r="1.8" fill="#1b1b1f"/><ellipse cx="60" cy="77" rx="6.5" ry="4.5" fill="#1b1b1f"/><path d="M52 85 Q60 92 68 85" stroke="#1b1b1f" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="35" cy="79" r="5" fill="#f7a1a8" opacity=".6"/><circle cx="85" cy="79" r="5" fill="#f7a1a8" opacity=".6"/></g><path d="M18 44 Q60 30 102 44 L101 52 Q60 39 19 52 Z" fill="#d7263d"/><path d="M19 48 l-16 -8 2 12 -8 6 18 -2 Z" fill="#d7263d"/></g>
+  </g>
+  <g stroke="#f5c542" stroke-width="3" stroke-linecap="round" opacity=".8"><path d="M150 70 l10 -10 M160 86 l14 -4 M156 120 l12 8"/></g>
+</svg>

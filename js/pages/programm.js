@@ -81,7 +81,7 @@ export function renderProgramm(el) {
     if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (!entries.some((e) => e.kind !== "midnight")) {
       $tl.innerHTML = (day === "2026-12-31" ? midnightRow() : "") +
-        `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Für diesen Tag steht noch nichts fest.</p></div>`;
+        `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag steht noch nichts fest.</p></div>`;
       return;
     }
     $tl.innerHTML = entries.map((e) => {

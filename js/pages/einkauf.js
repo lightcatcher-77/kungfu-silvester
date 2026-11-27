@@ -47,7 +47,7 @@ export function renderEinkauf(el) {
 
   el.innerHTML = `
     <h1><span data-ic="shopping-cart"></span> Einkaufsliste</h1>
-    <p class="muted">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Alles andere trägst du unten selbst ein.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Alles andere trägst du unten selbst ein.</p>
     <form class="card inline-add" id="f">
       <input name="name" required maxlength="80" placeholder="z. B. 6 Flaschen Sekt">
       <button class="btn primary" type="submit">+</button>
@@ -85,7 +85,7 @@ export function renderEinkauf(el) {
     let list = all;
     if (filter === "offen") list = list.filter((i) => !i.erledigt && !i.vorhanden);
     if (filter === "meine") list = list.filter((i) => i.wer === myName());
-    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>${all.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${all.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
     const groups = new Map();
     for (const i of list) { const k = CAT_ORDER.includes(i.kategorie) ? i.kategorie : "Sonstiges"; (groups.get(k) || groups.set(k, []).get(k)).push(i); }
     $list.innerHTML = CAT_ORDER.filter((c) => groups.has(c)).map((c) => `

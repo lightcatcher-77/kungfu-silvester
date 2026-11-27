@@ -44,7 +44,7 @@ export function renderLeute(el) {
 
   function draw() {
     el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} von 7 eingetragen</p>` : "";
-    if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
+    if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
     $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
         <div><b>${esc(p.name)}</b>

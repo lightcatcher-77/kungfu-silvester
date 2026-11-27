@@ -3,6 +3,7 @@ import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
+import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
 
 // Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
 hydrateIcons();
@@ -99,6 +100,7 @@ function route() {
   const name = (location.hash.slice(1) || "start").split("/")[0];
   const page = pages[name] || pages.start;
   if (cleanup) { cleanup(); cleanup = null; }
+  document.querySelectorAll(".speech").forEach((b) => b.remove());
   const active = ["rezepte", "einkauf", "kosten", "leute"].includes(name) ? "mehr" : name;
   document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.route === active));
   const banner = isDemo() ? `<div class="banner">Demo-Modus: Firebase ist noch nicht verbunden, Einträge bleiben nur in diesem Browser.</div>` : "";
@@ -113,7 +115,8 @@ window.addEventListener("hashchange", route);
 function renderStart(el) {
   el.innerHTML = `
     <section class="card gold hero">
-      <img src="img/panda.svg" alt="Panda-Maskottchen der Kungfu Gang">
+      <div class="lanterns" aria-hidden="true"><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""></div>
+      <img class="mascot" src="img/panda-party.svg" alt="Panda-Maskottchen mit Partyhut" title="Tipp mich an!">
       <h1 id="cd-title">Countdown bis 2027</h1>
       <div class="countdown" id="cd">
         <div><b id="cd-d">0</b><span>Tage</span></div>
@@ -122,6 +125,7 @@ function renderStart(el) {
         <div><b id="cd-s">0</b><span>Sek</span></div>
       </div>
       <p class="muted" id="cd-sub">31.12. bis 03.01., die Gang im Haus</p>
+      <p class="tease" id="tease"></p>
     </section>
     <div class="grid2">
       <a class="tile" href="#ideen"><span class="ico" data-ic="lightbulb"></span><b>Ideen</b><small>Vorschlagen und abstimmen</small></a>
@@ -129,7 +133,12 @@ function renderStart(el) {
       <a class="tile" href="#essen"><span class="ico" data-ic="utensils"></span><b>Essensplan</b><small>Alle Mahlzeiten</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>
-    <section class="card" id="next" style="margin-top:14px"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
+    <section class="card fortune" id="fortune" style="margin-top:14px">
+      <div class="cookie-big" aria-hidden="true">${ic("sparkles")}</div>
+      <div><h3>Glückskeks des Tages</h3><p id="fortune-text"></p>
+      <button class="btn small" id="crack" type="button">Neuen Keks knacken</button></div>
+    </section>
+    <section class="card" id="next"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
     <section class="card" id="mine"></section>`;
   const pad = (n) => String(n).padStart(2, "0");
   let celebrated = false;
@@ -149,7 +158,20 @@ function renderStart(el) {
   };
   tick();
   const t = setInterval(tick, 1000);
-  el.querySelector(".hero img").addEventListener("click", (e) => burst(e.clientX, e.clientY));
+  const mascot = el.querySelector(".mascot");
+  mascot.addEventListener("click", (e) => {
+    burst(e.clientX, e.clientY); speech(mascot, pick(BATTLE_CRIES));
+    mascot.classList.remove("kick"); void mascot.offsetWidth; mascot.classList.add("kick");
+  });
+  el.querySelector("#tease").textContent = pick(COUNTDOWN_LINES);
+  // Glückskeks: pro Tag ein fester Spruch, auf Knopfdruck ein neuer
+  const day = Math.floor(Date.now() / 86400000);
+  const $f = el.querySelector("#fortune-text");
+  $f.textContent = FORTUNES[day % FORTUNES.length];
+  el.querySelector("#crack").addEventListener("click", (e) => {
+    let next; do { next = pick(FORTUNES); } while (next === $f.textContent);
+    $f.textContent = next; const r = e.target.getBoundingClientRect(); burst(r.left + r.width / 2, r.top);
+  });
   const unsub = watchOverview(el);
   return () => { clearInterval(t); unsub(); };
 }

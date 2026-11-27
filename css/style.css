@@ -226,3 +226,29 @@ h1 .ic { width: .9em; height: .9em; color: var(--gold); vertical-align: -0.1em; 
 #cd-title .ic { color: var(--gold); }
 .btn.small { white-space: nowrap; }
 .dlg-field { display: grid; gap: 4px; width: 100%; text-align: left; font-weight: 700; font-size: .85rem; }
+
+/* Lustige Extras */
+.hero { position: relative; overflow: hidden; padding-top: 40px; }
+.hero img.mascot { width: 130px; height: auto; cursor: pointer; animation: bob 3s ease-in-out infinite; }
+.hero img.mascot.kick { animation: kick .5s ease; }
+@keyframes kick { 30% { transform: rotate(-18deg) scale(1.1); } 60% { transform: rotate(10deg); } }
+.lanterns { position: absolute; top: -6px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; pointer-events: none; }
+.lanterns img { width: 28px; transform-origin: top center; animation: sway 3.5s ease-in-out infinite; }
+.lanterns img:nth-child(2) { animation-delay: -1s; margin-top: -10px; }
+.lanterns img:nth-child(3) { animation-delay: -2s; margin-top: -10px; }
+.lanterns img:nth-child(4) { animation-delay: -.5s; }
+@keyframes sway { 50% { transform: rotate(6deg); } 0%, 100% { transform: rotate(-6deg); } }
+.tease { font-weight: 700; color: var(--gold-2); margin: 4px 0 0; }
+.fortune { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: start; background: linear-gradient(135deg, rgba(215,38,61,.14), rgba(245,197,66,.08)); }
+.cookie-big { width: 56px; height: 56px; border-radius: 50% 50% 46% 46%; background: #e9b36a; display: grid; place-items: center; color: #7a4a12; box-shadow: inset -6px -6px 0 rgba(0,0,0,.12); }
+.cookie-big .ic { width: 26px; height: 26px; }
+.fortune p { font-style: italic; }
+.page-mascot { float: right; width: 92px; height: auto; margin: -6px 0 6px 10px; }
+.chef-row { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.chef-row .page-mascot { float: none; margin: 0; width: 80px; flex: none; }
+.chef-row p { margin: 0; }
+.empty img.sleepy { width: 140px; height: auto; display: block; margin: 0 auto 8px; opacity: .9; }
+.speech { position: absolute; transform: translate(-50%, -100%); background: #fff; color: #1b1b1f; font: 800 1.1rem var(--font-head); padding: 6px 14px; border-radius: 16px; z-index: 30; pointer-events: none; animation: pop 1.6s ease forwards; white-space: nowrap; }
+.speech::after { content: ""; position: absolute; left: 50%; bottom: -8px; border: 8px solid transparent; border-top-color: #fff; border-bottom: 0; transform: translateX(-50%); }
+@keyframes pop { 0% { opacity: 0; transform: translate(-50%, -80%) scale(.6); } 15% { opacity: 1; transform: translate(-50%, -100%) scale(1.05); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -130%); } }
+dialog img { height: auto; }

@@ -13,7 +13,7 @@ export function renderIdeen(el) {
       <h1><span data-ic="lightbulb"></span> Ideen</h1>
       <button class="btn primary" id="new" type="button">+ Idee</button>
     </div>
-    <p class="muted">Schlag vor, was wir machen könnten, und gib den Ideen der anderen einen Daumen.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-kick.svg" alt="Kung-Fu-Panda">Schlag vor, was wir machen könnten, und gib den Ideen der anderen einen Daumen.</p>
     <div class="seg" role="tablist">
       <button type="button" data-sort="stimmen" class="on">Beliebteste</button>
       <button type="button" data-sort="neu">Neueste</button>
@@ -95,7 +95,7 @@ export function renderIdeen(el) {
 
   function draw() {
     if (!ideen.length) {
-      $list.innerHTML = `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Noch keine Ideen. Der Meister wartet.</p></div>`;
+      $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch keine Ideen. Der Meister wartet.</p></div>`;
       return;
     }
     const me = myName();

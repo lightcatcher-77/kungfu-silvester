@@ -10,7 +10,7 @@ export function renderEssen(el) {
   el.innerHTML = `
     <div class="pagehead"><h1><span data-ic='utensils'></span> Essensplan</h1><button class="btn primary" id="new" type="button">+ Mahlzeit</button></div>
     <div class="seg days">${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}</div>
-    <p class="muted center" id="hc"></p>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-chef.svg" alt="Koch-Panda"><p class="muted" id="hc"></p></div>
     <div id="form-slot"></div>
     <div id="list"></div>
     <div class="grid2" style="margin-top:14px">
@@ -63,7 +63,7 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    el.querySelector("#hc").innerHTML = `<small>Wir sind ${GROUP_SIZE}, Standard: ${GROUP_SIZE} Portionen pro Mahlzeit</small>`;
+    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE}, also plant der Koch-Panda ${GROUP_SIZE} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     $list.innerHTML = meals.map((m) => {
@@ -86,7 +86,7 @@ export function renderEssen(el) {
         ${r ? `<details><summary>Zutaten für ${m.portionen || defaultPortions()} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button></div>
       </article>`;
-    }).join("") || `<div class="card empty"><img class="cookie" src="img/panda.svg" alt=""><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
+    }).join("") || `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
     const hidden = stored.filter((m) => m.tag === day && m.ausgeblendet);
     if (hidden.length) $list.insertAdjacentHTML("beforeend", `<p class="center"><small class="muted">Gestrichen: ${hidden.map((h) => `<button class="linkbtn" data-restore="${h.id}" type="button">${esc(h.art)} zurückholen</button>`).join(" ")}</small></p>`);
   }
