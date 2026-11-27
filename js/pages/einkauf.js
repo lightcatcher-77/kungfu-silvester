@@ -28,7 +28,7 @@ function buildAuto(meals, rezepte, fallbackPortions) {
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r) continue;
-    const factor = (m.portionen || fallbackPortions) / (r.portionen || 1);
+    const factor = (m.portionen && m.portionen !== 6.4 ? m.portionen : fallbackPortions) / (r.portionen || 1);
     for (const z of r.zutaten || []) {
       const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
       const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");

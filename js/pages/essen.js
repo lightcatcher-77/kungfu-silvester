@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, MEN, WOMEN, fmtNum } from "../food.js";
+import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum } from "../food.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -35,7 +35,7 @@ export function renderEssen(el) {
         <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Reste vom Vortag"></label>
         <div class="row2">
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
-          <label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(m.portionen || defaultPortions())}"></label>
+          <label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>
         </div>
         <label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>
         <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
@@ -63,27 +63,27 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE} (${MEN} Männer, ${WOMEN} Frauen). Der Koch-Panda plant ${fmtNum(GROUP_PORTIONS)} normale Portionen pro Mahlzeit, für Frauen etwas weniger.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
+    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE}, der Koch-Panda plant ${fmtNum(GROUP_PORTIONS)} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     $list.innerHTML = meals.map((m) => {
       const r = rezepte.find((x) => x.id === m.rezeptId);
       const warn = dietWarnings(r, leute);
       const cooking = (m.koeche || []).includes(me);
-      const factor = r ? (m.portionen || defaultPortions()) / (r.portionen || 1) : 1;
+      const factor = r ? (mealPortions(m)) / (r.portionen || 1) : 1;
       return `
       <article class="card meal-card ${m.gericht || r ? "" : "open"}" data-id="${m.id}">
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${fmtNum(m.portionen || defaultPortions())} Portionen` : ""}</p>
+            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${fmtNum(mealPortions(m))} Portionen` : ""}</p>
           </div>
           <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>
         </div>
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
-        ${r ? `<details><summary>Zutaten für ${fmtNum(m.portionen || defaultPortions())} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
+        ${r ? `<details><summary>Zutaten für ${fmtNum(mealPortions(m))} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button>${r ? `<a class="btn small ghost" href="#rezepte/${r.id}"><span data-ic="book-open"></span> Rezept ansehen</a>` : ""}</div>
       </article>`;
     }).join("") || `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;

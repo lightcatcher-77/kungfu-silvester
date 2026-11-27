@@ -2,7 +2,7 @@
 // Kein API-Schlüssel im Code: Firebase verwaltet ihn serverseitig.
 // Fallback ohne Dienst: fertigen Prompt kopieren und das Ergebnis wieder einfügen.
 import { FB, getFirebaseApp } from "./store.js";
-import { GROUP_SIZE, GROUP_PORTIONS, MEN, WOMEN, TAGS } from "./food.js";
+import { GROUP_SIZE, TAGS } from "./food.js";
 
 // Reihenfolge = Priorität. Bei Fehlern (Überlast, Modell nicht verfügbar) wird das nächste versucht.
 const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash"];
@@ -10,7 +10,7 @@ const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-f
 export function buildPrompt(wunsch, tags = []) {
   return `Du bist ein erfahrener Koch und planst für eine Gruppe von ${GROUP_SIZE} Freunden, die über Silvester zusammen in einem Ferienhaus sind.
 Erstelle EIN Rezept auf Deutsch nach diesem Wunsch: "${wunsch || "etwas Leckeres für die Gruppe"}".
-Anforderungen: Mengen für ${MEN} Männer und ${WOMEN} Frauen (Frauen essen etwas weniger), also insgesamt ${String(GROUP_PORTIONS).replace(".", ",")} normale Portionen, kostengünstig, schnell (höchstens 45 Minuten aktive Zeit), nicht zu kompliziert, mit normaler Ferienhaus-Küche machbar.
+Anforderungen: Mengen für ${GROUP_SIZE} volle Portionen, kostengünstig, schnell (höchstens 45 Minuten aktive Zeit), nicht zu kompliziert, mit normaler Ferienhaus-Küche machbar.
 ${tags.length ? `Das Rezept muss ${tags.join(", ")} sein.` : ""}
 Antworte NUR mit JSON in genau diesem Format:
 {"name": "...", "zutaten": ["700 g Nudeln", "2 Dosen gehackte Tomaten", "1 TL Salz"], "zubereitung": "1. ...\\n2. ...", "tags": ["vegetarisch"]}

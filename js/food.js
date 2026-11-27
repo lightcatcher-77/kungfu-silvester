@@ -92,11 +92,9 @@ export function dietWarnings(rezept, leute) {
   if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
   return w;
 }
-// Die Kungfu Gang: 4 Männer und 3 Frauen. Für Frauen wird etwas weniger eingeplant.
-// Eine "Portion" in Rezepten ist eine normale Portion (Faktor 1,0).
-export const MEN = 4;
-export const WOMEN = 3;
-export const WOMAN_FACTOR = 0.8;
-export const GROUP_SIZE = MEN + WOMEN; // Personen
-export const GROUP_PORTIONS = Math.round((MEN + WOMEN * WOMAN_FACTOR) * 10) / 10; // 6,4 normale Portionen
+// Die Kungfu Gang: 7 Personen, jeder bekommt eine volle Portion.
+export const GROUP_SIZE = 7;
+export const GROUP_PORTIONS = GROUP_SIZE;
+/** Portionen einer Mahlzeit; alte Einträge mit 6,4 zählen als volle Gruppe. */
+export function mealPortions(m) { const p = Number(m?.portionen); return !p || p === 6.4 ? GROUP_PORTIONS : p; }
 export function headcount(leute) { return leute.filter((p) => p.dabei !== false).length; }

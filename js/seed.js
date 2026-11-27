@@ -1,11 +1,11 @@
 // Import der Rezepte vom Kochexperten in die Rezeptsammlung.
 // Feste IDs + Markierungs-Dokument je Version: läuft pro Gruppe nur einmal.
-// v1: erster Import. v2: Mengen für 4 Männer + 3 Frauen; ersetzt vorhandene kx-Rezepte,
+// v1: erster Import. v2: angepasste Mengen. v3: wieder 7 volle Portionen; ersetzt vorhandene kx-Rezepte,
 // gelöschte Rezepte kommen nicht zurück.
 import { getOne, set } from "./store.js";
 import { ls } from "./util.js";
 
-const VERSION = 2;
+const VERSION = 3;
 const marker = (v) => (v === 1 ? "_seed_kochexperte" : `_seed_kochexperte_v${v}`);
 const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60);
 
