@@ -1,6 +1,5 @@
 // Rezept mit KI erstellen: Gemini über Firebase AI Logic.
 // Kein API-Schlüssel im Code: Firebase verwaltet ihn serverseitig.
-// Fallback ohne Dienst: fertigen Prompt kopieren und das Ergebnis wieder einfügen.
 import { FB, getFirebaseApp } from "./store.js";
 import { GROUP_SIZE, TAGS } from "./food.js";
 

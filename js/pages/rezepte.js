@@ -1,7 +1,7 @@
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
-import { aiAvailable, generateRecipe, buildPrompt, parseRecipeText } from "../ai.js";
+import { aiAvailable, generateRecipe } from "../ai.js";
 
 export function renderRezepte(el) {
   let rezepte = [];
@@ -34,13 +34,8 @@ export function renderRezepte(el) {
           <input name="wunsch" maxlength="200" placeholder="z. B. schnelles Curry mit Kichererbsen">
           <div class="actions" style="justify-content:flex-start">
             <button class="btn primary small" type="button" id="ai-go"><span data-ic="sparkles"></span> Rezept erstellen</button>
-            <button class="btn small ghost" type="button" id="ai-copy">Prompt kopieren</button>
           </div>
           <p class="ai-status muted" id="ai-status"></p>
-          <div id="ai-paste" hidden>
-            <label>Antwort aus Claude oder ChatGPT hier einfügen<textarea name="paste" rows="4" placeholder='{"name": ...}'></textarea></label>
-            <button class="btn small" type="button" id="ai-apply">Übernehmen</button>
-          </div>
         </details>`}
         <label>Name<input name="name" required maxlength="80" value="${esc(r.name)}" placeholder="z. B. Raclette"></label>
         <div class="row2">
@@ -84,23 +79,12 @@ export function renderRezepte(el) {
   function wireAi(f) {
     const $s = f.querySelector("#ai-status");
     const tags = () => [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value);
-    const showPaste = (msg) => { $s.textContent = msg; f.querySelector("#ai-paste").hidden = false; };
     f.querySelector("#ai-go").addEventListener("click", async (e) => {
-      if (!aiAvailable()) return showPaste("Die KI ist hier noch nicht eingerichtet. Nutz „Prompt kopieren“ und füge die Antwort unten ein.");
+      if (!aiAvailable()) return ($s.textContent = "Die KI ist hier gerade nicht verfügbar.");
       e.target.disabled = true; $s.textContent = "Der Koch-Panda denkt nach …";
       try { fillFromAi(f, await generateRecipe(f.wunsch.value.trim(), tags())); $s.textContent = ""; }
-      catch (err) { console.error(err); showPaste("Die KI ist gerade nicht erreichbar. Alternativ: „Prompt kopieren“, in Claude oder ChatGPT einfügen und die Antwort hier einfügen."); }
+      catch (err) { console.error(err); $s.textContent = "Die KI ist gerade nicht erreichbar. Versuch es gleich noch mal."; }
       finally { e.target.disabled = false; }
-    });
-    f.querySelector("#ai-copy").addEventListener("click", async () => {
-      const p = buildPrompt(f.wunsch.value.trim(), tags());
-      try { await navigator.clipboard.writeText(p); toast("Prompt kopiert"); } catch { f.paste.value = p; }
-      showPaste("Füge den Prompt in Claude oder ChatGPT ein und kopiere die Antwort hierher.");
-    });
-    f.querySelector("#ai-apply").addEventListener("click", () => {
-      const r = parseRecipeText(f.paste.value);
-      if (!r) return toast("Konnte kein Rezept erkennen");
-      fillFromAi(f, r); f.querySelector("#ai-paste").hidden = true; f.paste.value = "";
     });
   }
 
