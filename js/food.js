@@ -27,9 +27,12 @@ export function mealsForDay(tag, stored) {
   const byId = new Map(stored.map((m) => [m.id, m]));
   const list = DEFAULT_SLOTS.filter((s) => s.tag === tag).map((s) => ({ ...s, ...(byId.get(s.id) || {}), standard: true }));
   for (const m of stored) if (m.tag === tag && !DEFAULT_SLOTS.some((s) => s.id === m.id)) list.push(m);
-  const key = (z) => { if (!z) return 9999; const [h, mm] = z.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + mm; };
+  const key = (z) => { if (!z) return 9999; const [h, mm] = z.split(":").map(Number); return (h < 3 ? h + 24 : h) * 60 + mm; };
   return list.filter((m) => !m.ausgeblendet).sort((a, b) => key(a.zeit) - key(b.zeit));
 }
+
+/** Frühstück und Brunch werden nicht über Rezepte, sondern über die Frühstücks-Wunschliste geplant. */
+export const isBreakfast = (art) => /frühstück|brunch/i.test(art || "");
 
 export function allMeals(stored) { return DAYS.flatMap((d) => mealsForDay(d.id, stored)); }
 
@@ -38,7 +41,7 @@ const UNITS = ["g", "kg", "ml", "l", "el", "tl", "stk", "stück", "pck", "packun
 const CATS = [
   ["Obst & Gemüse", /apfel|banane|zitrone|limette|orange|beere|tomate|gurke|paprika|zwiebel|knoblauch|kartoffel|möhre|karotte|salat|spinat|zucchini|aubergine|pilz|champignon|lauch|ingwer|kräuter|petersilie|basilikum|schnittlauch|avocado|kohl|brokkoli|frühlingszwiebel|chili|obst|gemüse|trauben|mais/],
   ["Kühlregal", /milch|butter|sahne|käse|joghurt|quark|ei\b|eier|schmand|mozzarella|feta|parmesan|frischkäse|crème|creme|tofu|raclette/],
-  ["Fleisch & Fisch", /fleisch|hack|hähnchen|huhn|pute|schwein|rind|wurst|speck|schinken|lachs|fisch|garnele|salami|bacon/],
+  ["Fleisch & Fisch", /fleisch|hack|hähnchen|huhn|pute|schwein|rind|wurst|würst|speck|schinken|lachs|fisch|garnele|salami|bacon/],
   ["Brot & Backwaren", /brot|brötchen|toast|baguette|croissant|wrap|tortilla|laugen/],
   ["Vorrat", /mehl|zucker|salz|pfeffer|öl|essig|nudel|pasta|reis|linsen|bohnen|kichererbsen|brühe|gewürz|paprikapulver|curry|senf|ketchup|mayo|soße|sauce|honig|marmelade|nutella|müsli|haferflocken|backpulver|hefe|dose|tomatenmark|passata|kokosmilch|sojasauce|nüsse|chips|schokolade/],
   ["Getränke", /wasser|saft|cola|limo|bier|wein|sekt|prosecco|kaffee|tee|sprite|tonic|gin|wodka|rum|mate/],

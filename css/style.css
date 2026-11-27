@@ -418,3 +418,20 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .cal-ev.tiny b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .78rem; }
 .pagehead h1 { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 @media (max-width: 430px) { .pagehead h1 { font-size: 1.55rem; } .head-actions { gap: 6px; } }
+
+/* Tagesplan: früher anzeigen, Mahlzeiten; Frühstück */
+.cal-more { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.cal-more:empty { display: none; }
+.cal-more + .cal { margin-top: 12px; }
+.cal-ev.meal { cursor: pointer; }
+.presets { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 12px; }
+.chip.preset { background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.chip.preset .ic { width: 14px; height: 14px; color: var(--gold); }
+.h2 { margin: 18px 0 8px; }
+.fr-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+.fr-row:first-of-type { border-top: 0; }
+.fr-row > small { grid-column: 1 / -1; }
+.fr-qty { font: 800 1rem var(--font-head); color: var(--gold); white-space: nowrap; }
+.how ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); }
+.how summary { cursor: pointer; font-weight: 800; }
+.meal-card.breakfast { border-color: rgba(245,197,66,.4); background: linear-gradient(135deg, rgba(245,197,66,.1), transparent); }

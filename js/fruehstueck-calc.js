@@ -1,0 +1,86 @@
+// Frühstücks-Rechner: aus den Wünschen (Votes) werden Portionen und Einkaufsmengen.
+//
+// Sättigungsmodell:
+//  - Jede Person hat pro Frühstück ein Budget von 1,0 (= angenehm satt).
+//  - Das Budget wird gleichmäßig auf alles verteilt, wofür die Person gevotet hat
+//    (und was an dem Tag angeboten wird).
+//  - Jedes Gericht hat einen Sättigungswert: wie viel vom Budget eine Portion füllt
+//    (z. B. Rührei aus 2 Eiern ≈ 0,30).
+//  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht.
+//  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
+//  - Zum Schluss kommen 10 % Reserve drauf. Alle 7 Personen essen volle Portionen.
+import { GROUP_SIZE } from "./food.js";
+
+export const BREAKFAST_DAYS = ["2027-01-01", "2027-01-02", "2027-01-03"];
+export const MAXP = 3, RESERVE = 1.1, MIN_FILL = 0.8;
+export const SAT_LEVELS = [
+  { v: 0.12, label: "Snack (z. B. Obst)" },
+  { v: 0.2, label: "klein" },
+  { v: 0.3, label: "mittel" },
+  { v: 0.4, label: "groß" },
+  { v: 0.5, label: "sehr sättigend" },
+];
+export const satLabel = (v) => (SAT_LEVELS.reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)).label);
+
+// Vorschläge zum Antippen: Zutaten pro Portion, Sättigung pro Portion
+export const PRESETS = [
+  { name: "Rührei", sat: 0.3, zutaten: ["2 Eier", "10 g Butter", "20 ml Milch"] },
+  { name: "Toast mit Nutella", sat: 0.3, zutaten: ["2 Scheiben Toast", "20 g Nutella"] },
+  { name: "Brötchen mit Käse und Aufschnitt", sat: 0.3, zutaten: ["1 Brötchen", "10 g Butter", "30 g Käse", "30 g Wurst-Aufschnitt"] },
+  { name: "Marmeladenbrot", sat: 0.25, zutaten: ["2 Scheiben Brot", "10 g Butter", "20 g Marmelade"] },
+  { name: "Müsli mit Milch", sat: 0.3, zutaten: ["60 g Müsli", "150 ml Milch"] },
+  { name: "Joghurt mit Obst", sat: 0.2, zutaten: ["150 g Joghurt", "80 g Obst"] },
+  { name: "Porridge", sat: 0.3, zutaten: ["50 g Haferflocken", "200 ml Milch", "0.5 Banane", "10 g Honig"] },
+  { name: "Pancakes", sat: 0.3, zutaten: ["40 g Mehl", "0.5 Eier", "70 ml Milch", "10 g Butter", "10 g Zucker"] },
+  { name: "Spiegelei auf Toast", sat: 0.25, zutaten: ["1 Eier", "1 Scheiben Toast", "5 g Butter"] },
+  { name: "Würstchen und Speck", sat: 0.25, zutaten: ["1 Wiener Würstchen", "2 Scheiben Speck"] },
+  { name: "Obstsalat", sat: 0.12, zutaten: ["150 g Obst"] },
+  { name: "Croissant", sat: 0.25, zutaten: ["1 Croissant", "10 g Butter", "15 g Marmelade"] },
+];
+
+/** Alle Personen: eingetragene Leute + Abstimmende, aufgefüllt auf GROUP_SIZE. */
+export function personsFor(items, leute) {
+  const names = [];
+  const add = (n) => { if (n && !names.includes(n)) names.push(n); };
+  leute.filter((p) => !p._marker && p.dabei !== false).forEach((p) => add(p.name));
+  items.forEach((i) => (i.stimmen || []).forEach(add));
+  const voted = (n) => items.some((i) => (i.stimmen || []).includes(n));
+  const list = names.map((n) => ({ name: n, alles: !voted(n) }));
+  for (let k = list.length; k < GROUP_SIZE; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
+  return list;
+}
+
+/** Rechnet Portionen pro Tag und Zutaten insgesamt. items: Frühstücks-Wünsche mit {id,name,zutaten,sat,tage,stimmen}. */
+export function berechne(items, leute, days = BREAKFAST_DAYS) {
+  const persons = personsFor(items, leute);
+  const tage = {};
+  const zutaten = new Map();
+  for (const day of days) {
+    const heute = items.filter((i) => (i.tage?.length ? i.tage : days).includes(day));
+    if (!heute.length) continue;
+    const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: 0 }]));
+    const hinweise = [];
+    for (const p of persons) {
+      let liked = p.alles ? heute : heute.filter((i) => (i.stimmen || []).includes(p.name));
+      if (!liked.length) liked = heute; // hat nur Dinge gewählt, die an diesem Tag fehlen
+      const share = 1 / liked.length;
+      let fill = 0;
+      for (const i of liked) {
+        const sat = Number(i.sat) || 0.3;
+        const n = Math.min(share / sat, MAXP);
+        const r = rows.get(i.id); r.portionen += n; r.esser += 1; fill += n * sat;
+      }
+      if (fill < MIN_FILL) hinweise.push({ name: p.name, fill });
+    }
+    const out = [...rows.values()].map((r) => ({ ...r, portionen: r.portionen * RESERVE }));
+    tage[day] = { rows: out, hinweise };
+    for (const r of out) for (const z of r.item.zutaten || []) {
+      const key = (z.name || "").toLowerCase() + "|" + (z.einheit || "");
+      const e = zutaten.get(key) || { name: z.name, einheit: z.einheit || "", kategorie: z.kategorie, menge: 0, fuer: [] };
+      e.menge += (z.menge || 0) * r.portionen;
+      if (!e.fuer.includes(r.item.name)) e.fuer.push(r.item.name);
+      zutaten.set(key, e);
+    }
+  }
+  return { persons, tage, zutaten: [...zutaten.values()] };
+}

@@ -17,6 +17,7 @@ import { renderEssen } from "./pages/essen.js";
 import { renderRezepte } from "./pages/rezepte.js";
 import { renderLeute } from "./pages/leute.js";
 import { renderEinkauf } from "./pages/einkauf.js";
+import { renderFruehstueck } from "./pages/fruehstueck.js";
 import { renderKosten } from "./pages/kosten.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
@@ -99,6 +100,7 @@ const pages = {
   mehr: renderMore,
   rezepte: renderRezepte,
   einkauf: renderEinkauf,
+  fruehstueck: renderFruehstueck,
   kosten: renderKosten,
   leute: renderLeute,
 };
@@ -106,8 +108,8 @@ let cleanup = null;
 
 // Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
 const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
-  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute" };
-const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr" };
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen" };
 let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
 
 function route() {
@@ -236,7 +238,7 @@ function watchOverview(el) {
     if (!zeit) return null;
     const [h, m] = zeit.split(":").map(Number);
     const d = new Date(tag + "T00:00:00");
-    if (h < 6) d.setDate(d.getDate() + 1); // nach Mitternacht gehört zum Vortag
+    if (h < 3) d.setDate(d.getDate() + 1); // bis 3 Uhr nachts gehört noch zum Vortag
     d.setHours(h, m, 0, 0); return d;
   };
   const draw = () => {
@@ -270,6 +272,7 @@ function renderMore(el) {
     <h1><span data-ic="layout-grid"></span> Mehr</h1>
     <div class="grid2">
       <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung</small></a>
+      <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Liste</small></a>
       <a class="tile" href="#kosten"><span class="ico" data-ic="wallet"></span><b>Kosten</b><small>Aufteilen</small></a>
       <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer ist dabei</small></a>

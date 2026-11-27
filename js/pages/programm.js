@@ -1,12 +1,14 @@
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast, ls } from "../util.js";
+import { mealsForDay } from "../food.js";
 
 // Kalenderraster: 60 px pro Stunde, Zeiten rasten auf 15 Minuten ein.
 // Zeiten vor 6 Uhr zählen zum Vortag (Silvesternacht), im Raster also als 24:00 bis 29:59.
 const SNAP = 15, MIN_DUR = 15, SHOW_DUR = 30, MIN_H = 26, MAX_H = 180;
 let hourH = Math.min(MAX_H, Math.max(MIN_H, Number(ls.get("ks:progzoom")) || 60)); // Pixel pro Stunde (Zoom)
 const pad = (n) => String(n).padStart(2, "0");
-const toMin = (zeit) => { const [h, m] = zeit.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
+// Ein Tag läuft bis 3 Uhr nachts: 00:00 bis 02:59 zählen noch zum Vortag und liegen im Raster hinter 24:00.
+const toMin = (zeit) => { const [h, m] = zeit.split(":").map(Number); return (h < 3 ? h + 24 : h) * 60 + m; };
 const fromMin = (t) => { t = ((t % 1440) + 1440) % 1440; return `${pad(Math.floor(t / 60))}:${pad(t % 60)}`; };
 const snap = (t) => Math.round(t / SNAP) * SNAP;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -23,7 +25,8 @@ export function renderProgramm(el) {
   let editMode = false;    // Kalender-Bearbeitungsmodus (Ziehen erlaubt)
   let view = ls.get("ks:progview") === "kompakt" ? "kompakt" : "zeit"; // Ansicht merkt sich jede Person selbst
   let selected = null;     // Punkt, dessen Details unten angezeigt werden
-  let range = { gs: 540, ge: 1440 };
+  let range = { gs: 540, ge: 1620 };
+  let startMin = Math.min(540, Math.max(0, Number(ls.get("ks:progstart")) || 540)); // Tagesstart (Standard 09:00, nach früher erweiterbar)
   let drag = null, pendingDraw = false;
   let $cal = null;
 
@@ -125,7 +128,7 @@ export function renderProgramm(el) {
     const open = dayItems.filter((p) => !p.zeit);
     const evs = [
       ...dayItems.filter((p) => p.zeit).map((p) => ({ p, start: toMin(p.zeit), dur: Math.max(Number(p.dauer) || SHOW_DUR, MIN_DUR) })),
-      ...meals.filter((m) => m.tag === day && m.zeit).map((m) => ({ m, meal: true, start: toMin(m.zeit), dur: Number(m.dauer) || 60 })),
+      ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ m, meal: true, start: toMin(m.zeit), dur: Number(m.dauer) || 60 })),
     ];
     if (!evs.length && !open.length && !editMode) {
       $cal = null;
@@ -134,7 +137,7 @@ export function renderProgramm(el) {
       drawSheet(); return;
     }
     const party = day === "2026-12-31";
-    let gs = party ? 720 : 540, ge = party ? 1560 : 1440;
+    let gs = startMin, ge = 1620; // 09:00 bis 03:00 am Folgetag
     for (const e of evs) { gs = Math.min(gs, Math.floor(e.start / 60) * 60); ge = Math.max(ge, Math.ceil((e.start + e.dur) / 60) * 60); }
     range = { gs: Math.max(0, gs), ge: Math.min(ge, 1800) };
     layout(evs);
@@ -144,7 +147,7 @@ export function renderProgramm(el) {
       const geo = `left:calc(${(e.col / e.n) * 100}% + 1px);width:calc(${100 / e.n}% - 3px)" data-start="${e.start}" data-dur="${e.dur}`;
       if (e.meal) {
         const m = e.m;
-        return `<div class="cal-ev meal" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${m.gericht ? ": " + esc(m.gericht) : ""}</b></div>`;
+        return `<div class="cal-ev meal" data-meal="1" title="Zum Essensplan" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${m.gericht ? ": " + esc(m.gericht) : ""}</b></div>`;
       }
       const p = e.p;
       return `<div class="cal-ev prog ${p.id === selected ? "sel" : ""}" data-id="${p.id}" style="${geo}">
@@ -156,7 +159,8 @@ export function renderProgramm(el) {
       <div class="cal-tray ${editMode ? "drop" : ""}" id="tray"><h4>Ohne Uhrzeit</h4>${open.length
         ? open.map((p) => `<div class="tray-chip ${p.id === selected ? "sel" : ""}" data-id="${p.id}"><b>${esc(p.titel)}</b>${p.dauer ? `<small>${fmtDuration(p.dauer)}</small>` : ""}</div>`).join("")
         : `<p class="muted"><small>Nichts offen. ${editMode ? "Hierher ziehen entfernt die Uhrzeit." : ""}</small></p>`}</div>` : "";
-    $tl.innerHTML = `${tray}<div class="cal-wrap"><div class="cal ${editMode ? "edit" : ""}" id="cal">${hours.join("")}<div class="cal-events">${blocks}${midnight}</div></div></div>`;
+    const earlier = `<div class="cal-more">${range.gs > 0 ? `<button class="btn small ghost" id="earlier" type="button">▲ Früher anzeigen (ab ${fromMin(Math.max(0, range.gs - 180))})</button>` : ""}${startMin < 540 ? `<button class="btn small ghost" id="reset-start" type="button">Ab 09:00 anzeigen</button>` : ""}</div>`;
+    $tl.innerHTML = `${tray}<div class="cal-wrap">${earlier}<div class="cal ${editMode ? "edit" : ""}" id="cal">${hours.join("")}<div class="cal-events">${blocks}${midnight}</div></div></div>`;
     $cal = $tl.querySelector("#cal");
     restyle();
     drawSheet();
@@ -167,7 +171,7 @@ export function renderProgramm(el) {
     $cal = null; selected = null; drawSheet();
     const entries = [
       ...items.filter((p) => p.tag === day).map((p) => ({ kind: "prog", ...p })),
-      ...meals.filter((m) => m.tag === day && m.zeit).map((m) => ({ kind: "meal", ...m })),
+      ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ kind: "meal", ...m })),
     ].sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (!entries.some((e) => e.kind !== "midnight")) {
@@ -256,6 +260,18 @@ export function renderProgramm(el) {
     else if (act === "edit") { editing = p.id; showForm(p); select(null); $slot.scrollIntoView({ behavior: "smooth" }); }
     else if (btn.dataset.sure) { await remove("programm", p.id); selected = null; toast("Entfernt"); draw(); }
     else { btn.dataset.sure = "1"; btn.textContent = "Wirklich entfernen?"; }
+  });
+  // Früher anfangen / zurück auf 09:00, Mahlzeit antippen führt zum Essensplan
+  $tl.addEventListener("click", (e) => {
+    if (view !== "zeit") return;
+    if (e.target.closest("#earlier")) {
+      startMin = Math.max(0, Math.min(startMin, range.gs) - 180); ls.set("ks:progstart", startMin);
+      draw(); scrollBy(0, px(180));
+    } else if (e.target.closest("#reset-start")) {
+      startMin = 540; ls.set("ks:progstart", startMin); draw();
+    } else if (e.target.closest("[data-meal]")) {
+      ls.set("ks:essday", day); location.hash = "#essen";
+    }
   });
   // Im Ansichtsmodus: Tippen zeigt Details
   $tl.addEventListener("click", (e) => {

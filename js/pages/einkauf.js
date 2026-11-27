@@ -1,6 +1,7 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, fmtNum, GROUP_PORTIONS, roundQty } from "../food.js";
+import { berechne } from "../fruehstueck-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
@@ -23,7 +24,7 @@ function pretty(menge, einheit) {
 }
 
 /** Baut die automatische Liste aus allen geplanten Mahlzeiten mit Rezept. */
-function buildAuto(meals, rezepte, fallbackPortions) {
+function buildAuto(meals, rezepte, fallbackPortions, leute = []) {
   const map = new Map();
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
@@ -35,6 +36,19 @@ function buildAuto(meals, rezepte, fallbackPortions) {
       const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
       e.menge += menge;
       const label = `${r.name} (${dayShort(m.tag)})`;
+      if (!e.fuer.includes(label)) e.fuer.push(label);
+      map.set(id, e);
+    }
+  }
+  // Frühstück: Mengen aus den Wünschen und Votes (Sättigungsmodell)
+  const wuensche = meals.filter((m) => m.typ === "fruehstueck");
+  if (wuensche.length) {
+    for (const z of berechne(wuensche, leute).zutaten) {
+      const [menge, einheit] = norm(z.menge, z.einheit);
+      const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
+      const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
+      e.menge += menge;
+      const label = `Frühstück (${z.fuer.join(", ")})`;
       if (!e.fuer.includes(label)) e.fuer.push(label);
       map.set(id, e);
     }
@@ -73,7 +87,7 @@ export function renderEinkauf(el) {
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
-    const auto = buildAuto(meals, rezepte, GROUP_PORTIONS).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
+    const auto = buildAuto(meals, rezepte, GROUP_PORTIONS, leute).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, label: s.name }));
     return [...auto, ...manual].filter((i) => !i.entfernt);
   }
