@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Meister Brummbart, ein Tiger">
+  <style>.eyes{transform-origin:60px 60px;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}} .ear{transform-origin:30px 32px;animation:twitch 5s infinite}.ear.r{transform-origin:90px 32px;animation-delay:.4s}@keyframes twitch{0%,90%,100%{transform:rotate(0)}94%{transform:rotate(-12deg)}}</style>
+  <ellipse cx="60" cy="114" rx="36" ry="14" fill="#d97a1f"/>
+  <g class="ear"><circle cx="30" cy="30" r="14" fill="#f29a3a"/><circle cx="30" cy="31" r="6.5" fill="#ffd9a8"/></g>
+  <g class="ear r"><circle cx="90" cy="30" r="14" fill="#f29a3a"/><circle cx="90" cy="31" r="6.5" fill="#ffd9a8"/></g>
+  <ellipse cx="60" cy="64" rx="43" ry="39" fill="#f29a3a"/>
+  <path d="M60 26v14M47 28l3 11M73 28l-3 11M18 62h13M20 72h11M102 62H89M100 72H89" stroke="#3a2a1a" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M19 46Q60 34 101 46L100 55Q60 43 20 55Z" fill="#2f9e5a"/><path d="M99 49l15-6-3 11 8 7-17-3Z" fill="#2f9e5a"/>
+  <ellipse cx="60" cy="80" rx="19" ry="14" fill="#fff3df"/>
+  <path d="M53 73h14l-7 7Z" fill="#c9443a"/><path d="M60 80v5M51 86q9 7 18 0" stroke="#3a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M55 88l2 5 3-5M65 88l-2 5-3-5" fill="#fff" stroke="#3a2a1a" stroke-width="1.2"/>
+  <g class="eyes"><ellipse cx="43" cy="62" rx="6.5" ry="7.5" fill="#fff"/><ellipse cx="77" cy="62" rx="6.5" ry="7.5" fill="#fff"/><circle cx="44" cy="63" r="3.4" fill="#2a1d00"/><circle cx="76" cy="63" r="3.4" fill="#2a1d00"/></g>
+  <circle cx="30" cy="80" r="5" fill="#ff8a7a" opacity=".5"/><circle cx="90" cy="80" r="5" fill="#ff8a7a" opacity=".5"/>
+</svg>

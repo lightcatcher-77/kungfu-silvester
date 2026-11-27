@@ -12,6 +12,7 @@ const EGGS = {
   versteck: "Versteck-Panda",
   mitternacht: "Mitternachts-Feuerwerk",
   meister: "Meister-Gruß",
+  dojo: "Dojo-Runde",
 };
 const TOTAL = Object.keys(EGGS).length;
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -22,6 +23,7 @@ export function eggCount() {
   return { got: got.length, total: TOTAL };
 }
 
+export const foundEgg = (key) => found(key);
 function found(key) {
   let got = [];
   try { got = JSON.parse(ls.get("ks:eggs") || "[]"); } catch {}

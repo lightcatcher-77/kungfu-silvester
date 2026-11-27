@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Meisterin Zischelia, eine Schlange">
+  <style>.eyes{transform-origin:60px 60px;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}} .eyes{transform-origin:60px 52px}.tongue{transform-origin:60px 70px;animation:zung 2.2s ease-in-out infinite}@keyframes zung{0%,60%,100%{transform:scaleY(.2)}75%{transform:scaleY(1)}}.head{transform-origin:60px 100px;animation:wob 4s ease-in-out infinite}@keyframes wob{50%{transform:rotate(-4deg)}}</style>
+  <ellipse cx="60" cy="106" rx="44" ry="13" fill="#3a9a5c"/><ellipse cx="60" cy="104" rx="36" ry="9" fill="#52b974"/>
+  <path d="M30 108Q60 98 90 108" stroke="#fff6b0" stroke-width="3" fill="none" stroke-dasharray="2 7" stroke-linecap="round"/>
+  <ellipse cx="60" cy="94" rx="30" ry="12" fill="#3a9a5c"/><ellipse cx="60" cy="92" rx="22" ry="8" fill="#52b974"/>
+  <g class="head">
+    <ellipse cx="60" cy="54" rx="29" ry="26" fill="#52b974"/>
+    <path d="M60 30l8 8-8 8-8-8Z" fill="#2f8049"/><circle cx="60" cy="38" r="2.5" fill="#f5c542"/>
+    <ellipse cx="60" cy="66" rx="17" ry="11" fill="#d8f5c2"/>
+    <circle cx="55" cy="63" r="1.6" fill="#2f8049"/><circle cx="65" cy="63" r="1.6" fill="#2f8049"/>
+    <path d="M52 70q8 6 16 0" stroke="#2a4a30" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+    <g class="tongue"><path d="M60 72v12M60 84l-4 5M60 84l4 5" stroke="#d7263d" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+    <g class="eyes"><circle cx="46" cy="52" r="9" fill="#fff"/><circle cx="74" cy="52" r="9" fill="#fff"/><ellipse cx="47" cy="53" rx="2.6" ry="5.5" fill="#2a1d00"/><ellipse cx="73" cy="53" rx="2.6" ry="5.5" fill="#2a1d00"/></g>
+    <circle cx="36" cy="64" r="4.5" fill="#ff9aa6" opacity=".55"/><circle cx="84" cy="64" r="4.5" fill="#ff9aa6" opacity=".55"/>
+  </g>
+</svg>

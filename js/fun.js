@@ -39,10 +39,10 @@ export function speech(el, text) {
   const b = document.createElement("div");
   b.className = "speech";
   b.textContent = text;
-  b.style.left = r.left + r.width / 2 + "px";
+  b.style.left = Math.max(126, Math.min(innerWidth - 126, r.left + r.width / 2)) + "px";
   b.style.top = r.top + window.scrollY - 8 + "px";
   document.body.append(b);
-  setTimeout(() => b.remove(), 1600);
+  setTimeout(() => b.remove(), 2200);
 }
 
 /** Leerer Zustand mit schlafendem Panda. */

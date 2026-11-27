@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Funkel, ein kleiner Drache">
+  <style>.eyes{transform-origin:60px 60px;animation:blink 4.5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}} .smoke circle{opacity:0;animation:puff 3s ease-out infinite}.smoke circle:nth-child(2){animation-delay:.6s}.smoke circle:nth-child(3){animation-delay:1.2s}@keyframes puff{0%{opacity:.8;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(6px,-22px) scale(1.5)}}.whisk{transform-origin:30px 82px;animation:ww 3s ease-in-out infinite}.whisk.r{transform-origin:90px 82px}@keyframes ww{50%{transform:rotate(6deg)}}</style>
+  <ellipse cx="60" cy="114" rx="36" ry="14" fill="#b81f33"/>
+  <path d="M10 56l14 8-4-14-10-4ZM110 56l-14 8 4-14 10-4Z" fill="#f5a623"/>
+  <path d="M34 30Q24 10 14 14Q22 22 26 34ZM86 30Q96 10 106 14Q98 22 94 34Z" fill="#f5c542"/>
+  <ellipse cx="60" cy="66" rx="42" ry="38" fill="#e03a4e"/>
+  <path d="M60 28l6 9h-12ZM46 32l5 8-10 1ZM74 32l-5 8 10 1Z" fill="#f5c542"/>
+  <path class="whisk" d="M26 82Q10 78 8 92Q6 100 14 102" stroke="#f5c542" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <path class="whisk r" d="M94 82Q110 78 112 92Q114 100 106 102" stroke="#f5c542" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+  <ellipse cx="60" cy="82" rx="22" ry="15" fill="#ffd27a"/>
+  <ellipse cx="52" cy="80" rx="3" ry="4.5" fill="#b81f33"/><ellipse cx="68" cy="80" rx="3" ry="4.5" fill="#b81f33"/>
+  <path d="M50 90q10 8 20 0" stroke="#7a1020" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <g class="smoke" fill="#cfd3de"><circle cx="50" cy="76" r="4"/><circle cx="50" cy="76" r="3"/><circle cx="70" cy="76" r="3.5"/></g>
+  <g class="eyes"><circle cx="42" cy="58" r="9" fill="#fff6c9"/><circle cx="78" cy="58" r="9" fill="#fff6c9"/><ellipse cx="43" cy="59" rx="3" ry="6" fill="#2a1d00"/><ellipse cx="77" cy="59" rx="3" ry="6" fill="#2a1d00"/></g>
+  <circle cx="28" cy="74" r="4.5" fill="#ff9aa6" opacity=".5"/><circle cx="92" cy="74" r="4.5" fill="#ff9aa6" opacity=".5"/>
+</svg>

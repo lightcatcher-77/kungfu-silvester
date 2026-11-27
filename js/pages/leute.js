@@ -1,6 +1,7 @@
 import { watch, set, remove } from "../store.js";
 import { esc, myName, toast } from "../util.js";
 import { DIETS, headcount } from "../food.js";
+import { figurImg, figurPicker } from "../figuren.js";
 
 const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 
@@ -12,6 +13,7 @@ export function renderLeute(el) {
     <form class="card form" id="f">
       <h3 id="ftitle">Mich eintragen</h3>
       <label>Name<input name="name" required maxlength="30" value="${esc(myName())}"></label>
+      <div id="figur-leute">${figurPicker("panda")}</div>
       <label>Ernährung<select name="ernaehrung">${Object.entries(DIETS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
       <label>Allergien / Unverträglichkeiten / mag ich gar nicht<input name="allergien" maxlength="200" placeholder="z. B. Nüsse, Koriander"></label>
       <div class="actions"><button class="btn primary" type="submit">Speichern</button></div>
@@ -22,6 +24,7 @@ export function renderLeute(el) {
   const $list = el.querySelector("#list");
 
   const fill = (p) => {
+    el.querySelector("#figur-leute").innerHTML = figurPicker(p.figur);
     f.name.value = p.name; f.ernaehrung.value = p.ernaehrung || "alles"; f.allergien.value = p.allergien || "";
     el.querySelector("#ftitle").textContent = p.name === myName() ? "Mich eintragen" : `${p.name} bearbeiten`;
   };
@@ -29,7 +32,13 @@ export function renderLeute(el) {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.name.value.trim();
-    await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true });
+    const figur = f.querySelector("input[name=figur]:checked")?.value || "panda";
+    await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true, figur });
+    if (name === myName()) {
+      let prof = {}; try { prof = JSON.parse(localStorage.getItem("ks:profil") || "{}"); } catch {}
+      try { localStorage.setItem("ks:profil", JSON.stringify({ ...prof, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), figur })); } catch {}
+      document.dispatchEvent(new CustomEvent("ks:profil"));
+    }
     toast("Gespeichert");
     f.name.value = myName(); fill(leute.find((p) => p.name === myName()) || { name: myName() });
   });
@@ -47,8 +56,8 @@ export function renderLeute(el) {
     if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
     $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
-        <div><b>${esc(p.name)}</b>
-          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}</p></div>
+        <div class="pwho">${figurImg(p.figur, "big")}<div><b>${esc(p.name)}</b>
+          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}</p></div></div>
         <div class="idea-actions">
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>

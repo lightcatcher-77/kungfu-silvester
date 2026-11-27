@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Meister Bedächtig, eine Schildkröte">
+  <style>.eyes{transform-origin:60px 54px;animation:blink 6s infinite}@keyframes blink{0%,90%,100%{transform:scaleY(1)}94%{transform:scaleY(.15)}}.head{transform-origin:60px 80px;animation:nod 5s ease-in-out infinite}@keyframes nod{50%{transform:translateY(2px) rotate(-2deg)}}.shell{transform-origin:60px 112px;animation:wob 6s ease-in-out infinite}@keyframes wob{50%{transform:rotate(1.5deg)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <ellipse cx="26" cy="112" rx="14" ry="7" fill="#6cc790"/><ellipse cx="94" cy="112" rx="14" ry="7" fill="#6cc790"/>
+  <g class="shell"><path d="M10 114Q10 60 60 60Q110 60 110 114Z" fill="#2f7d6b"/>
+  <path d="M60 64l17 10v20L60 104 43 94V74ZM26 90l17 4v14M94 90L77 94v14M43 74l-14-4M77 74l14-4" fill="none" stroke="#f5c542" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/></g>
+  <g class="head">
+    <circle cx="60" cy="52" r="27" fill="#8fe0a8"/>
+    <g class="eyes"><ellipse cx="48" cy="52" rx="6.5" ry="7" fill="#fff"/><ellipse cx="72" cy="52" rx="6.5" ry="7" fill="#fff"/><circle cx="49" cy="53" r="3.2" fill="#243b2f"/><circle cx="71" cy="53" r="3.2" fill="#243b2f"/><path d="M41 47q7-4 14 0M65 47q7-4 14 0" stroke="#3f8f62" stroke-width="2.6" fill="none" stroke-linecap="round"/></g>
+    <circle cx="40" cy="64" r="4.5" fill="#ff9aa6" opacity=".55"/><circle cx="80" cy="64" r="4.5" fill="#ff9aa6" opacity=".55"/>
+    <path d="M52 66q8 6 16 0" stroke="#243b2f" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <path d="M42 77Q60 86 78 77L76 85Q60 94 44 85Z" fill="#d7263d"/>
+  </g>
+</svg>

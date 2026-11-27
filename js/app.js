@@ -4,7 +4,8 @@ import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { seedRezepte } from "./seed.js";
-import { initEggs, eggCount } from "./eggs.js";
+import { initEggs, eggCount, foundEgg } from "./eggs.js";
+import { figurImg, figurPicker, masterTip, MASTERS } from "./figuren.js";
 import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
 
 // Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
@@ -58,6 +59,7 @@ function askName(force = false) {
       : "Gib deinen Namen ein, damit die anderen sehen, was von dir kommt. Ernährung und Allergien helfen beim Essensplan.";
     document.getElementById("dlg-btn").textContent = edit ? "Speichern" : "Los geht's";
     input.value = myName();
+    document.getElementById("figur-slot").innerHTML = figurPicker(prof.figur);
     diet.value = prof.ernaehrung || "alles";
     allergy.value = prof.allergien || "";
     const onClose = async () => {
@@ -67,7 +69,8 @@ function askName(force = false) {
       if (v) ls.set("ks:name", v);
       // Bei Namensänderung den alten Eintrag in "Leute" entfernen
       if (oldName && oldName !== myName()) { try { await remove("leute", personId(oldName)); } catch {} }
-      const data = { name: myName(), ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true };
+      const figur = document.querySelector("#name-dialog input[name=figur]:checked")?.value || "panda";
+      const data = { name: myName(), ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true, figur };
       ls.set("ks:profil", JSON.stringify(data));
       try { await set("leute", personId(myName()), data); } catch (err) { console.error(err); }
       showWho(); resolve(myName()); route();
@@ -78,11 +81,14 @@ function askName(force = false) {
 }
 function showWho() {
   $who.hidden = !myName();
-  $who.innerHTML = ic("user") + " " + esc(myName());
-  $who.title = "Name und Ernährung ändern";
+  let prof = {};
+  try { prof = JSON.parse(ls.get("ks:profil") || "{}"); } catch {}
+  $who.innerHTML = figurImg(prof.figur, "who-ico") + " " + esc(myName());
+  $who.title = "Name, Figur und Ernährung ändern";
 }
 export const personId = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 $who.addEventListener("click", () => askName(true));
+document.addEventListener("ks:profil", showWho);
 
 // ---------- Seiten ----------
 const pages = {
@@ -135,6 +141,7 @@ function route() {
   const wrap = document.createElement("div");
   $view.append(wrap);
   cleanup = page(wrap) || null;
+  const tip = masterTip(name); if (tip) wrap.append(tip);
   window.scrollTo(0, 0);
 }
 window.addEventListener("hashchange", route);
@@ -167,7 +174,15 @@ function renderStart(el) {
       <button class="btn small" id="crack" type="button">Neuen Keks knacken</button></div>
     </section>
     <section class="card" id="next"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
-    <section class="card" id="mine"></section>`;
+    <section class="card" id="mine"></section>
+    <section class="card dojo" id="dojo">
+      <h3>Das Dojo der Gang</h3>
+      <p class="muted"><small>Sechs Meister, sechs Stile. Tipp sie an, jeder hat etwas zu sagen.</small></p>
+      <div class="dojo-row">${MASTERS.map((m) => `
+        <button class="dojo-m" type="button" data-m="${m.id}" aria-label="${m.meister}">
+          <img src="${m.img}" alt="" width="72" height="72" loading="lazy"><b>${m.meister.replace("Meisterin ", "").replace("Meister ", "")}</b><small>${m.name}</small>
+        </button>`).join("")}</div>
+    </section>`;
   const pad = (n) => String(n).padStart(2, "0");
   let celebrated = false;
   const tick = () => {
@@ -199,6 +214,16 @@ function renderStart(el) {
   el.querySelector("#crack").addEventListener("click", (e) => {
     let next; do { next = pick(FORTUNES); } while (next === $f.textContent);
     $f.textContent = next; const r = e.target.getBoundingClientRect(); burst(r.left + r.width / 2, r.top);
+  });
+  const met = new Set();
+  el.querySelector("#dojo").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-m]"); if (!b) return;
+    const m = MASTERS.find((x) => x.id === b.dataset.m);
+    const img = b.querySelector("img");
+    img.classList.remove("hop"); void img.offsetWidth; img.classList.add("hop");
+    speech(img, pick(m.sprueche)); burst(e.clientX, e.clientY);
+    met.add(m.id);
+    if (met.size === MASTERS.length) { met.clear(); foundEgg("dojo"); }
   });
   const unsub = watchOverview(el);
   return () => { clearInterval(t); unsub(); };
