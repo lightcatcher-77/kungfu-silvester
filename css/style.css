@@ -229,7 +229,7 @@ h1 .ic { width: .9em; height: .9em; color: var(--gold); vertical-align: -0.1em; 
 
 /* Lustige Extras */
 .hero { position: relative; overflow: hidden; padding-top: 40px; }
-.hero img.mascot { width: 130px; height: auto; cursor: pointer; animation: bob 3s ease-in-out infinite; }
+.hero img.mascot { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; width: 130px; height: auto; cursor: pointer; animation: bob 3s ease-in-out infinite; }
 .hero img.mascot.kick { animation: kick .5s ease; }
 @keyframes kick { 30% { transform: rotate(-18deg) scale(1.1); } 60% { transform: rotate(10deg); } }
 .lanterns { position: absolute; top: -6px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 12px; pointer-events: none; }
@@ -265,3 +265,23 @@ dialog img { height: auto; }
 .crumb .trail b { color: var(--text); }
 .crumb .trail .ic { width: 14px; height: 14px; }
 .recipe.focus { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(245,197,66,.3); }
+
+/* Easter Eggs */
+.egg-rain { position: fixed; top: -80px; width: 34px; height: auto; z-index: 40; pointer-events: none; animation: egg-fall linear forwards; }
+.egg-rain.bamboo { width: 14px; }
+.egg-rain.dumpling { width: 40px; }
+@keyframes egg-fall { to { transform: translateY(calc(100vh + 120px)) rotate(var(--rot, 180deg)); } }
+.flying-panda { position: fixed; left: -160px; top: 35vh; width: 140px; height: auto; z-index: 40; pointer-events: none; animation: fly-kick 1.6s cubic-bezier(.3,.6,.4,1) forwards; }
+@keyframes fly-kick { 0% { transform: translateX(0) rotate(-10deg); } 50% { transform: translateX(60vw) translateY(-12vh) rotate(8deg); } 100% { transform: translateX(calc(100vw + 320px)) rotate(-4deg); } }
+body.kungfu-mode main { animation: dojo-shake .4s ease 2; }
+@keyframes dojo-shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.hero img.mascot.spin { animation: spin-kick .9s ease; }
+@keyframes spin-kick { 0% { transform: rotate(0); } 60% { transform: rotate(720deg) scale(1.2); } 100% { transform: rotate(720deg) scale(1); } }
+.fortune.golden { background: linear-gradient(135deg, rgba(245,197,66,.45), rgba(245,197,66,.12)); border-color: var(--gold); }
+.fortune.golden .cookie-big { background: var(--gold); }
+.peek-panda { position: fixed; right: 10px; bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)); width: 72px; padding: 0; border: 0; background: none; z-index: 4; transform: translateY(110%); transition: transform .5s ease; cursor: pointer; }
+.peek-panda img { width: 100%; height: auto; display: block; }
+.peek-panda.show { transform: translateY(30%) rotate(-8deg); }
+@media (min-width: 900px) { .peek-panda { bottom: -10px; } }
+@media (prefers-reduced-motion: reduce) { .egg-rain, .flying-panda { display: none; } }
+.egg-hint { text-align: center; margin-top: 18px; }

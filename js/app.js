@@ -4,6 +4,7 @@ import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
 import { seedRezepte } from "./seed.js";
+import { initEggs, eggCount } from "./eggs.js";
 import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
 
 // Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
@@ -142,7 +143,7 @@ function renderStart(el) {
   el.innerHTML = `
     <section class="card gold hero">
       <div class="lanterns" aria-hidden="true"><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""><img src="img/lantern.svg" alt=""></div>
-      <img class="mascot" src="img/panda-party.svg" alt="Panda-Maskottchen mit Partyhut" title="Tipp mich an!">
+      <img class="mascot" draggable="false" src="img/panda-party.svg" alt="Panda-Maskottchen mit Partyhut" title="Tipp mich an!">
       <h1 id="cd-title">Countdown bis 2027</h1>
       <div class="countdown" id="cd">
         <div><b id="cd-d">0</b><span>Tage</span></div>
@@ -257,7 +258,8 @@ function renderMore(el) {
       <h3>Dein Name</h3>
       <p class="muted">Du bist als <b>${esc(myName())}</b> unterwegs.</p>
       <button class="btn block" id="rename" type="button">Name & Ernährung ändern</button>
-    </section>`;
+    </section>
+    <p class="muted egg-hint"><small>Im Dojo sind ${eggCount().total} Geheimnisse versteckt. Du hast ${eggCount().got} gefunden.</small></p>`;
   el.querySelector("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }
     catch { el.querySelector("#share").select(); }
@@ -289,6 +291,7 @@ if (!group) {
   catch (err) { console.error(err); $view.innerHTML = `<div class="banner">Verbindung zur Datenbank fehlgeschlagen. Bitte Seite neu laden.</div>`; }
   showWho();
   route();
+  initEggs();
   seedRezepte(group);
   await askName();
 }
