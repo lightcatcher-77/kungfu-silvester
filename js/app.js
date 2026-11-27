@@ -1,11 +1,14 @@
-import { initStore, isDemo } from "./store.js";
+import { initStore, isDemo, watch } from "./store.js";
+import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
-import { esc, ls, myName } from "./util.js";
+import { esc, ls, myName, dayShort } from "./util.js";
 import { renderIdeen } from "./pages/ideen.js";
 import { renderProgramm } from "./pages/programm.js";
 import { renderEssen } from "./pages/essen.js";
 import { renderRezepte } from "./pages/rezepte.js";
 import { renderLeute } from "./pages/leute.js";
+import { renderEinkauf } from "./pages/einkauf.js";
+import { renderKosten } from "./pages/kosten.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
 const $view = document.getElementById("view");
@@ -57,8 +60,8 @@ const pages = {
   essen: renderEssen,
   mehr: renderMore,
   rezepte: renderRezepte,
-  einkauf: soon("Einkaufsliste", "🛒", "Entsteht automatisch aus den Rezepten, abhakbar mit Zuständigen.", 4),
-  kosten: soon("Kosten", "💰", "Wer hat was bezahlt, und wer überweist wem.", 4),
+  einkauf: renderEinkauf,
+  kosten: renderKosten,
   leute: renderLeute,
 };
 let cleanup = null;
@@ -78,18 +81,6 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
-function soon(title, ico, text, etappe) {
-  return (el) => {
-    el.innerHTML = `
-      <h1>${ico} ${title}</h1>
-      <div class="card empty">
-        <span class="cookie">🥠</span>
-        <p>${text}</p>
-        <p><small>Kommt in Etappe ${etappe}. Der Meister übt noch.</small></p>
-      </div>`;
-  };
-}
-
 function renderStart(el) {
   el.innerHTML = `
     <section class="card gold hero">
@@ -108,7 +99,9 @@ function renderStart(el) {
       <a class="tile" href="#programm"><span class="ico">📜</span><b>Programm</b><small>Was läuft wann</small></a>
       <a class="tile" href="#essen"><span class="ico">🥟</span><b>Essensplan</b><small>Alle Mahlzeiten</small></a>
       <a class="tile" href="#einkauf"><span class="ico">🛒</span><b>Einkauf</b><small>Wer kauft was</small></a>
-    </div>`;
+    </div>
+    <section class="card" id="next" style="margin-top:14px"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
+    <section class="card" id="mine"></section>`;
   const pad = (n) => String(n).padStart(2, "0");
   let celebrated = false;
   const tick = () => {
@@ -128,7 +121,44 @@ function renderStart(el) {
   tick();
   const t = setInterval(tick, 1000);
   el.querySelector(".hero img").addEventListener("click", (e) => burst(e.clientX, e.clientY));
-  return () => clearInterval(t);
+  const unsub = watchOverview(el);
+  return () => { clearInterval(t); unsub(); };
+}
+
+// Übersicht auf der Startseite: nächste Termine und eigene Aufgaben
+function watchOverview(el) {
+  const data = { programm: [], mahlzeiten: [], einkauf: [], ideen: [] };
+  const ts = (tag, zeit) => {
+    if (!zeit) return null;
+    const [h, m] = zeit.split(":").map(Number);
+    const d = new Date(tag + "T00:00:00");
+    if (h < 6) d.setDate(d.getDate() + 1); // nach Mitternacht gehört zum Vortag
+    d.setHours(h, m, 0, 0); return d;
+  };
+  const draw = () => {
+    const now = new Date();
+    const events = [
+      ...data.programm.map((p) => ({ t: ts(p.tag, p.zeit), titel: "📜 " + p.titel, tag: p.tag })),
+      ...allMeals(data.mahlzeiten).filter((m) => m.gericht).map((m) => ({ t: ts(m.tag, m.zeit), titel: `🥟 ${m.art}: ${m.gericht}`, tag: m.tag })),
+    ].filter((e) => e.t && e.t >= now).sort((a, b) => a.t - b.t).slice(0, 3);
+    const $n = el.querySelector("#next");
+    if ($n) $n.innerHTML = `<h3>Als Nächstes</h3>` + (events.length
+      ? `<ul class="tx">${events.map((e) => `<li><b>${dayShort(e.tag)} ${e.t.toTimeString().slice(0, 5)}</b> ${esc(e.titel)}</li>`).join("")}</ul>`
+      : `<p class="muted">Noch nichts geplant. Schau bei den <a href="#ideen">Ideen</a> vorbei.</p>`);
+    const me = myName();
+    const kochen = allMeals(data.mahlzeiten).filter((m) => (m.koeche || []).includes(me));
+    const kaufen = data.einkauf.filter((i) => i.wer === me && !i.erledigt && !i.vorhanden && !i.entfernt);
+    const orga = data.programm.filter((p) => p.verantwortlich === me);
+    const $m = el.querySelector("#mine");
+    if (!$m) return;
+    const parts = [];
+    if (kochen.length) parts.push(`<li>👩‍🍳 Du kochst: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)})`).join(", ")}</li>`);
+    if (kaufen.length) parts.push(`<li>🛍️ Du kaufst noch ${kaufen.length} Sache${kaufen.length > 1 ? "n" : ""} · <a href="#einkauf">Liste</a></li>`);
+    if (orga.length) parts.push(`<li>🥋 Du organisierst: ${orga.map((p) => esc(p.titel)).join(", ")}</li>`);
+    $m.innerHTML = `<h3>Deine Aufgaben</h3>` + (parts.length ? `<ul class="tx">${parts.join("")}</ul>` : `<p class="muted">Gerade nichts. Genieß die Ruhe, junger Meister.</p>`);
+  };
+  const us = Object.keys(data).map((k) => watch(k, (l) => { data[k] = l; draw(); }));
+  return () => us.forEach((u) => u());
 }
 
 function renderMore(el) {
