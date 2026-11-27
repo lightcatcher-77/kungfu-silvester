@@ -97,15 +97,40 @@ const pages = {
 };
 let cleanup = null;
 
+// Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
+const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr" };
+let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
+
 function route() {
-  const name = (location.hash.slice(1) || "start").split("/")[0];
-  const page = pages[name] || pages.start;
+  const name = pages[(location.hash.slice(1) || "start").split("/")[0]] ? (location.hash.slice(1) || "start").split("/")[0] : "start";
+  const page = pages[name];
+  if (name !== currentRoute) {
+    if (SUBPAGES[name] && currentRoute && !SUBPAGES[currentRoute]) origin = currentRoute;
+    if (!SUBPAGES[name]) origin = null;
+    currentRoute = name;
+  }
   if (cleanup) { cleanup(); cleanup = null; }
   document.querySelectorAll(".speech").forEach((b) => b.remove());
-  const active = ["rezepte", "einkauf", "kosten", "leute"].includes(name) ? "mehr" : name;
-  document.querySelectorAll(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.route === active));
+  document.title = `${TITLES[name]} · Kungfu Gang Silvester`;
+  const parent = SUBPAGES[name] ? (origin || SUBPAGES[name]) : null;
+  const active = parent || name;
+  document.querySelectorAll(".tabbar a").forEach((a) => {
+    const on = a.dataset.route === active;
+    a.classList.toggle("active", on);
+    on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
   const banner = isDemo() ? `<div class="banner">Demo-Modus: Firebase ist noch nicht verbunden, Einträge bleiben nur in diesem Browser.</div>` : "";
-  $view.innerHTML = banner;
+  // Unterseiten bekommen eine Zurück-Leiste mit Brotkrumen
+  const from = parent;
+  const crumb = parent ? `
+    <nav class="crumb" aria-label="Navigation">
+      <button class="btn small back" type="button" id="back">${ic("chevron-left")} Zurück zu ${TITLES[from]}</button>
+      <span class="trail"><a href="#${parent}">${TITLES[parent]}</a> ${ic("chevron-right")} <b>${TITLES[name]}</b></span>
+    </nav>` : "";
+  $view.innerHTML = banner + crumb;
+  $view.querySelector("#back")?.addEventListener("click", () => { location.hash = "#" + from; });
   const wrap = document.createElement("div");
   $view.append(wrap);
   cleanup = page(wrap) || null;
