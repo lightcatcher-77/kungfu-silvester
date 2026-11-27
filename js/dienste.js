@@ -8,8 +8,8 @@ const ALLE = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
 
 // anker: zu welcher Mahlzeit die Zeit gehört, off: Minuten Versatz zum Beginn der Mahlzeit, sonst feste Zeit
 export const DIENSTE = [
-  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -30, dauer: 30, vorb: true, hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
-  { id: "mittag", name: "Mittagessen vorbereiten", icon: "sandwich", n: 2, last: 2, tage: ["2027-01-02", "2027-01-03"], anker: isLunch, off: -30, dauer: 30, vorb: true, hinweis: "Tisch decken, Brot und Beläge, Reste aufwärmen" },
+  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -30, dauer: 30, vorb: true, standardzeit: "09:30", hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
+  { id: "mittag", name: "Mittagessen vorbereiten", icon: "sandwich", n: 2, last: 2, tage: ["2027-01-02", "2027-01-03"], anker: isLunch, off: -30, dauer: 30, vorb: true, standardzeit: "12:30", hinweis: "Tisch decken, Brot und Beläge, Reste aufwärmen" },
   { id: "spuelen", name: "Spülen", icon: "droplets", n: 2, last: 2, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 45, hinweis: "Wer kocht, spült nicht" },
   { id: "kueche", name: "Küche aufräumen", icon: "sparkles", n: 1, last: 1, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 30, hinweis: "Arbeitsflächen, Boden, Geschirrtücher" },
   { id: "muell", name: "Müll rausbringen", icon: "trash-2", n: 1, last: 1, tage: ALLE, zeit: "10:00", dauer: 15, hinweis: "Restmüll, Papier, Glas und Pfand" },
@@ -26,18 +26,21 @@ export const planDoc = (stored) => stored.find((d) => d.id === PLAN_ID || d.typ 
 /** Dienste eines Tages mit Uhrzeit und eingeteilten Personen. */
 export function diensteFuerTag(tag, stored) {
   const plan = planDoc(stored)?.plan?.[tag] || {};
-  const meals = mealsForDay(tag, stored).filter((m) => m.zeit);
+  const alle = mealsForDay(tag, stored);
   return DIENSTE.filter((d) => d.tage.includes(tag)).map((d) => {
     let zeit = d.zeit;
-    if (!zeit && d.anker) {
-      const m = meals.find((x) => d.anker(x.art)) || (d.fallback && meals.find((x) => d.fallback(x.art)));
-      if (m) zeit = fromMin(toMin(m.zeit) + d.off);
-    }
-    return { ...d, tag, zeit: zeit || "", start: zeit ? toMin(zeit) : null, namen: plan[d.id] || [] };
+    const anker = d.anker && (alle.find((x) => x.zeit && d.anker(x.art)) || (d.fallback && alle.find((x) => x.zeit && d.fallback(x.art))));
+    if (!zeit && anker) zeit = fromMin(toMin(anker.zeit) + d.off);
+    // Mahlzeit ohne Uhrzeit (z. B. Zeit im Essensplan gelöscht): mit der Standardzeit rechnen, damit der Block nicht verschwindet
+    if (!zeit && d.standardzeit) zeit = fromMin(toMin(d.standardzeit) + d.off);
+    // Wer sich im Essensplan bei Frühstück/Mittag (Buffet) mit „Ich mache mit“ eingetragen hat, hilft beim Vorbereiten
+    const buffets = d.vorb ? alle.filter((x) => d.anker(x.art) && !x.gericht && !x.rezeptId) : [];
+    const helfer = [...new Set(buffets.flatMap((x) => x.koeche || []))].filter((n) => !(plan[d.id] || []).includes(n));
+    return { ...d, tag, zeit: zeit || "", start: zeit ? toMin(zeit) : null, namen: plan[d.id] || [], helfer };
   });
 }
 
-export const meineDienste = (name, stored) => ALLE.flatMap((t) => diensteFuerTag(t, stored).filter((d) => d.namen.includes(name)));
+export const meineDienste = (name, stored) => ALLE.flatMap((t) => diensteFuerTag(t, stored).filter((d) => d.namen.includes(name) || d.helfer.includes(name)));
 
 /** Fairness: Aufwand (Anzahl Personen-Slots, Dauer als Gewicht) pro Person. */
 export function aufwand(plan, namen) {

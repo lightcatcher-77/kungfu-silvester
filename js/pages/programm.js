@@ -133,7 +133,7 @@ export function renderProgramm(el) {
     const evs = [
       ...dayItems.filter((p) => p.zeit).map((p) => ({ p, start: toMin(p.zeit), dur: Math.max(Number(p.dauer) || SHOW_DUR, MIN_DUR) })),
       ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ m, meal: true, start: toMin(m.zeit), dur: Number(m.dauer) || 60 })),
-      ...diensteFuerTag(day, meals).filter((d) => d.zeit && d.namen.length).map((d) => ({ d, dienst: true, meal: true, start: d.start, dur: d.dauer })),
+      ...diensteFuerTag(day, meals).filter((d) => d.zeit && (d.namen.length || d.helfer.length)).map((d) => ({ d, dienst: true, meal: true, start: d.start, dur: d.dauer })),
       ...kochBloecke(day, meals, rezepte).map((k) => ({ k, koch: true, meal: true, start: k.start, dur: k.dauer })),
     ];
     if (!evs.length && !open.length && !editMode) {
@@ -156,8 +156,8 @@ export function renderProgramm(el) {
         return `<div class="cal-ev meal prep koch ${mine ? "mine" : "dim"}" data-dienst="1" title="Kochen: ${esc(k.art)} (${k.kochen} Min plus Puffer)" style="${geo}"><b><span data-ic='chef-hat'></span> Kochen${mine ? " (du)" : ""}: ${esc(k.gericht || k.art)}</b><small>${fromMin(k.start)}–${fromMin(k.ende)} · ${k.namen.map(esc).join(", ")}</small></div>`;
       }
       if (e.dienst) {
-        const d = e.d, prep = d.vorb, mine = d.namen.includes(myName());
-        return `<div class="cal-ev meal dienst ${prep ? "prep " + (mine ? "mine" : "dim") : ""}" data-dienst="1" title="Zu den Diensten" style="${geo}"><b><span data-ic='${d.icon}'></span> ${esc(d.name)}</b><small>${d.namen.map(esc).join(", ")}</small></div>`;
+        const d = e.d, prep = d.vorb, alleN = [...d.namen, ...d.helfer], mine = alleN.includes(myName());
+        return `<div class="cal-ev meal dienst ${prep ? "prep " + (mine ? "mine" : "dim") : ""}" data-dienst="1" title="Zu den Diensten" style="${geo}"><b><span data-ic='${d.icon}'></span> ${esc(d.name)}</b><small>${[...d.namen, ...d.helfer].map(esc).join(", ")}</small></div>`;
       }
       if (e.meal) {
         const m = e.m;
@@ -187,7 +187,7 @@ export function renderProgramm(el) {
     const entries = [
       ...items.filter((p) => p.tag === day).map((p) => ({ kind: "prog", ...p })),
       ...mealsForDay(day, meals).filter((m) => m.zeit).map((m) => ({ kind: "meal", ...m })),
-      ...diensteFuerTag(day, meals).filter((d) => d.zeit && d.namen.length).map((d) => ({ kind: "dienst", ...d })),
+      ...diensteFuerTag(day, meals).filter((d) => d.zeit && (d.namen.length || d.helfer.length)).map((d) => ({ kind: "dienst", ...d })),
       ...kochBloecke(day, meals, rezepte).map((k) => ({ kind: "koch", zeit: fromMin(k.start), ...k })),
     ].sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
     if (day === "2026-12-31") entries.push({ kind: "midnight", zeit: "00:00" }), entries.sort((a, b) => sortKey(a.zeit) - sortKey(b.zeit));
@@ -204,9 +204,9 @@ export function renderProgramm(el) {
           <div class="tl-body card"><h3><span data-ic="chef-hat"></span> Kochen: ${esc(e.gericht || e.art)}</h3><p class="meta">${e.namen.map(esc).join(", ")}</p></div>
         </div>`;
       if (e.kind === "dienst") return `
-        <div class="tl-item meal dienst ${e.vorb ? (e.namen.includes(myName()) ? "mine" : "dim") : ""}">
+        <div class="tl-item meal dienst ${e.vorb ? ([...e.namen, ...e.helfer].includes(myName()) ? "mine" : "dim") : ""}">
           <div class="tl-time">${esc(e.zeit)}</div>
-          <div class="tl-body card"><h3><span data-ic="${e.icon}"></span> ${esc(e.name)}</h3><p class="meta">${e.namen.map(esc).join(", ")}</p></div>
+          <div class="tl-body card"><h3><span data-ic="${e.icon}"></span> ${esc(e.name)}</h3><p class="meta">${[...e.namen, ...e.helfer].map(esc).join(", ")}</p></div>
         </div>`;
       if (e.kind === "meal") return `
         <div class="tl-item meal">

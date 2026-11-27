@@ -30,8 +30,8 @@ export function renderDienste(el) {
     el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === day));
     // Meine Dienste
     const me = myName();
-    const meine = plan ? DAYS.flatMap((d) => diensteFuerTag(d.id, stored).filter((x) => x.namen.includes(me)).map((x) => ({ ...x, kurz: d.short }))) : [];
-    $mine.innerHTML = `<h3>Deine Dienste</h3>` + (!plan ? `<p class="muted">Noch kein Plan.</p>` : meine.length
+    const meine = DAYS.flatMap((d) => diensteFuerTag(d.id, stored).filter((x) => x.namen.includes(me) || x.helfer.includes(me)).map((x) => ({ ...x, kurz: d.short })));
+    $mine.innerHTML = `<h3>Deine Dienste</h3>` + (!plan && !meine.length ? `<p class="muted">Noch kein Plan.</p>` : meine.length
       ? `<ul class="tx">${meine.map((x) => `<li><span data-ic="${x.icon}"></span> <b>${esc(x.kurz)}</b> ${x.zeit ? esc(x.zeit) + " Uhr" : ""} · ${esc(x.name)}</li>`).join("")}</ul>`
       : `<p class="muted">Du hast keinen Dienst. Genieß es.</p>`);
     // Aktionen
@@ -47,6 +47,7 @@ export function renderDienste(el) {
           <p class="meta">${d.zeit ? esc(d.zeit) + " Uhr · " : ""}${d.n} ${d.n === 1 ? "Person" : "Personen"} · <small>${esc(d.hinweis)}</small></p>
         </div></div>
         ${plan ? `<div class="chips dienst-chips">${d.namen.map((n) => `<button type="button" class="chip ${n === me ? "on" : ""}" data-chip="${esc(n)}">${esc(n)}</button>`).join("") || `<small class="muted">noch niemand</small>`}</div>` : ""}
+        ${d.helfer.length ? `<p class="meta"><small>Dazu eingetragen (Essensplan, „Ich mache mit“): ${d.helfer.map(esc).join(", ")}</small></p>` : ""}
         ${picking && picking.id === d.id ? `<div class="pick-box"><p class="meta">Wer soll statt <b>${esc(picking.name)}</b> ran? Wer an dem Tag schon einen Dienst hat, tauscht mit.</p>
           <div class="chips">${ns.filter((n) => n !== picking.name && !d.namen.includes(n)).map((n) => `<button type="button" class="chip" data-new="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-cancel>Abbrechen</button></div></div>` : ""}
       </article>`).join("");
