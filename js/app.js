@@ -1,6 +1,7 @@
 import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
 import { ersetzeName, findeAlias } from "./personen.js";
 import { meineDienste } from "./dienste.js";
+import { downloadIcs } from "./ics.js";
 import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
@@ -333,6 +334,15 @@ function renderMore(el) {
       <input id="share" readonly value="${esc(shareLink())}">
       <p style="margin-top:10px"><button class="btn primary block" id="copy" type="button">Link kopieren</button></p>
     </section>
+    <section class="card" id="ics-card">
+      <h3><span data-ic="calendar"></span> In den Handy-Kalender</h3>
+      <p class="muted">Lädt eine Kalenderdatei (.ics), die du in Apple, Google oder Outlook Kalender öffnest. Das ist ein Stand von jetzt. Bei Änderungen lädst du sie einfach neu.</p>
+      <label class="chip"><input type="checkbox" id="ics-prog" checked> Programm</label>
+      <label class="chip"><input type="checkbox" id="ics-meal"> Mahlzeiten</label>
+      <label class="chip"><input type="checkbox" id="ics-zeit" checked> Koch- und Vorbereitungszeiten</label>
+      <label>Dienste<select id="ics-dienste"><option value="meine">nur meine</option><option value="alle">alle</option><option value="keine">keine</option></select></label>
+      <button class="btn block" id="ics-go" type="button">Kalenderdatei laden</button>
+    </section>
     <section class="card">
       <h3>Dein Name</h3>
       <p class="muted">Du bist als <b>${esc(myName())}</b> unterwegs.</p>
@@ -342,6 +352,14 @@ function renderMore(el) {
   el.querySelector("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }
     catch { el.querySelector("#share").select(); }
+  });
+  el.querySelector("#ics-go").addEventListener("click", async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    try {
+      const n = await downloadIcs({ programm: el.querySelector("#ics-prog").checked, mahlzeiten: el.querySelector("#ics-meal").checked, zeiten: el.querySelector("#ics-zeit").checked, dienste: el.querySelector("#ics-dienste").value }, myName());
+      toast(`${n} Termine in der Datei`);
+    } catch (err) { console.error(err); toast("Das hat nicht geklappt"); }
+    b.disabled = false;
   });
   el.querySelector("#rename").addEventListener("click", () => askName(true));
 }
