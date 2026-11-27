@@ -1,6 +1,6 @@
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, lines, toast } from "../util.js";
-import { TAGS, parseIngredient, formatIngredient } from "../food.js";
+import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE } from "../food.js";
 
 export function renderRezepte(el) {
   let rezepte = [];
@@ -15,7 +15,7 @@ export function renderRezepte(el) {
     <div id="list"></div>`;
   const $slot = el.querySelector("#form-slot");
   const $list = el.querySelector("#list");
-  el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: 4 }); });
+  el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: GROUP_SIZE }); });
   el.querySelector("#q").addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
 
   function showForm(r) {
@@ -24,7 +24,7 @@ export function renderRezepte(el) {
         <h3>${editing ? "Rezept bearbeiten" : "Neues Rezept"}</h3>
         <label>Name<input name="name" required maxlength="80" value="${esc(r.name)}" placeholder="z. B. Raclette"></label>
         <div class="row2">
-          <label>Für wie viele Portionen?<input name="portionen" type="number" min="1" required value="${esc(r.portionen || 4)}"></label>
+          <label>Für wie viele Portionen?<input name="portionen" type="number" min="1" required value="${esc(r.portionen || GROUP_SIZE)}"></label>
           <label>Link (optional)<input name="link" type="url" value="${esc(r.link)}" placeholder="https://"></label>
         </div>
         <label>Zutaten <small class="muted">(eine pro Zeile, z. B. „200 g Mehl“, „2 Zwiebeln“)</small>

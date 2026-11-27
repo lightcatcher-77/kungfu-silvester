@@ -83,4 +83,5 @@ export function dietWarnings(rezept, leute) {
   if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
   return w;
 }
+export const GROUP_SIZE = 7; // Die Kungfu Gang ist zu siebt
 export function headcount(leute) { return leute.filter((p) => p.dabei !== false).length; }

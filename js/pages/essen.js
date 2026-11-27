@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient } from "../food.js";
+import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE } from "../food.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -22,7 +22,7 @@ export function renderEssen(el) {
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
   el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
 
-  const defaultPortions = () => headcount(leute) || 8;
+  const defaultPortions = () => GROUP_SIZE;
 
   function showForm() {
     const m = editing;
@@ -63,7 +63,7 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    el.querySelector("#hc").innerHTML = `<small>${headcount(leute) ? headcount(leute) + " Leute eingetragen" : "Noch niemand bei „Leute“ eingetragen, Standard: 8 Portionen"}</small>`;
+    el.querySelector("#hc").innerHTML = `<small>Wir sind ${GROUP_SIZE}, Standard: ${GROUP_SIZE} Portionen pro Mahlzeit</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     $list.innerHTML = meals.map((m) => {

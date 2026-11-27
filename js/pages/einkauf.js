@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, headcount } from "../food.js";
+import { allMeals, guessCategory, fmtNum, GROUP_SIZE } from "../food.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
@@ -72,7 +72,7 @@ export function renderEinkauf(el) {
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
-    const auto = buildAuto(meals, rezepte, headcount(leute) || 8).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
+    const auto = buildAuto(meals, rezepte, GROUP_SIZE).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, label: s.name }));
     return [...auto, ...manual].filter((i) => !i.entfernt);
   }
