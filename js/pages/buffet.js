@@ -1,23 +1,44 @@
-// Frühstücks-Wunschliste: eintragen, voten, Mengen aus dem Sättigungsmodell berechnen.
-// Die Wünsche liegen in der Sammlung "mahlzeiten" (typ: "fruehstueck", ohne Feld "tag"),
+// Wunschliste für Frühstück und Mittagessen (Buffet): eintragen, voten, Mengen aus dem Sättigungsmodell berechnen.
+// Die Wünsche liegen in der Sammlung "mahlzeiten" (typ: "fruehstueck" oder "mittag", ohne Feld "tag"),
 // damit die vorhandenen Firestore-Regeln weiter passen.
 import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
 import { parseIngredient, formatIngredient, fmtNum } from "../food.js";
-import { BREAKFAST_DAYS, PRESETS, SAT_LEVELS, satLabel, berechne, RESERVE, MAXP } from "../fruehstueck-calc.js";
+import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
 import { burst } from "../fireworks.js";
 
 const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
 const portionText = (it) => (it.zutaten || []).map((z) => formatIngredient(z, 1)).join(", ");
 
-export function renderFruehstueck(el) {
+const TEXTE = {
+  fruehstueck: {
+    ic: "coffee", mascot: "img/panda-chef.svg", alt: "Koch-Panda",
+    intro: "Hier kommt rein, was es zum Frühstück geben soll. Alle stimmen ab, und daraus rechnet die Seite die Mengen so, dass jeder insgesamt gut satt wird. Rezepte braucht es dafür nicht.",
+    leer: "Noch keine Wünsche. Was darf auf den Frühstückstisch?", beispiel: "z. B. Bagel mit Frischkäse", zeile: "„2 Scheiben Toast“, „20 g Nutella“", eigen: "Eigenes Frühstücksgericht", vote: "Das möchte ich zum Frühstück",
+  },
+  mittag: {
+    ic: "sandwich", mascot: "img/panda-chef.svg", alt: "Koch-Panda",
+    intro: "Mittags gibt es Brot, Brötchen, Käse, Wurst, Aufstriche, Gemüse und Reste. Tragt ein, was ihr gern hättet, und stimmt ab. Die Seite rechnet daraus die Mengen, sodass jeder gut satt wird. Rezepte braucht es dafür nicht.",
+    leer: "Noch keine Wünsche. Was darf aufs Mittagsbrot?", beispiel: "z. B. Brot mit Frischkäse und Gurke", zeile: "„2 Scheiben Brot“, „30 g Frischkäse“", eigen: "Eigenes Mittagsgericht", vote: "Das möchte ich zum Mittagessen",
+  },
+};
+
+export const renderFruehstueck = (el) => renderBuffet("fruehstueck", el);
+export const renderMittag = (el) => renderBuffet("mittag", el);
+
+function renderBuffet(kind, el) {
+  const cfg = BUFFETS[kind], T = TEXTE[kind], DAYS = cfg.days, W = cfg.wort;
   let docs = [], leute = [];
   let editing = null; // Wunsch-Objekt oder {neu: true}
 
   el.innerHTML = `
-    <h1><span data-ic="coffee"></span> Frühstück</h1>
-    <p class="muted"><img class="page-mascot" src="img/panda-chef.svg" alt="Koch-Panda">Hier kommt rein, was es zum Frühstück geben soll. Alle stimmen ab, und daraus rechnet die Seite die Mengen so, dass jeder insgesamt gut satt wird. Rezepte braucht es dafür nicht.</p>
-    <p class="muted"><small>Frühstück gibt es am ${BREAKFAST_DAYS.map(dayShort).join(", ")}</small></p>
+    <div class="seg" id="tabs">
+      <a class="${kind === "fruehstueck" ? "on" : ""}" href="#fruehstueck"><span data-ic="coffee"></span> Frühstück</a>
+      <a class="${kind === "mittag" ? "on" : ""}" href="#mittag"><span data-ic="sandwich"></span> Mittagessen</a>
+    </div>
+    <h1><span data-ic="${T.ic}"></span> ${W}</h1>
+    <p class="muted"><img class="page-mascot" src="${T.mascot}" alt="${T.alt}">${T.intro}</p>
+    <div id="status"></div>
     <section class="card" id="quick"></section>
     <div id="form-slot"></div>
     <div id="wishes"></div>
@@ -25,26 +46,28 @@ export function renderFruehstueck(el) {
     <details class="card how">
       <summary>So wird gerechnet</summary>
       <ul>
-        <li>Jede Person hat pro Frühstück ein Sättigungs-Budget von 1,0 („angenehm satt“).</li>
-        <li>Das Budget teilt sich gleichmäßig auf alles auf, wofür sie gestimmt hat. Wer für Rührei <b>und</b> Nutella-Toast stimmt, bekommt je ein halbes Budget und isst deshalb weniger Rührei, als wenn es nur Rührei gäbe.</li>
-        <li>Jedes Gericht hat einen Sättigungswert. Eine Portion Rührei aus 2 Eiern füllt zum Beispiel 0,3 vom Budget. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht.</li>
+        <li>Jede Person hat pro Mahlzeit ein Sättigungs-Budget von 1,0 („angenehm satt“).</li>
+        <li>Das Budget teilt sich gleichmäßig auf alles auf, wofür sie gestimmt hat. Wer für zwei Dinge stimmt, bekommt von jedem ein halbes Budget und isst deshalb weniger davon, als wenn es nur eines gäbe.</li>
+        <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht.</li>
         <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
         <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Wir sind 7 Personen, alle bekommen volle Portionen.</li>
+        <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
         <li>Die Mengen landen automatisch in der <a href="#einkauf">Einkaufsliste</a>.</li>
       </ul>
     </details>`;
+  const $status = el.querySelector("#status");
   const $quick = el.querySelector("#quick"), $slot = el.querySelector("#form-slot");
   const $wishes = el.querySelector("#wishes"), $result = el.querySelector("#result");
-  const wishes = () => docs.filter((d) => d.typ === "fruehstueck").sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0) || (a.erstellt || 0) - (b.erstellt || 0));
+  const wishes = () => docs.filter((d) => d.typ === kind).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0) || (a.erstellt || 0) - (b.erstellt || 0));
 
   async function create(data) {
-    const id = "fr-" + slug(data.name) + "-" + Date.now().toString(36);
-    await set("mahlzeiten", id, { typ: "fruehstueck", tage: BREAKFAST_DAYS, stimmen: [myName()], von: myName(), erstellt: Date.now(), ...data });
+    const id = kind.slice(0, 2) + "-" + slug(data.name) + "-" + Date.now().toString(36);
+    await set("mahlzeiten", id, { typ: kind, tage: DAYS, stimmen: [myName()], von: myName(), erstellt: Date.now(), ...data });
   }
 
   function drawQuick() {
     const have = new Set(wishes().map((w) => w.name.toLowerCase()));
-    const free = PRESETS.filter((p) => !have.has(p.name.toLowerCase()));
+    const free = PRESETS[kind].filter((p) => !have.has(p.name.toLowerCase()));
     $quick.innerHTML = `<h3>Was soll es geben?</h3>
       ${free.length ? `<p class="muted"><small>Tippen, um einen Vorschlag auf die Liste zu setzen. Menge und Sättigung stehen schon drin und lassen sich später ändern.</small></p>
       <div class="presets">${free.map((p) => `<button class="chip preset" type="button" data-preset="${esc(p.name)}"><span data-ic="plus"></span> ${esc(p.name)}</button>`).join("")}</div>` : `<p class="muted"><small>Alle Vorschläge sind schon auf der Liste.</small></p>`}
@@ -53,24 +76,24 @@ export function renderFruehstueck(el) {
   $quick.addEventListener("click", async (e) => {
     const pb = e.target.closest("[data-preset]");
     if (pb) {
-      const p = PRESETS.find((x) => x.name === pb.dataset.preset);
+      const p = PRESETS[kind].find((x) => x.name === pb.dataset.preset);
       await create({ name: p.name, sat: p.sat, zutaten: p.zutaten.map(parseIngredient) });
       burst(e.clientX, e.clientY); toast(`${p.name} ist auf der Liste`);
     } else if (e.target.closest("#own")) { editing = { neu: true }; showForm(); }
   });
 
   function showForm() {
-    const w = editing, tage = w.tage?.length ? w.tage : BREAKFAST_DAYS;
+    const w = editing, tage = w.tage?.length ? w.tage : DAYS;
     $slot.innerHTML = `
       <form class="card form" id="f">
-        <h3>${w.neu ? "Eigenes Frühstücksgericht" : esc(w.name) + " bearbeiten"}</h3>
-        <label>Name<input name="name" required maxlength="60" value="${esc(w.name)}" placeholder="z. B. Bagel mit Frischkäse"></label>
-        <label>Zutaten für 1 Portion <small class="muted">(eine pro Zeile, z. B. „2 Scheiben Toast“, „20 g Nutella“)</small>
-          <textarea name="zutaten" rows="4" required>${esc((w.zutaten || []).map((z) => formatIngredient(z, 1)).join("\n"))}</textarea></label>
+        <h3>${w.neu ? T.eigen : esc(w.name) + " bearbeiten"}</h3>
+        <label>Name<input name="name" required maxlength="60" value="${esc(w.name)}" placeholder="${T.beispiel}"></label>
+        <label>Zutaten für 1 Portion <small class="muted">(eine pro Zeile, z. B. ${T.zeile})</small>
+          <textarea name="zutaten" rows="4">${esc((w.zutaten || []).map((z) => formatIngredient(z, 1)).join("\n"))}</textarea></label>
         <label>Wie sättigend ist 1 Portion?
           <select name="sat">${SAT_LEVELS.map((s) => `<option value="${s.v}" ${s.v === (Number(w.sat) || 0.3) ? "selected" : ""}>${s.label} (${fmtNum(s.v)})</option>`).join("")}</select></label>
         <fieldset class="chips"><legend>An welchen Tagen?</legend>
-          ${BREAKFAST_DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d}" ${tage.includes(d) ? "checked" : ""}> ${esc(dayShort(d))}</label>`).join("")}
+          ${DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d}" ${tage.includes(d) ? "checked" : ""}> ${esc(dayShort(d))}</label>`).join("")}
         </fieldset>
         <div class="actions"><button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
       </form>`;
@@ -81,7 +104,7 @@ export function renderFruehstueck(el) {
       e.preventDefault();
       const picked = [...f.querySelectorAll("[name=tage]:checked")].map((c) => c.value);
       const data = {
-        name: f.name.value.trim(), sat: Number(f.sat.value) || 0.3, tage: picked.length ? picked : BREAKFAST_DAYS,
+        name: f.name.value.trim(), sat: Number(f.sat.value) || 0.3, tage: picked.length ? picked : DAYS,
         zutaten: lines(f.zutaten.value).map(parseIngredient),
       };
       if (w.neu) await create(data); else await set("mahlzeiten", w.id, data);
@@ -92,19 +115,19 @@ export function renderFruehstueck(el) {
 
   function drawWishes() {
     const me = myName(), list = wishes();
-    if (!list.length) { $wishes.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch keine Wünsche. Was darf auf den Frühstückstisch?</p></div>`; return; }
+    if (!list.length) { $wishes.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${T.leer}</p></div>`; return; }
     $wishes.innerHTML = list.map((w) => {
       const voted = (w.stimmen || []).includes(me);
-      const tage = (w.tage?.length ? w.tage : BREAKFAST_DAYS);
+      const tage = (w.tage?.length ? w.tage : DAYS);
       return `
       <article class="card fr-item" data-id="${w.id}">
         <div class="idea-top">
           <div>
             <h3>${esc(w.name)}</h3>
             <p class="meta">1 Portion: ${esc(portionText(w))}</p>
-            <p class="meta">macht etwa ${Math.round((Number(w.sat) || 0.3) * 100)} % satt (${esc(satLabel(Number(w.sat) || 0.3))}) · ${tage.length === BREAKFAST_DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
+            <p class="meta">macht etwa ${Math.round((Number(w.sat) || 0.3) * 100)} % satt (${esc(satLabel(Number(w.sat) || 0.3))}) · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
           </div>
-          <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="Das möchte ich zum Frühstück" title="${esc((w.stimmen || []).join(", "))}">
+          <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
             <span data-ic="thumbs-up"></span><b>${w.stimmen?.length || 0}</b>
           </button>
         </div>
@@ -131,7 +154,7 @@ export function renderFruehstueck(el) {
   function drawResult() {
     const list = wishes();
     if (!list.length) { $result.innerHTML = ""; return; }
-    const calc = berechne(list, leute);
+    const calc = berechne(list, leute, aktiveTage(kind, docs));
     const open = calc.persons.filter((p) => p.alles && !p.offen).map((p) => p.name);
     const free = calc.persons.filter((p) => p.offen).length;
     const days = Object.keys(calc.tage);
@@ -150,7 +173,14 @@ export function renderFruehstueck(el) {
       <p class="center"><a class="btn small" href="#einkauf"><span data-ic="shopping-cart"></span> Zur Einkaufsliste</a></p>`;
   }
 
-  const draw = () => { drawQuick(); drawWishes(); drawResult(); };
+  function drawStatus() {
+    const st = tageStatus(kind, docs);
+    $status.innerHTML = `<section class="card"><h3>An diesen Tagen</h3>` + st.map((t) => `<p class="meta"><b>${esc(dayShort(t.day))}</b>: ` + (
+      t.status === "buffet" ? "Buffet, wird hier gerechnet" :
+      t.status === "gericht" ? `schon geplant: ${esc(t.gericht)}. Dafür rechnet diese Seite nichts, damit nichts doppelt gekauft wird. <a href="#essen">Zum Essensplan</a>` :
+      `kein ${esc(W)} im Essensplan`) + `</p>`).join("") + `</section>`;
+  }
+  const draw = () => { drawStatus(); drawQuick(); drawWishes(); drawResult(); };
   const us = [
     watch("mahlzeiten", (l) => { docs = l; draw(); }),
     watch("leute", (l) => { leute = l; draw(); }),

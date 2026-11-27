@@ -33,6 +33,9 @@ export function mealsForDay(tag, stored) {
 
 /** Frühstück und Brunch werden nicht über Rezepte, sondern über die Frühstücks-Wunschliste geplant. */
 export const isBreakfast = (art) => /frühstück|brunch/i.test(art || "");
+/** Mittagessen: Brot und Beläge über die Mittags-Wunschliste, es sei denn, der Essensplan hat ein warmes Gericht eingetragen. */
+export const isLunch = (art) => /mittag/i.test(art || "");
+export const buffetKind = (art) => (isBreakfast(art) ? "fruehstueck" : isLunch(art) ? "mittag" : null);
 
 export function allMeals(stored) { return DAYS.flatMap((d) => mealsForDay(d.id, stored)); }
 
@@ -43,7 +46,7 @@ const CATS = [
   ["Kühlregal", /milch|butter|sahne|käse|joghurt|quark|ei\b|eier|schmand|mozzarella|feta|parmesan|frischkäse|crème|creme|tofu|raclette/],
   ["Fleisch & Fisch", /fleisch|hack|hähnchen|huhn|pute|schwein|rind|wurst|würst|speck|schinken|lachs|fisch|garnele|salami|bacon/],
   ["Brot & Backwaren", /brot|brötchen|toast|baguette|croissant|wrap|tortilla|laugen/],
-  ["Vorrat", /mehl|zucker|salz|pfeffer|öl|essig|nudel|pasta|reis|linsen|bohnen|kichererbsen|brühe|gewürz|paprikapulver|curry|senf|ketchup|mayo|soße|sauce|honig|marmelade|nutella|müsli|haferflocken|backpulver|hefe|dose|tomatenmark|passata|kokosmilch|sojasauce|nüsse|chips|schokolade/],
+  ["Vorrat", /mehl|zucker|salz|pfeffer|öl|essig|nudel|pasta|reis|linsen|bohnen|kichererbsen|brühe|gewürz|paprikapulver|curry|senf|ketchup|mayo|soße|sauce|honig|marmelade|nutella|hummus|müsli|haferflocken|backpulver|hefe|dose|tomatenmark|passata|kokosmilch|sojasauce|nüsse|chips|schokolade/],
   ["Getränke", /wasser|saft|cola|limo|bier|wein|sekt|prosecco|kaffee|tee|sprite|tonic|gin|wodka|rum|mate/],
   ["Tiefkühl", /tk |tiefkühl|eis\b|pommes|tk-/],
 ];

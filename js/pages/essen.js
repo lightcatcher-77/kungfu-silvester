@@ -1,6 +1,7 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast } from "../food.js";
+import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast, buffetKind } from "../food.js";
+import { BUFFETS } from "../buffet-calc.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -17,6 +18,7 @@ export function renderEssen(el) {
       <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung ansehen</small></a>
       <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer isst was</small></a>
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
+      <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
@@ -27,18 +29,19 @@ export function renderEssen(el) {
   const defaultPortions = () => GROUP_PORTIONS;
 
   function showForm() {
-    const m = editing, bf = isBreakfast(m.art);
+    const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
+    const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
+          ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
+        <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Kürbissuppe"></label>`;
     $slot.innerHTML = `
       <form class="card form" id="f">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
         ${m.neu ? `<label>Was für eine Mahlzeit?<input name="art" required maxlength="40" placeholder="z. B. Mittagessen"></label>` : ""}
-        ${bf ? `<p class="muted"><small>Frühstück wird über die <a href="#fruehstueck">Frühstücks-Wunschliste</a> geplant, hier brauchst du kein Rezept.</small></p>` : `
-        <label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
-          ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
-        <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Reste vom Vortag"></label>`}
+        ${bf ? `<p class="muted"><small>Frühstück wird über die <a href="#fruehstueck">Frühstücks-Wunschliste</a> geplant, hier brauchst du kein Rezept.</small></p>` : lunch ? `<p class="muted"><small>Mittagessen wird normalerweise über die <a href="#mittag">Mittags-Wunschliste</a> geplant (Brot und Beläge). Gibt es an dem Tag etwas Warmes, trag es hier ein. Dann rechnet die Mittags-Seite für diesen Tag nichts.</small></p>
+        <details ${m.gericht || m.rezeptId ? "open" : ""}><summary>Stattdessen ein warmes Gericht eintragen</summary>${dish}</details>` : dish}
         <div class="row2">
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
-          ${bf ? "" : `<label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>`}
+          ${bf || (lunch && !m.gericht && !m.rezeptId) ? "" : `<label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>`}
         </div>
         <label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>
         <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
@@ -69,22 +72,23 @@ export function renderEssen(el) {
     el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE}, der Koch-Panda plant ${fmtNum(GROUP_PORTIONS)} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
-    const wishNames = stored.filter((x) => x.typ === "fruehstueck").sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);
+    const wishOf = (k) => stored.filter((x) => x.typ === k).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);
     $list.innerHTML = meals.map((m) => {
-      if (isBreakfast(m.art)) {
+      const kind = buffetKind(m.art), cfg = kind && BUFFETS[kind], wishNames = kind ? wishOf(kind) : [];
+      if (kind && (kind === "fruehstueck" || (!m.gericht && !m.rezeptId))) {
         const cooking = (m.koeche || []).includes(me);
         return `
       <article class="card meal-card breakfast" data-id="${m.id}">
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
-            <h3>Frühstücksbuffet</h3>
+            <h3>${esc(cfg.wort)}-Buffet</h3>
             <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${wishNames.length ? ` · Beliebt: ${wishNames.map(esc).join(", ")}` : ""}</p>
           </div>
           <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich mache mit" : "Ich mache mit"}</button>
         </div>
-        <p class="muted"><small>Dafür gibt es keine Rezepte. Was auf den Tisch kommt, wünscht und votet ihr auf der Frühstücksseite, die Mengen werden daraus berechnet.</small></p>
-        <div class="idea-actions"><a class="btn small" href="#fruehstueck"><span data-ic="coffee"></span> Frühstück planen</a><button class="btn small ghost" data-act="edit" type="button">Zeit und Helfer ändern</button></div>
+        <p class="muted"><small>Dafür gibt es keine Rezepte. Was auf den Tisch kommt, wünscht und votet ihr auf der ${esc(cfg.wort)}-Seite, die Mengen werden daraus berechnet.</small></p>
+        <div class="idea-actions"><a class="btn small" href="#${cfg.route}"><span data-ic="${kind === "mittag" ? "sandwich" : "coffee"}"></span> ${esc(cfg.wort)} planen</a><button class="btn small ghost" data-act="edit" type="button">Zeit und Helfer ändern</button></div>
       </article>`;
       }
       const r = rezepte.find((x) => x.id === m.rezeptId);

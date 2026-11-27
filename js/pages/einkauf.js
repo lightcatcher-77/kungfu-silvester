@@ -1,7 +1,7 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, fmtNum, GROUP_PORTIONS, roundQty } from "../food.js";
-import { berechne } from "../fruehstueck-calc.js";
+import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
@@ -40,15 +40,18 @@ function buildAuto(meals, rezepte, fallbackPortions, leute = []) {
       map.set(id, e);
     }
   }
-  // Frühstück: Mengen aus den Wünschen und Votes (Sättigungsmodell)
-  const wuensche = meals.filter((m) => m.typ === "fruehstueck");
-  if (wuensche.length) {
-    for (const z of berechne(wuensche, leute).zutaten) {
+  // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell)
+  for (const kind of Object.keys(BUFFETS)) {
+    const cfg = BUFFETS[kind];
+    const wuensche = meals.filter((m) => m.typ === kind);
+    const days = aktiveTage(kind, meals);
+    if (!wuensche.length || !days.length) continue;
+    for (const z of berechne(wuensche, leute, days).zutaten) {
       const [menge, einheit] = norm(z.menge, z.einheit);
       const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
       const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
       e.menge += menge;
-      const label = `Frühstück (${z.fuer.join(", ")})`;
+      const label = `${cfg.wort} (${z.fuer.join(", ")})`;
       if (!e.fuer.includes(label)) e.fuer.push(label);
       map.set(id, e);
     }
