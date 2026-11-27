@@ -78,7 +78,7 @@ export function renderIdeen(el) {
     box.innerHTML = `
       <form class="inline-form">
         <select name="tag">${dayOptions(idee.tag || "")}</select>
-        <input name="zeit" type="time" required value="${esc(idee.zeit || "")}">
+        <input name="zeit" type="time" aria-label="Uhrzeit (optional)" value="${esc(idee.zeit || "")}">
         <button class="btn primary" type="submit">Eintragen</button>
       </form>`;
     const f = box.querySelector("form");
@@ -128,7 +128,7 @@ export function renderIdeen(el) {
         ${i.mitbringen?.length ? `<p class="bring"><span data-ic='backpack'></span> ${i.mitbringen.map(esc).join(", ")}</p>` : ""}
         ${i.stimmen?.length || i.dagegen?.length ? `<p class="meta">${[i.stimmen?.length ? "Dafür: " + i.stimmen.map(esc).join(", ") : "", i.dagegen?.length ? "Dagegen: " + i.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="idea-actions">
-          ${geplant ? `<span class="badge ok"><span data-ic='check'></span> Im Programm: ${esc(dayLabel(geplant.tag))}, ${esc(geplant.zeit)} Uhr</span>`
+          ${geplant ? `<span class="badge ok"><span data-ic='check'></span> Im Programm: ${esc(dayLabel(geplant.tag))}${geplant.zeit ? `, ${esc(geplant.zeit)} Uhr` : ""}</span>`
                     : `<button class="btn small" data-act="plan" type="button"><span data-ic='scroll-text'></span> Ins Programm</button>`}
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           ${i.von === me ? `<button class="btn small ghost danger" data-act="del" type="button">Löschen</button>` : ""}

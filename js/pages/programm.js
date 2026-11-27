@@ -8,7 +8,8 @@ const endTime = (zeit, dauer) => {
   return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
 };
 // Nach Mitternacht (bis 6 Uhr) zählt noch zum Vortag, z. B. die Silvesternacht
-const sortKey = (zeit) => { if (!zeit) return 9999; const [h, m] = zeit.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
+const sortKey = (zeit) => { if (!zeit) return -1; // ohne Uhrzeit: oben im Tag
+  const [h, m] = zeit.split(":").map(Number); return (h < 6 ? h + 24 : h) * 60 + m; };
 
 export function renderProgramm(el) {
   let items = [];
@@ -46,7 +47,7 @@ export function renderProgramm(el) {
         <label>Titel<input name="titel" required maxlength="80" value="${esc(p.titel)}" placeholder="z. B. Spaziergang am See"></label>
         <div class="row2">
           <label>Tag<select name="tag">${dayOptions(p.tag)}</select></label>
-          <label>Beginn<input name="zeit" type="time" required value="${esc(p.zeit)}"></label>
+          <label>Beginn <small class="muted">(optional)</small><input name="zeit" type="time" value="${esc(p.zeit)}"></label>
         </div>
         <div class="row2">
           <label>Dauer (Min)<input name="dauer" type="number" min="0" step="15" value="${esc(p.dauer ?? 60)}"></label>
@@ -96,7 +97,7 @@ export function renderProgramm(el) {
       const ende = endTime(e.zeit, e.dauer);
       return `
         <div class="tl-item" data-id="${e.id}">
-          <div class="tl-time">${esc(e.zeit)}${ende ? `<small>bis ${ende}</small>` : ""}</div>
+          <div class="tl-time">${esc(e.zeit || "")}${ende ? `<small>bis ${ende}</small>` : ""}</div>
           <div class="tl-body card">
             <h3>${esc(e.titel)}</h3>
             <p class="meta">${e.verantwortlich ? "<span data-ic='user'></span> " + esc(e.verantwortlich) : ""}${e.dauer ? " · " + fmtDuration(e.dauer) : ""}</p>
