@@ -456,3 +456,5 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .fair-bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.1); overflow: hidden; }
 .fair-bar i { display: block; height: 100%; background: var(--gold, #f5c542); border-radius: 4px; }
 #actions.actions { margin: 10px 0; display: flex; gap: 8px; flex-wrap: wrap; }
+.cal-ev.preview.draft { pointer-events: none; opacity: .85; }
+.cal.edit { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
