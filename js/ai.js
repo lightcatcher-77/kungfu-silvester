@@ -4,7 +4,8 @@
 import { FB, getFirebaseApp } from "./store.js";
 import { GROUP_SIZE, GROUP_PORTIONS, MEN, WOMEN, TAGS } from "./food.js";
 
-const MODELS = ["gemini-flash-latest", "gemini-2.5-flash"];
+// Reihenfolge = Priorität. Bei Fehlern (Überlast, Modell nicht verfügbar) wird das nächste versucht.
+const MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"];
 
 export function buildPrompt(wunsch, tags = []) {
   return `Du bist ein erfahrener Koch und planst für eine Gruppe von ${GROUP_SIZE} Freunden, die über Silvester zusammen in einem Ferienhaus sind.
@@ -49,7 +50,7 @@ export async function generateRecipe(wunsch, tags) {
       last = new Error("Die KI hat kein gültiges Rezept geliefert.");
     } catch (err) {
       last = err;
-      if (!/not.?found|404|not supported|unsupported/i.test(String(err?.message || err))) break;
+      console.warn("KI-Modell", name, "fehlgeschlagen:", err?.message || err);
     }
   }
   throw last;
