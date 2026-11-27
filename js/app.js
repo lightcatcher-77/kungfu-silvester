@@ -1,16 +1,13 @@
 import { initStore, isDemo } from "./store.js";
 import { startFireworks, burst } from "./fireworks.js";
+import { esc, ls, myName } from "./util.js";
+import { renderIdeen } from "./pages/ideen.js";
+import { renderProgramm } from "./pages/programm.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
 const $view = document.getElementById("view");
 const $who = document.getElementById("who");
 
-// ---------- Hilfen ----------
-export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-const ls = {
-  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(k, v); } catch {} },
-};
 
 // ---------- Gruppen-Code aus dem geheimen Link ----------
 function getGroup() {
@@ -25,10 +22,9 @@ function newGroupCode() {
   const a = new Uint8Array(12); crypto.getRandomValues(a);
   return Array.from(a, (b) => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
 }
-export function shareLink() { return location.origin + location.pathname + "?g=" + encodeURIComponent(group); }
+function shareLink() { return location.origin + location.pathname + "?g=" + encodeURIComponent(group); }
 
 // ---------- Name ----------
-export function myName() { return ls.get("ks:name") || ""; }
 function askName(force = false) {
   return new Promise((resolve) => {
     if (myName() && !force) return resolve(myName());
@@ -53,8 +49,8 @@ $who.addEventListener("click", () => askName(true));
 // ---------- Seiten ----------
 const pages = {
   start: renderStart,
-  ideen: soon("Ideen", "💡", "Hier sammelt die Gang Programmideen und stimmt mit Daumen hoch ab.", 2),
-  programm: soon("Programm", "📜", "Der feste Tagesplan vom 31.12. bis 03.01. als Zeitleiste.", 2),
+  ideen: renderIdeen,
+  programm: renderProgramm,
   essen: soon("Essensplan", "🥟", "Alle Mahlzeiten mit Köchen, Rezepten und Portionen.", 3),
   mehr: renderMore,
   rezepte: soon("Rezepte", "📖", "Rezeptsammlung mit automatischer Mengenumrechnung.", 3),
