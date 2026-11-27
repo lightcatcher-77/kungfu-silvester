@@ -5,7 +5,7 @@ import { FB, getFirebaseApp } from "./store.js";
 import { GROUP_SIZE, GROUP_PORTIONS, MEN, WOMEN, TAGS } from "./food.js";
 
 // Reihenfolge = Priorität. Bei Fehlern (Überlast, Modell nicht verfügbar) wird das nächste versucht.
-const MODELS = ["gemini-flash-latest", "gemini-3.8-flash", "gemini-flash-lite-latest"];
+const MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest", "gemini-3.8-flash"];
 
 export function buildPrompt(wunsch, tags = []) {
   return `Du bist ein erfahrener Koch und planst für eine Gruppe von ${GROUP_SIZE} Freunden, die über Silvester zusammen in einem Ferienhaus sind.
