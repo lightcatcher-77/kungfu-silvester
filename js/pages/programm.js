@@ -369,14 +369,19 @@ export function renderProgramm(el) {
   // Bearbeitungsmodus legt einen neuen Punkt an (1 Stunde, 15-Minuten-Raster). Zwei Finger (Zoom) und Scrollen brechen ab.
   let free = null;
   const cancelFree = () => { if (free) { clearTimeout(free.timer); free = null; } };
-  function neuerPunktBei(y) {
+  // Erst erscheint sofort der Block (Rückmeldung), nach 0,3 Sekunden öffnet sich das Formular zum Anlegen.
+  function neuerPunktBei(y, verzoegert = false) {
     const dur = 60;
     const st = clamp(snap(pointerMin(y) - SNAP / 2), range.gs, Math.max(range.gs, range.ge - dur));
     selected = null; editing = null; draft = { tag: day, start: st, dur };
-    showForm({ tag: day, zeit: fromMin(st), dauer: dur });
     draw();
-    $slot.scrollIntoView({ behavior: "smooth", block: "center" });
     try { navigator.vibrate?.(15); } catch {}
+    const oeffnen = () => {
+      if (!draft || draft.start !== st) return;
+      showForm({ tag: day, zeit: fromMin(st), dauer: dur });
+      $slot.scrollIntoView({ behavior: "smooth", block: "center" });
+    };
+    if (verzoegert) setTimeout(oeffnen, 300); else oeffnen();
   }
   $tl.addEventListener("pointerdown", (e) => {
     if (view !== "zeit" || !$cal || drag) return;
@@ -385,7 +390,7 @@ export function renderProgramm(el) {
     if (!e.target.closest(".cal") || e.target.closest(".cal-ev")) { cancelFree(); return; }
     cancelFree();
     free = { x: e.clientX, y: e.clientY, id: e.pointerId, touch: e.pointerType !== "mouse" };
-    if (free.touch && editMode) free.timer = setTimeout(() => { const f = free; free = null; if (f) { f.fired = true; neuerPunktBei(f.y); } }, 480);
+    if (free.touch && editMode) free.timer = setTimeout(() => { const f = free; free = null; if (f) { f.fired = true; neuerPunktBei(f.y, true); } }, 350);
   });
   document.addEventListener("pointermove", (e) => {
     if (free && e.pointerId === free.id && Math.hypot(e.clientX - free.x, e.clientY - free.y) > 8) cancelFree();
@@ -399,7 +404,9 @@ export function renderProgramm(el) {
   });
   $tl.addEventListener("pointercancel", cancelFree);
   $tl.addEventListener("touchstart", (e) => { if (e.touches.length > 1) cancelFree(); }, { passive: true });
-  $tl.addEventListener("contextmenu", (e) => { if (editMode && e.target.closest(".cal")) e.preventDefault(); });
+  // Keine Textauswahl und kein Kontextmenü auf der Zeitleiste (iOS startet sonst beim Halten die Textauswahl)
+  $tl.addEventListener("contextmenu", (e) => { if (e.target.closest(".cal")) e.preventDefault(); });
+  $tl.addEventListener("selectstart", (e) => { if (e.target.closest?.(".cal") || e.target.parentElement?.closest(".cal")) e.preventDefault(); });
 
   $tl.addEventListener("pointerdown", (e) => {
     if (!editMode || !$cal || drag) return;

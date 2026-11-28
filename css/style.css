@@ -466,3 +466,4 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .cal-ev.prep small { display: block; font-weight: 400; }
 .tl-item.dienst.mine .tl-body { border-color: #f5c542; background: rgba(245,197,66,.14); }
 .tl-item.dienst.dim { opacity: .6; }
+.cal-wrap, .cal-wrap * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
