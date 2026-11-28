@@ -9,7 +9,7 @@ export const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[̀
 export const FELDER = [
   { col: "ideen", single: ["organisator", "von"], multi: ["stimmen", "dagegen"] },
   { col: "programm", single: ["verantwortlich", "von"], multi: [] },
-  { col: "mahlzeiten", single: ["von"], multi: ["stimmen", "koeche"], plan: true },
+  { col: "mahlzeiten", single: ["von"], multi: ["stimmen", "dagegen", "koeche"], plan: true },
   { col: "rezepte", single: ["von"], multi: [] },
   { col: "einkauf", single: ["wer", "von"], multi: [] },
   { col: "ausgaben", single: ["zahler", "von"], multi: ["fuer"] },

@@ -79,8 +79,8 @@ export function personsFor(items, leute) {
   const names = [];
   const add = (n) => { if (n && !names.includes(n)) names.push(n); };
   leute.filter((p) => !p._marker && p.dabei !== false).forEach((p) => add(p.name));
-  items.forEach((i) => (i.stimmen || []).forEach(add));
-  const voted = (n) => items.some((i) => (i.stimmen || []).includes(n));
+  items.forEach((i) => { (i.stimmen || []).forEach(add); (i.dagegen || []).forEach(add); });
+  const voted = (n) => items.some((i) => (i.stimmen || []).includes(n) || (i.dagegen || []).includes(n));
   const list = names.map((n) => ({ name: n, alles: !voted(n) }));
   for (let k = list.length; k < GROUP_SIZE; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
   return list;
@@ -97,8 +97,12 @@ export function berechne(items, leute, days) {
     const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: 0 }]));
     const hinweise = [];
     for (const p of persons) {
-      let liked = p.alles ? heute : heute.filter((i) => (i.stimmen || []).includes(p.name));
-      if (!liked.length) liked = heute; // hat nur Dinge gewählt, die an diesem Tag fehlen
+      const nein = (i) => (i.dagegen || []).includes(p.name);
+      // Daumen runter: für dieses Lebensmittel nicht mitgezählt
+      const erlaubt = heute.filter((i) => !nein(i));
+      if (!erlaubt.length) continue; // hat alles abgelehnt
+      let liked = p.alles ? erlaubt : erlaubt.filter((i) => (i.stimmen || []).includes(p.name));
+      if (!liked.length) liked = erlaubt; // hat nur Dinge gewählt, die an diesem Tag fehlen
       const share = 1 / liked.length;
       let fill = 0;
       for (const i of liked) {

@@ -119,6 +119,7 @@ function renderBuffet(kind, el) {
     if (!list.length) { $wishes.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${T.leer}</p></div>`; return; }
     $wishes.innerHTML = list.map((w) => {
       const voted = (w.stimmen || []).includes(me);
+      const downed = (w.dagegen || []).includes(me);
       const tage = (w.tage?.length ? w.tage : DAYS);
       return `
       <article class="card fr-item" data-id="${w.id}">
@@ -128,11 +129,16 @@ function renderBuffet(kind, el) {
             <p class="meta">1 Portion: ${esc(portionText(w))}</p>
             <p class="meta">macht etwa ${Math.round((Number(w.sat) || 0.3) * 100)} % satt (${esc(satLabel(Number(w.sat) || 0.3))}) · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
           </div>
-          <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
-            <span data-ic="thumbs-up"></span><b>${w.stimmen?.length || 0}</b>
-          </button>
+          <div class="votes">
+            <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
+              <span data-ic="thumbs-up"></span><b>${w.stimmen?.length || 0}</b>
+            </button>
+            <button class="vote down ${downed ? "on" : ""}" data-act="down" type="button" aria-pressed="${downed}" aria-label="Daumen runter: mag ich nicht, nicht mitrechnen" title="${esc((w.dagegen || []).join(", "))}">
+              <span data-ic="thumbs-down"></span><b>${w.dagegen?.length || 0}</b>
+            </button>
+          </div>
         </div>
-        ${w.stimmen?.length ? `<p class="meta">Dafür: ${w.stimmen.map(esc).join(", ")}</p>` : ""}
+        ${w.stimmen?.length || w.dagegen?.length ? `<p class="meta">${[w.stimmen?.length ? "Dafür: " + w.stimmen.map(esc).join(", ") : "", w.dagegen?.length ? "Nicht mitgezählt: " + w.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="idea-actions">
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
@@ -149,6 +155,11 @@ function renderBuffet(kind, el) {
       const on = !(w.stimmen || []).includes(myName());
       if (on) { const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
       await toggleInList("mahlzeiten", w.id, "stimmen", myName(), on);
+      if (on && (w.dagegen || []).includes(myName())) await toggleInList("mahlzeiten", w.id, "dagegen", myName(), false);
+    } else if (b.dataset.act === "down") {
+      const on = !(w.dagegen || []).includes(myName());
+      await toggleInList("mahlzeiten", w.id, "dagegen", myName(), on);
+      if (on && (w.stimmen || []).includes(myName())) await toggleInList("mahlzeiten", w.id, "stimmen", myName(), false);
     } else if (b.dataset.act === "edit") { editing = w; showForm(); }
     else if (b.dataset.sure) { await remove("mahlzeiten", w.id); toast("Entfernt"); }
     else { b.dataset.sure = "1"; b.textContent = "Wirklich entfernen?"; }
