@@ -475,3 +475,4 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .dur-box input { width: 2.6ch; min-width: 0; text-align: center; font-size: 1.25rem; font-weight: 700; background: transparent; border: 0; padding: 6px 2px; color: inherit; box-sizing: content-box; }
 .dur-box small { color: var(--muted); }
 .dur-box button { width: 34px; height: 34px; border-radius: 50%; border: 0; background: rgba(255,255,255,.12); color: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; }
+.dojo-row .dojo-m:last-child:nth-child(3n+1) { grid-column: 2; }

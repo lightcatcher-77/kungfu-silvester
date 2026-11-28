@@ -225,7 +225,7 @@ function renderStart(el) {
     <section class="card" id="mine"></section>
     <section class="card dojo" id="dojo">
       <h3>Das Dojo der Gang</h3>
-      <p class="muted"><small>Sechs Meister, sechs Stile. Tipp sie an, jeder hat etwas zu sagen.</small></p>
+      <p class="muted"><small>${MASTERS.length} Meister, ${MASTERS.length} Stile. Tipp sie an, jeder hat etwas zu sagen.</small></p>
       <div class="dojo-row">${MASTERS.map((m) => `
         <button class="dojo-m" type="button" data-m="${m.id}" aria-label="${m.meister}">
           <img src="${m.img}" alt="" width="72" height="72" loading="lazy"><b>${m.meister.replace("Meisterin ", "").replace("Meister ", "")}</b><small>${m.name}</small>

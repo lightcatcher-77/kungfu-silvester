@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Meisterin Halmine, eine Gottesanbeterin">
+  <style>.eyes{transform-origin:60px 40px;animation:blink 5s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.armL{transform-origin:34px 78px;animation:chopL 3.2s ease-in-out infinite}.armR{transform-origin:86px 78px;animation:chopR 3.2s ease-in-out infinite}@keyframes chopL{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(-14deg)}90%{transform:rotate(4deg)}}@keyframes chopR{0%,70%,100%{transform:rotate(0)}80%{transform:rotate(14deg)}90%{transform:rotate(-4deg)}}.ant{transform-origin:60px 24px;animation:wip 3s ease-in-out infinite}@keyframes wip{50%{transform:rotate(5deg)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <ellipse cx="60" cy="108" rx="34" ry="8" fill="#000" opacity=".18"/>
+  <path d="M44 104l-8 8M76 104l8 8" stroke="#2f8049" stroke-width="5" stroke-linecap="round"/>
+  <path d="M60 58c-18 0-26 18-24 36 2 10 12 14 24 14s22-4 24-14c2-18-6-36-24-36Z" fill="#6fcf6f"/>
+  <path d="M60 64c-12 0-18 14-17 28 1 7 8 10 17 10s16-3 17-10c1-14-5-28-17-28Z" fill="#a5e6a0"/>
+  <path d="M46 78q14 6 28 0M46 88q14 6 28 0" stroke="#4aa655" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <g class="armL"><path d="M38 72Q18 70 18 50Q18 40 26 36" stroke="#4aa655" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M26 36l-6-10M26 36l5-11M22 40l-9-7" stroke="#2f8049" stroke-width="3" stroke-linecap="round"/></g>
+  <g class="armR"><path d="M82 72Q102 70 102 50Q102 40 94 36" stroke="#4aa655" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M94 36l6-10M94 36l-5-11M98 40l9-7" stroke="#2f8049" stroke-width="3" stroke-linecap="round"/></g>
+  <g class="ant"><path d="M52 26Q46 12 38 8M68 26Q74 12 82 8" stroke="#2f8049" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="38" cy="8" r="2.6" fill="#f5c542"/><circle cx="82" cy="8" r="2.6" fill="#f5c542"/></g>
+  <path d="M60 22L86 44Q80 66 60 70Q40 66 34 44Z" fill="#6fcf6f"/>
+  <path d="M60 30L76 44Q72 60 60 63Q48 60 44 44Z" fill="#a5e6a0"/>
+  <g class="eyes"><ellipse cx="46" cy="42" rx="9" ry="10" fill="#fff"/><ellipse cx="74" cy="42" rx="9" ry="10" fill="#fff"/><ellipse cx="47" cy="43" rx="4" ry="6" fill="#2a1d00"/><ellipse cx="73" cy="43" rx="4" ry="6" fill="#2a1d00"/><circle cx="48" cy="40" r="1.5" fill="#fff"/><circle cx="74" cy="40" r="1.5" fill="#fff"/></g>
+  <path d="M54 56q6 4 12 0" stroke="#2a4a30" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <circle cx="40" cy="54" r="3.6" fill="#ff9aa6" opacity=".55"/><circle cx="80" cy="54" r="3.6" fill="#ff9aa6" opacity=".55"/>
+  <path d="M52 22l8-6 8 6" stroke="#d7263d" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

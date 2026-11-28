@@ -24,6 +24,9 @@ export const FIGUREN = [
   { id: "schildkroete", name: "Schildkröte", meister: "Meister Bedächtig", stil: "Stil der Schildkröte", img: "img/meister-schildkroete.svg", seite: "rezepte",
     tipps: ["Gut Ding will Weile haben. Gutes Chili auch.", "Wer langsam rührt, brennt nichts an.", "Ich bin nicht langsam. Ich bin schon im nächsten Jahr."],
     sprueche: ["Immer mit der Ruhe.", "Ich komme an. Irgendwann um Mitternacht.", "Mein Panzer ist mein Zuhause. Euer Haus ist auch okay."] },
+  { id: "mantis", name: "Gottesanbeterin", meister: "Meisterin Halmine", stil: "Stil der Gottesanbeterin", img: "img/meister-mantis.svg", seite: "dienste",
+    tipps: ["Erst still stehen, dann zuschlagen: so räumt man eine Küche auf.", "Zwei Scheren, null Krümel.", "Ein sauberer Schnitt spart drei Wischbewegungen."],
+    sprueche: ["Ich warte. Und dann bin ich ganz schnell fertig.", "Händchen hoch, wer spült!", "Geduld ist, wenn man sich nicht bewegt und trotzdem gewinnt."] },
 ];
 export const MASTERS = FIGUREN.filter((f) => f.meister);
 export const figurById = (id) => FIGUREN.find((f) => f.id === id) || FIGUREN[0];
