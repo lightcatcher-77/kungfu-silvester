@@ -1,3 +1,4 @@
+import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
@@ -108,10 +109,12 @@ export function renderRezepte(el) {
           <div class="idea-actions">
             <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
             ${r.von === myName() || r.von === "Kochexperte" ? `<button class="btn small ghost danger" data-act="del" type="button">Löschen</button>` : ""}
-          </div>` : ""}
+          </div>
+          ${kommentarHtml("rezepte", r.id, r.kommentare)}` : ""}
       </article>`).join("");
   }
 
+  bindKommentare($list);
   $list.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!r) return;

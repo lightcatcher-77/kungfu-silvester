@@ -17,3 +17,7 @@ Alle Grafiken (Panda, Bambus) sind eigene Zeichnungen. Icons von [Lucide](https:
 `.github/workflows/kalender-abo.yml` erzeugt einmal am Tag aus Firestore die Kalenderdateien unter `ics/<geheimer-ordner>/` (eine pro Person plus `alle.ics`).
 Einmalig einrichten: Repo → Settings → Secrets and variables → Actions → New repository secret, Name `KS_GROUP`, Wert = Gruppen-Code (der Teil hinter `?g=` im geheimen Link).
 Der Ordnername ist ein Hash des Gruppen-Codes; die Dateien liegen im öffentlichen Repo und sind nur über diesen langen Link erreichbar.
+
+## Cache
+
+Vor jedem Commit `node scripts/cache-bust.mjs` ausführen. Es schreibt Inhalts-Hashes in die Import-Map von `index.html`, damit Handys Änderungen sofort sehen.

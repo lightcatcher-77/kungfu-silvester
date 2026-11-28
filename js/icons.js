@@ -25,6 +25,7 @@ export const ICONS = {
   "broom": `<path d="m19 3-7 7" /> <path d="m9 10 5 5-4 6H3l1-6z" />`,
   "list-checks": `<path d="m3 17 2 2 4-4" /> <path d="m3 7 2 2 4-4" /> <path d="M13 6h8" /> <path d="M13 12h8" /> <path d="M13 18h8" />`,
   "calendar": `<path d="M8 2v4" /> <path d="M16 2v4" /> <rect width="18" height="18" x="3" y="4" rx="2" /> <path d="M3 10h18" />`,
+  "message-circle": `<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />`,
   "minus": `<path d="M5 12h14" />`,
   "plus": `<path d="M5 12h14" /> <path d="M12 5v14" />`,
   "x": `<path d="M18 6 6 18" /> <path d="m6 6 12 12" />`,

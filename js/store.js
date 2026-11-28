@@ -103,3 +103,18 @@ export async function getList(name) {
   if (mode === "firebase") { const snap = await fs.getDocs(col(name)); return snap.docs.map((d) => ({ id: d.id, ...d.data() })); }
   return toList(demoRead(name));
 }
+
+/** Hängt ein Objekt an ein Listenfeld an (z. B. Kommentare). base: Felder, die das Dokument bekommt, falls es noch nicht existiert. */
+export async function appendItem(name, id, field, item, base = {}) {
+  if (mode === "firebase") return fs.setDoc(fs.doc(col(name), id), { ...base, [field]: fs.arrayUnion(item) }, { merge: true });
+  const all = demoRead(name); const cur = all[id] || { erstellt: Date.now(), ...base };
+  all[id] = { ...cur, [field]: [...(cur[field] || []), item] }; demoWrite(name, all);
+}
+
+/** Entfernt aus einem Listenfeld alle Objekte mit der angegebenen id. */
+export async function removeItemById(name, id, field, itemId) {
+  const cur = await getOne(name, id); if (!cur) return;
+  const next = (cur[field] || []).filter((x) => x.id !== itemId);
+  if (mode === "firebase") return fs.updateDoc(fs.doc(col(name), id), { [field]: next });
+  const all = demoRead(name); all[id] = { ...all[id], [field]: next }; demoWrite(name, all);
+}

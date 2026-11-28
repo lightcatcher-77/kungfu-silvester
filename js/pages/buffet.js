@@ -1,6 +1,7 @@
 // Wunschliste für Frühstück und Mittagessen (Buffet): eintragen, voten, Mengen aus dem Sättigungsmodell berechnen.
 // Die Wünsche liegen in der Sammlung "mahlzeiten" (typ: "fruehstueck" oder "mittag", ohne Feld "tag"),
 // damit die vorhandenen Firestore-Regeln weiter passen.
+import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
 import { parseIngredient, formatIngredient, fmtNum } from "../food.js";
@@ -136,9 +137,11 @@ function renderBuffet(kind, el) {
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
         </div>
+        ${kommentarHtml("mahlzeiten", w.id, w.kommentare)}
       </article>`;
     }).join("");
   }
+  bindKommentare($wishes);
   $wishes.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const w = wishes().find((x) => x.id === b.closest("[data-id]").dataset.id); if (!w) return;

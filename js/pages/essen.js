@@ -2,6 +2,7 @@ import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
 import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast, buffetKind } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
+import { kommentarHtml, bindKommentare } from "../kommentare.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -22,6 +23,8 @@ export function renderEssen(el) {
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
+  bindKommentare($list);
+  const basis = (m) => (stored.some((s) => s.id === m.id) ? {} : { tag: m.tag, art: m.art, zeit: m.zeit || "" });
   const setDay = (d) => { day = d; ls.set("ks:essday", d); el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); $slot.innerHTML = ""; draw(); };
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
   el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
@@ -89,6 +92,7 @@ export function renderEssen(el) {
         </div>
         <p class="muted"><small>Dafür gibt es keine Rezepte. Was auf den Tisch kommt, wünscht und votet ihr auf der ${esc(cfg.wort)}-Seite, die Mengen werden daraus berechnet.</small></p>
         <div class="idea-actions"><a class="btn small" href="#${cfg.route}"><span data-ic="${kind === "mittag" ? "sandwich" : "coffee"}"></span> ${esc(cfg.wort)} planen</a><button class="btn small ghost" data-act="edit" type="button">Zeit und Helfer ändern</button></div>
+        ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;
       }
       const r = rezepte.find((x) => x.id === m.rezeptId);
@@ -109,6 +113,7 @@ export function renderEssen(el) {
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
         ${r ? `<details><summary>Zutaten für ${fmtNum(mealPortions(m))} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button>${r ? `<a class="btn small ghost" href="#rezepte/${r.id}"><span data-ic="book-open"></span> Rezept ansehen</a>` : ""}</div>
+        ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;
     }).join("") || `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Für diesen Tag sind keine Mahlzeiten geplant.</p></div>`;
     const hidden = stored.filter((m) => m.tag === day && m.ausgeblendet);

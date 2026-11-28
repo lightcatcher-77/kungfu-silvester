@@ -2,6 +2,7 @@ import { watch, add, update, remove } from "../store.js";
 import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast, ls } from "../util.js";
 import { mealsForDay } from "../food.js";
 import { diensteFuerTag, kochBloecke } from "../dienste.js";
+import { kommentarHtml, bindKommentare } from "../kommentare.js";
 
 // Kalenderraster: 60 px pro Stunde, Zeiten rasten auf 15 Minuten ein.
 // Zeiten vor 6 Uhr zählen zum Vortag (Silvesternacht), im Raster also als 24:00 bis 29:59.
@@ -61,6 +62,7 @@ export function renderProgramm(el) {
     <p class="muted center"><small>Ideen aus dem Ideen-Bereich kannst du dort mit „Ins Programm“ übernehmen.</small></p>`;
 
   const $tl = el.querySelector("#timeline");
+  bindKommentare(el);
   const $slot = el.querySelector("#form-slot");
   const setDay = (d) => {
     day = d; ls.set("ks:progday", d); selected = null;
@@ -251,6 +253,7 @@ export function renderProgramm(el) {
               <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
               <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
             </div>
+            ${kommentarHtml("programm", e.id, e.kommentare)}
           </div>
         </div>`;
     }).join("");
@@ -297,7 +300,8 @@ export function renderProgramm(el) {
       <div class="idea-actions">
         <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
         <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
-      </div>`;
+      </div>
+      ${kommentarHtml("programm", p.id, p.kommentare)}`;
   }
   const select = (id) => { selected = id; draw(); };
 
