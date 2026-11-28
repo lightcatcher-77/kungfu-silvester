@@ -70,6 +70,26 @@ export function renderProgramm(el) {
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
   el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ tag: day }); });
 
+  // Dauer als Stunden und Minuten (Minuten im 5er-Takt, tippbar). f.dauer (versteckt) enthält die Gesamtminuten.
+  function wireDuration(f, total) {
+    const box = f.querySelector("#dur");
+    const h = f.dh, m = f.dm;
+    const set = (t) => { t = Math.max(0, Math.min(24 * 60, Math.round(t / 5) * 5)); h.value = Math.floor(t / 60); m.value = String(t % 60).padStart(2, "0"); f.dauer.value = t; };
+    const read = () => (parseInt(h.value, 10) || 0) * 60 + (parseInt(m.value, 10) || 0);
+    set(total);
+    for (const el of [h, m]) {
+      el.addEventListener("input", () => { el.value = el.value.replace(/\D/g, ""); f.dauer.value = read(); });
+      el.addEventListener("change", () => set(read()));
+      el.addEventListener("focus", () => el.select());
+    }
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-step]"); if (!b) return;
+      const d = { "h-": -60, "h+": 60, "m-": -5, "m+": 5 }[b.dataset.step];
+      set(read() + d);
+    });
+    f.addEventListener("submit", () => set(read()), true);
+  }
+
   function showForm(p) {
     $slot.innerHTML = `
       <form class="card form" id="f">
@@ -79,10 +99,13 @@ export function renderProgramm(el) {
           <label>Tag<select name="tag">${dayOptions(p.tag)}</select></label>
           <label>Beginn <small class="muted">(optional)</small><input name="zeit" type="time" value="${esc(p.zeit)}"></label>
         </div>
-        <div class="row2">
-          <label>Dauer (Min)<input name="dauer" type="number" min="0" step="15" value="${esc(p.dauer ?? 60)}"></label>
-          <label>Verantwortlich<input name="verantwortlich" maxlength="40" value="${esc(p.verantwortlich ?? myName())}"></label>
+        <div class="dur" id="dur">
+          <span class="dur-title">Dauer</span>
+          <div class="dur-box"><button type="button" data-step="h-" aria-label="Eine Stunde weniger">−</button><input name="dh" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Stunden"><small>Std</small><button type="button" data-step="h+" aria-label="Eine Stunde mehr">+</button></div>
+          <div class="dur-box"><button type="button" data-step="m-" aria-label="Fünf Minuten weniger">−</button><input name="dm" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" aria-label="Minuten"><small>Min</small><button type="button" data-step="m+" aria-label="Fünf Minuten mehr">+</button></div>
+          <input type="hidden" name="dauer">
         </div>
+        <label>Verantwortlich<input name="verantwortlich" maxlength="40" value="${esc(p.verantwortlich ?? myName())}"></label>
         <label>Notiz<textarea name="beschreibung" rows="2" maxlength="1000">${esc(p.beschreibung)}</textarea></label>
         <label>Mitbringen <small class="muted">(eine Sache pro Zeile)</small><textarea name="mitbringen" rows="2">${esc((p.mitbringen || []).join("\n"))}</textarea></label>
         <div class="actions">
@@ -91,6 +114,7 @@ export function renderProgramm(el) {
         </div>
       </form>`;
     const f = $slot.querySelector("#f");
+    wireDuration(f, Number(p.dauer ?? 60));
     f.titel.focus();
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; if (draft) { draft = null; draw(); } });
     f.addEventListener("submit", async (e) => {
