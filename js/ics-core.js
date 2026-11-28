@@ -52,7 +52,7 @@ export function buildIcsFrom(data, opts, me, extra = {}) {
     }
   }
   const now = new Date(); const dtstamp = extra.stamp || `${now.getUTCFullYear()}${pad(now.getUTCMonth() + 1)}${pad(now.getUTCDate())}T${pad(now.getUTCHours())}${pad(now.getUTCMinutes())}00Z`;
-  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kungfu Gang Silvester//DE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Kungfu Gang Silvester", "X-WR-TIMEZONE:Europe/Berlin", "REFRESH-INTERVAL;VALUE=DURATION:PT3H", "X-PUBLISHED-TTL:PT3H"];
+  const out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kungfu Gang Silvester//DE", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Kungfu Gang Silvester", "X-WR-TIMEZONE:Europe/Berlin", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", "X-PUBLISHED-TTL:PT1H"];
   for (const e of ev) {
     out.push("BEGIN:VEVENT", `UID:${e.uid}@kungfu-silvester`, `DTSTAMP:${dtstamp}`, `SEQUENCE:${extra.seq || 0}`, `SUMMARY:${esc(e.titel)}`);
     if (e.start == null) out.push(`DTSTART;VALUE=DATE:${dayStamp(e.tag)}`, `DTEND;VALUE=DATE:${dayStamp(e.tag, 1)}`);

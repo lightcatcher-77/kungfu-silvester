@@ -1,7 +1,7 @@
 name: Kalender-Abo aktualisieren
 on:
   schedule:
-    - cron: "23 */3 * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
   push:
     paths:
