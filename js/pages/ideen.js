@@ -1,3 +1,5 @@
+import { kommentarHtml, bindKommentare } from "../kommentare.js";
+import { dauerHtml, wireDuration } from "../dauer.js";
 import { watch, add, update, remove, toggleInList } from "../store.js";
 import { esc, myName, dayOptions, dayLabel, lines, fmtDuration, toast } from "../util.js";
 import { burst } from "../fireworks.js";
@@ -37,10 +39,8 @@ export function renderIdeen(el) {
         <h3>${editing ? "Idee bearbeiten" : "Neue Idee"}</h3>
         <label>Titel<input name="titel" required maxlength="80" value="${esc(idee.titel)}" placeholder="z. B. Wizard-Turnier"></label>
         <label>Beschreibung<textarea name="beschreibung" rows="3" maxlength="1000" placeholder="Worum geht's?">${esc(idee.beschreibung)}</textarea></label>
-        <div class="row2">
-          <label>Wer organisiert?<input name="organisator" maxlength="40" value="${esc(idee.organisator ?? myName())}"></label>
-          <label>Dauer (Min)<input name="dauer" type="number" min="0" step="15" value="${esc(idee.dauer ?? "")}" placeholder="60"></label>
-        </div>
+        <label>Wer organisiert?<input name="organisator" maxlength="40" value="${esc(idee.organisator ?? myName())}"></label>
+        ${dauerHtml()}
         <div class="row2">
           <label>Wunschtag<select name="tag">${dayOptions(idee.tag, true)}</select></label>
           <label>Wunschzeit<input name="zeit" type="time" value="${esc(idee.zeit)}"></label>
@@ -53,6 +53,7 @@ export function renderIdeen(el) {
         </div>
       </form>`;
     const f = $slot.querySelector("#f");
+    wireDuration(f, Number(idee.dauer ?? 60));
     f.titel.focus();
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
     f.addEventListener("submit", async (e) => {
@@ -133,11 +134,13 @@ export function renderIdeen(el) {
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           ${i.von === me ? `<button class="btn small ghost danger" data-act="del" type="button">Löschen</button>` : ""}
         </div>
+        ${kommentarHtml("ideen", i.id, i.kommentare)}
         <div class="plan-slot"></div>
       </article>`;
     }).join("");
   }
 
+  bindKommentare($list);
   $list.addEventListener("click", async (e) => {
     const btn = e.target.closest("[data-act]");
     if (!btn) return;

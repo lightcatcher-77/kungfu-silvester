@@ -316,6 +316,12 @@ function watchOverview(el) {
   return () => us.forEach((u) => u());
 }
 
+const appVersion = () => (document.querySelector('script[src*="js/app.js"]')?.src.match(/v=([a-z0-9]+)/) || [])[1] || "unbekannt";
+async function holeUpdate() {
+  try { for (const r of (await navigator.serviceWorker?.getRegistrations?.()) || []) await r.unregister(); } catch {}
+  try { for (const k of (await caches?.keys?.()) || []) await caches.delete(k); } catch {}
+  const u = new URL(location.href); u.searchParams.set("u", Date.now()); location.replace(u.toString());
+}
 function renderMore(el) {
   el.innerHTML = `
     <h1><span data-ic="layout-grid"></span> Mehr</h1>
@@ -353,6 +359,11 @@ function renderMore(el) {
       <p class="muted">Du bist als <b>${esc(myName())}</b> unterwegs.</p>
       <button class="btn block" id="rename" type="button">Name & Ernährung ändern</button>
     </section>
+    <section class="card" id="ver-card">
+      <h3><span data-ic="refresh-cw"></span> Version</h3>
+      <p class="muted" id="ver-text">Stand der Seite: <b>${esc(appVersion())}</b></p>
+      <button class="btn block" id="ver-go" type="button">Update holen (Seite neu laden)</button>
+    </section>
     <p class="muted egg-hint"><small>Im Dojo sind ${eggCount().total} Geheimnisse versteckt. Du hast ${eggCount().got} gefunden.</small></p>`;
   el.querySelector("#copy").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(shareLink()); e.target.textContent = "Kopiert"; }
@@ -379,6 +390,12 @@ function renderMore(el) {
     } catch (err) { console.error(err); toast("Das hat nicht geklappt"); }
     b.disabled = false;
   });
+  el.querySelector("#ver-go").addEventListener("click", holeUpdate);
+  fetch(location.pathname + "?c=" + Date.now(), { cache: "no-store" }).then((r) => r.text()).then((t) => {
+    const neu = (t.match(/src="js\/app\.js\?v=([a-z0-9]+)/) || [])[1];
+    const $t = el.querySelector("#ver-text"); if (!$t || !neu) return;
+    $t.innerHTML = neu === appVersion() ? `Stand der Seite: <b>${esc(appVersion())}</b>. Du hast die neueste Version.` : `Stand der Seite: <b>${esc(appVersion())}</b>. <b>Es gibt eine neuere Version (${esc(neu)}).</b> Tipp unten auf „Update holen“.`;
+  }).catch(() => {});
   el.querySelector("#rename").addEventListener("click", () => askName(true));
 }
 
