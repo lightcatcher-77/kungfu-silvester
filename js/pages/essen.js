@@ -20,6 +20,7 @@ export function renderEssen(el) {
       <a class="tile" href="#leute"><span class="ico" data-ic="users"></span><b>Leute</b><small>Wer isst was</small></a>
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
+      <a class="tile" href="#abendessen"><span class="ico" data-ic="utensils"></span><b>Abendessen</b><small>Abstimmen und Tag zuordnen</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");

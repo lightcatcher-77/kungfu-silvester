@@ -10,7 +10,7 @@ export const FELDER = [
   { col: "ideen", single: ["organisator", "von"], multi: ["stimmen", "dagegen"] },
   { col: "programm", single: ["verantwortlich", "von"], multi: [] },
   { col: "mahlzeiten", single: ["von"], multi: ["stimmen", "dagegen", "koeche"], plan: true },
-  { col: "rezepte", single: ["von"], multi: [] },
+  { col: "rezepte", single: ["von"], multi: ["stimmen", "dagegen"] },
   { col: "einkauf", single: ["wer", "von"], multi: [] },
   { col: "ausgaben", single: ["zahler", "von"], multi: ["fuer"] },
 ];

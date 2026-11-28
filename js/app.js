@@ -18,6 +18,7 @@ import { renderIdeen } from "./pages/ideen.js";
 import { renderProgramm } from "./pages/programm.js";
 import { renderEssen } from "./pages/essen.js";
 import { renderRezepte } from "./pages/rezepte.js";
+import { renderAbendessen } from "./pages/abendessen.js";
 import { renderLeute } from "./pages/leute.js";
 import { renderEinkauf } from "./pages/einkauf.js";
 import { renderFruehstueck, renderMittag } from "./pages/buffet.js";
@@ -146,6 +147,7 @@ const pages = {
   einkauf: renderEinkauf,
   fruehstueck: renderFruehstueck,
   mittag: renderMittag,
+  abendessen: renderAbendessen,
   dienste: renderDienste,
   kosten: renderKosten,
   leute: renderLeute,
@@ -154,8 +156,8 @@ let cleanup = null;
 
 // Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
 const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
-  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", dienste: "Dienste" };
-const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", dienste: "mehr" };
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", abendessen: "Abendessen", dienste: "Dienste" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", abendessen: "essen", dienste: "mehr" };
 let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
 
 function route() {
