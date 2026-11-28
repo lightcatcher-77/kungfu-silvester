@@ -345,7 +345,7 @@ function renderMore(el) {
       <p class="muted">Lädt eine Kalenderdatei (.ics), die du in Apple, Google oder Outlook Kalender öffnest. Das ist ein Stand von jetzt. Bei Änderungen lädst du sie einfach neu.</p>
       <div class="ics-chips">
         <label class="chip"><input type="checkbox" id="ics-prog" checked> Programm</label>
-        <label class="chip"><input type="checkbox" id="ics-meal"> Mahlzeiten</label>
+        <label class="chip"><input type="checkbox" id="ics-meal" checked> Mahlzeiten</label>
         <label class="chip"><input type="checkbox" id="ics-zeit" checked> Koch- und Vorbereitungszeiten</label>
       </div>
       <label>Dienste<select id="ics-dienste"><option value="meine">nur meine</option><option value="alle">alle</option><option value="keine">keine</option></select></label>

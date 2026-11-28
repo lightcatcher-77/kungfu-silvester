@@ -62,6 +62,6 @@ let n = 0;
 // alle: Programm, Mahlzeiten, alle Dienste und Zeiten
 if (write("alle.ics", { programm: true, mahlzeiten: true, dienste: "alle", zeiten: true }, "")) n++;
 for (const p of leute.filter((x) => x.name)) {
-  if (write(`${slug(p.name)}.ics`, { programm: true, mahlzeiten: false, dienste: "meine", zeiten: true }, p.name)) n++;
+  if (write(`${slug(p.name)}.ics`, { programm: true, mahlzeiten: true, dienste: "meine", zeiten: true }, p.name)) n++;
 }
 console.log(`Fertig, ${n} Dateien geändert, Ordner ${dir}`);
