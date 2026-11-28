@@ -492,3 +492,12 @@ dialog { max-height: 92dvh; overflow-y: auto; }
 .komm-del { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px; border-radius: 8px; }
 .komm-del.sure { color: #ff6b7a; background: rgba(255,107,122,.15); }
 .komm-del .ic { width: 16px; height: 16px; }
+
+/* Auswahl-Chips: eigene Haken statt nativer Checkbox (iOS-Dunkelmodus zeigte ein schwarzes Quadrat) */
+.chip input[type="checkbox"] { -webkit-appearance: none; appearance: none; width: 22px; height: 22px; min-width: 22px; margin: 0; border-radius: 50%; border: 2px solid var(--muted, #9aa6c4); background: transparent; display: inline-grid; place-content: center; flex: none; cursor: pointer; }
+.chip input[type="checkbox"]:checked { background: var(--gold, #f5c542); border-color: var(--gold, #f5c542); }
+.chip input[type="checkbox"]:checked::after { content: ""; width: 6px; height: 11px; border: solid #1a1a2e; border-width: 0 2.5px 2.5px 0; transform: translateY(-1px) rotate(45deg); }
+.chip input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); outline-offset: 2px; }
+.chip:has(input:checked) { border-color: rgba(245,197,66,.6); }
+.ics-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.ics-chips .chip { white-space: normal; }

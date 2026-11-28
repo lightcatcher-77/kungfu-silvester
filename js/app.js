@@ -343,9 +343,11 @@ function renderMore(el) {
     <section class="card" id="ics-card">
       <h3><span data-ic="calendar"></span> In den Handy-Kalender</h3>
       <p class="muted">Lädt eine Kalenderdatei (.ics), die du in Apple, Google oder Outlook Kalender öffnest. Das ist ein Stand von jetzt. Bei Änderungen lädst du sie einfach neu.</p>
-      <label class="chip"><input type="checkbox" id="ics-prog" checked> Programm</label>
-      <label class="chip"><input type="checkbox" id="ics-meal"> Mahlzeiten</label>
-      <label class="chip"><input type="checkbox" id="ics-zeit" checked> Koch- und Vorbereitungszeiten</label>
+      <div class="ics-chips">
+        <label class="chip"><input type="checkbox" id="ics-prog" checked> Programm</label>
+        <label class="chip"><input type="checkbox" id="ics-meal"> Mahlzeiten</label>
+        <label class="chip"><input type="checkbox" id="ics-zeit" checked> Koch- und Vorbereitungszeiten</label>
+      </div>
       <label>Dienste<select id="ics-dienste"><option value="meine">nur meine</option><option value="alle">alle</option><option value="keine">keine</option></select></label>
       <button class="btn block" id="ics-go" type="button">Kalenderdatei laden</button>
       <h4 style="margin-top:16px">Live-Abo (aktualisiert sich selbst)</h4>
