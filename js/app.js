@@ -356,7 +356,7 @@ function renderMore(el) {
       <input id="feed-url" readonly value="">
       <p style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn primary" id="feed-open" href="#">Abonnieren</a><button class="btn" id="feed-copy" type="button">Link kopieren</button></p>
       <details class="feed-help"><summary>Abo jetzt aktualisieren</summary>
-        <p class="muted"><small><b>1. Dateien neu bauen:</b> Der Abo-Job läuft einmal am Tag. Wer Schreibrechte im GitHub-Repo hat, startet ihn sofort: <a href="https://github.com/lightcatcher-77/kungfu-silvester/actions/workflows/kalender-abo.yml" target="_blank" rel="noopener">Job öffnen</a>, dort „Run workflow“ tippen, nach etwa einer Minute ist er fertig.</small></p>
+        <p class="muted"><small><b>1. Dateien neu bauen (nur Daniel):</b> Der Abo-Job läuft einmal am Tag. Nur Daniel hat Schreibrechte im GitHub-Repo und kann ihn sofort starten: <a href="https://github.com/lightcatcher-77/kungfu-silvester/actions/workflows/kalender-abo.yml" target="_blank" rel="noopener">Job öffnen</a>, dort „Run workflow“ tippen, nach etwa einer Minute ist er fertig.</small></p>
         <p class="muted"><small><b>2. Handy abgleichen:</b> Das macht das Handy selbst. Apple: Kalender-App, unten „Kalender“ tippen und die Liste nach unten ziehen. Google: In den Kalender-Einstellungen lässt es sich nicht erzwingen, es dauert bis zu einem Tag.</small></p>
         <p class="muted"><small><b>Sofort alles aktuell:</b> „Kalenderdatei laden“ oben, sie enthält immer den Stand von jetzt.</small></p>
       </details>
