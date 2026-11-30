@@ -1,8 +1,9 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast, buffetKind } from "../food.js";
+import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast, buffetKind } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
+import { aiAvailable, generateRecipe } from "../ai.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -36,7 +37,11 @@ export function renderEssen(el) {
     const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
     const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
           ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
-        <label>oder Gericht als Text<input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Kürbissuppe"></label>`;
+        <label>oder Gericht als Text
+          <span class="dish-row"><input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Kürbissuppe" autocomplete="off">
+          <button class="btn small ai-dish" type="button" id="ai-dish" hidden title="Rezept mit KI erstellen und in der Sammlung speichern"><span data-ic="sparkles"></span> <span class="lbl">Rezept erstellen</span></button></span>
+        </label>
+        <p class="ai-status muted" id="ai-dish-status" aria-live="polite"></p>`;
     $slot.innerHTML = `
       <form class="card form" id="f">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
@@ -57,6 +62,7 @@ export function renderEssen(el) {
       </form>`;
     const f = $slot.querySelector("#f");
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    wireDishAi(f);
     f.querySelector("#hide")?.addEventListener("click", async () => { await set("mahlzeiten", m.id, { tag: m.tag, art: m.art, ausgeblendet: true }); $slot.innerHTML = ""; toast("Gestrichen"); });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -70,6 +76,45 @@ export function renderEssen(el) {
       $slot.innerHTML = ""; editing = null; toast("Gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
+  }
+
+  // Sparkle-Knopf neben "Gericht als Text": erstellt per KI ein Rezept, legt es in der Sammlung ab
+  // und wählt es für diese Mahlzeit aus (gespeichert wird die Mahlzeit erst mit "Speichern").
+  function wireDishAi(f) {
+    const $in = f.gericht, $btn = f.querySelector("#ai-dish"), $s = f.querySelector("#ai-dish-status"), $sel = f.rezeptId;
+    if (!$in || !$btn) return;
+    let busy = false;
+    const sync = () => {
+      const t = $in.value.trim(), sel = rezepte.find((r) => r.id === $sel?.value);
+      $btn.hidden = !busy && (!t || !!(sel && sel.name.toLowerCase() === t.toLowerCase()));
+    };
+    $in.addEventListener("input", () => { if (!busy) { $s.textContent = ""; $s.classList.remove("err"); } sync(); });
+    $sel?.addEventListener("change", sync);
+    sync();
+    $btn.addEventListener("click", async () => {
+      const wunsch = $in.value.trim();
+      if (!wunsch || busy) return;
+      if (!aiAvailable()) { $s.classList.add("err"); $s.textContent = "Die KI ist hier gerade nicht verfügbar."; return; }
+      busy = true; $btn.disabled = true; $btn.classList.add("busy"); $btn.querySelector(".lbl").textContent = "Koch-Panda denkt nach …";
+      $s.classList.remove("err"); $s.textContent = "";
+      try {
+        const r = await generateRecipe(wunsch, []);
+        const data = { name: r.name, portionen: GROUP_PORTIONS, dauer: r.dauer || 0, link: "", zutaten: r.zutaten.map(parseIngredient), zubereitung: r.zubereitung, tags: r.tags, von: myName() };
+        const id = await add("rezepte", data);
+        if (!f.isConnected) { toast(`„${r.name}“ liegt jetzt in der Rezeptsammlung`); return; }
+        if ($sel && ![...$sel.options].some((o) => o.value === id)) $sel.add(new Option(r.name, id));
+        if ($sel) $sel.value = id;
+        $in.value = r.name;
+        $s.innerHTML = `<span data-ic="check"></span> „${esc(r.name)}“ ist jetzt in der <a href="#rezepte/${encodeURIComponent(id)}">Rezeptsammlung</a> und hier ausgewählt. Noch auf Speichern tippen.`;
+        toast("Rezept erstellt");
+      } catch (err) {
+        console.error(err);
+        $s.classList.add("err");
+        $s.textContent = "Die KI ist gerade nicht erreichbar. Versuch es gleich noch mal.";
+      } finally {
+        busy = false; $btn.disabled = false; $btn.classList.remove("busy"); $btn.querySelector(".lbl").textContent = "Rezept erstellen"; sync();
+      }
+    });
   }
 
   function draw() {
