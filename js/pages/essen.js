@@ -43,7 +43,7 @@ export function renderEssen(el) {
         </label>
         <p class="ai-status muted" id="ai-dish-status" aria-live="polite"></p>`;
     $slot.innerHTML = `
-      <form class="card form" id="f">
+      <form class="card form" id="f" autocomplete="off">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
         ${m.neu ? `<label>Was für eine Mahlzeit?<input name="art" required maxlength="40" placeholder="z. B. Mittagessen"></label>` : ""}
         ${bf ? `<p class="muted"><small>Frühstück wird über die <a href="#fruehstueck">Frühstücks-Wunschliste</a> geplant, hier brauchst du kein Rezept.</small></p>` : lunch ? `<p class="muted"><small>Mittagessen wird normalerweise über die <a href="#mittag">Mittags-Wunschliste</a> geplant (Brot und Beläge). Gibt es an dem Tag etwas Warmes, trag es hier ein. Dann rechnet die Mittags-Seite für diesen Tag nichts.</small></p>
