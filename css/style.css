@@ -501,3 +501,18 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .chip:has(input:checked) { border-color: rgba(245,197,66,.6); }
 .ics-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
 .ics-chips .chip { white-space: normal; }
+
+/* KI-Knopf neben "Gericht als Text" im Essensplan */
+.dish-row { display: flex; gap: 8px; align-items: center; }
+.dish-row input { flex: 1; min-width: 0; }
+.btn.ai-dish { min-height: 44px; background: linear-gradient(180deg, #ffd766, var(--gold)); color: #2a1d00; border-color: transparent; box-shadow: 0 3px 0 #a5780f; animation: ai-pop .25s ease-out; }
+.btn.ai-dish:active { transform: translateY(2px); box-shadow: 0 1px 0 #a5780f; }
+.btn.ai-dish[hidden] { display: none; }
+.btn.ai-dish:disabled { opacity: .85; cursor: progress; }
+.btn.ai-dish.busy .ic { animation: ai-spin 1.2s linear infinite; }
+.ai-status.err { color: var(--red-2); }
+.ai-status .ic { width: 1em; height: 1em; vertical-align: -2px; }
+@keyframes ai-pop { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+@media (max-width: 520px) { .btn.ai-dish .lbl { display: none; } .btn.ai-dish { width: 44px; padding: 0; } .btn.ai-dish.busy .lbl { display: none; } }
+@media (prefers-reduced-motion: reduce) { .btn.ai-dish, .btn.ai-dish.busy .ic { animation: none; } }
