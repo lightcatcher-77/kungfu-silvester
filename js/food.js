@@ -98,9 +98,28 @@ export function dietWarnings(rezept, leute) {
   if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
   return w;
 }
-// Die Kungfu Gang: 7 Personen, jeder bekommt eine volle Portion.
+// Die Kungfu Gang: 7 Personen an allen Tagen, jeder bekommt eine volle Portion.
 export const GROUP_SIZE = 7;
 export const GROUP_PORTIONS = GROUP_SIZE;
-/** Portionen einer Mahlzeit; alte Einträge mit 6,4 zählen als volle Gruppe. */
-export function mealPortions(m) { const p = Number(m?.portionen); return !p || p === 6.4 ? GROUP_PORTIONS : p; }
-export function headcount(leute) { return leute.filter((p) => p.dabei !== false).length; }
+// Gäste, die nur an einzelnen Tagen dabei sind (zählen an diesen Tagen voll mit).
+export const GAESTE = [{ name: "Lara", tage: ["2026-12-31", "2027-01-01"] }];
+const pid = (n) => (n || "").toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
+export const gaesteAm = (tag) => GAESTE.filter((g) => g.tage.includes(tag));
+/** Personen am Tag: Kerngruppe plus Gäste. */
+export const groupSize = (tag) => GROUP_SIZE + gaesteAm(tag).length;
+/** Größte Gruppe an einem Tag (für „x von y eingetragen“). */
+export const MAX_GROUP = GROUP_SIZE + GAESTE.length;
+/** An welchen Tagen ist die Person da? null = an allen Tagen. */
+export function tageVon(p) {
+  if (Array.isArray(p?.tage) && p.tage.length) return p.tage;
+  return GAESTE.find((g) => pid(g.name) === pid(p?.name))?.tage || null;
+}
+export const istDa = (p, tag) => { const t = tageVon(p); return !tag || !t || t.includes(tag); };
+/** Portionen einer Mahlzeit. Leer, alte 6,4 und der alte Standard 7 heißen „ganze Gruppe an dem Tag“. */
+export function mealPortions(m) {
+  const p = Number(m?.portionen);
+  return !p || p === 6.4 || p === GROUP_SIZE ? groupSize(m?.tag) : p;
+}
+/** Zum Speichern: entspricht der Wert der Gruppe am Tag, bleibt er automatisch (0). */
+export const portionenZumSpeichern = (wert, tag) => { const p = Number(wert); return p && p !== groupSize(tag) ? p : 0; };
+export function headcount(leute) { return leute.filter((p) => !p._marker && p.dabei !== false).length; }

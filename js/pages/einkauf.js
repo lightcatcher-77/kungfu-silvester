@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, GROUP_PORTIONS, roundQty } from "../food.js";
+import { allMeals, guessCategory, fmtNum, mealPortions, roundQty } from "../food.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -24,12 +24,12 @@ function pretty(menge, einheit) {
 }
 
 /** Baut die automatische Liste aus allen geplanten Mahlzeiten mit Rezept. */
-function buildAuto(meals, rezepte, fallbackPortions, leute = []) {
+function buildAuto(meals, rezepte, leute = []) {
   const map = new Map();
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r) continue;
-    const factor = (m.portionen && m.portionen !== 6.4 ? m.portionen : fallbackPortions) / (r.portionen || 1);
+    const factor = mealPortions(m) / (r.portionen || 1);
     for (const z of r.zutaten || []) {
       const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
       const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
@@ -90,7 +90,7 @@ export function renderEinkauf(el) {
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
-    const auto = buildAuto(meals, rezepte, GROUP_PORTIONS, leute).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
+    const auto = buildAuto(meals, rezepte, leute).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, label: s.name }));
     return [...auto, ...manual].filter((i) => !i.entfernt);
   }

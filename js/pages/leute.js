@@ -1,6 +1,6 @@
 import { watch, set, remove } from "../store.js";
-import { esc, myName, toast } from "../util.js";
-import { DIETS, headcount } from "../food.js";
+import { esc, myName, toast, dayShort } from "../util.js";
+import { DIETS, headcount, MAX_GROUP, tageVon } from "../food.js";
 import { figurImg, figurPicker } from "../figuren.js";
 import { doppelte, zusammenfuehren } from "../personen.js";
 
@@ -96,12 +96,13 @@ export function renderLeute(el) {
 
   function draw() {
     drawMerge();
-    el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} von 7 eingetragen</p>` : "";
+    el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} von ${MAX_GROUP} eingetragen</p>` : "";
     if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
-    $list.innerHTML = [...leute].sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
+    const nurAn = (p) => { const t = tageVon(p); return t ? ` · <span data-ic='calendar-days'></span> nur ${t.map(dayShort).map(esc).join(" und ")}` : ""; };
+    $list.innerHTML = [...leute].filter((p) => !p._marker).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
         <div class="pwho">${figurImg(p.figur, "big")}<div><b>${esc(p.name)}</b>
-          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}</p></div></div>
+          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}${nurAn(p)}</p></div></div>
         <div class="idea-actions">
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>

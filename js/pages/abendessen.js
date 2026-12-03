@@ -79,7 +79,7 @@ export function renderAbendessen(el) {
       const tag = b.dataset.day, id = slotId(tag, ART);
       const slot = DEFAULT_SLOTS.find((s) => s.id === id);
       const old = stored.find((m) => m.id === id) || {};
-      await set("mahlzeiten", id, { tag, art: ART, zeit: old.zeit || slot?.zeit || "19:00", rezeptId: r.id, gericht: r.name, portionen: GROUP_PORTIONS, ausgeblendet: false });
+      await set("mahlzeiten", id, { tag, art: ART, zeit: old.zeit || slot?.zeit || "19:00", rezeptId: r.id, gericht: r.name, portionen: 0, ausgeblendet: false });
       picking = null; toast(`${r.name} gibt es am ${dayShort(tag)}`);
     }
   });

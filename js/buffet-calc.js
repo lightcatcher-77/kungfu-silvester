@@ -9,9 +9,9 @@
 //    (z. B. Rührei aus 2 Eiern ≈ 0,30).
 //  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht.
 //  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
-//  - Zum Schluss kommen 10 % Reserve drauf. Alle 7 Personen essen volle Portionen.
+//  - Zum Schluss kommen 10 % Reserve drauf. Alle essen volle Portionen; pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
 //  - Tage, an denen der Essensplan ein warmes Gericht für die Mahlzeit hat, werden nicht eingerechnet.
-import { GROUP_SIZE, mealsForDay, isBreakfast, isLunch } from "./food.js";
+import { MAX_GROUP, groupSize, istDa, mealsForDay, isBreakfast, isLunch } from "./food.js";
 
 export const BUFFETS = {
   fruehstueck: { typ: "fruehstueck", wort: "Frühstück", route: "fruehstueck", days: ["2027-01-01", "2027-01-02", "2027-01-03"], match: isBreakfast },
@@ -74,15 +74,17 @@ export function tageStatus(kind, stored) {
 }
 export const aktiveTage = (kind, stored) => tageStatus(kind, stored).filter((t) => t.status === "buffet").map((t) => t.day);
 
-/** Alle Personen: eingetragene Leute + Abstimmende, aufgefüllt auf GROUP_SIZE. */
-export function personsFor(items, leute) {
+/** Alle Personen am Tag (ohne Tag: an irgendeinem Tag): eingetragene Leute + Abstimmende, aufgefüllt auf die Gruppengröße. */
+export function personsFor(items, leute, tag = null) {
   const names = [];
   const add = (n) => { if (n && !names.includes(n)) names.push(n); };
-  leute.filter((p) => !p._marker && p.dabei !== false).forEach((p) => add(p.name));
-  items.forEach((i) => { (i.stimmen || []).forEach(add); (i.dagegen || []).forEach(add); });
+  const da = (n) => istDa(leute.find((p) => p.name === n) || { name: n }, tag);
+  leute.filter((p) => !p._marker && p.dabei !== false && istDa(p, tag)).forEach((p) => add(p.name));
+  items.forEach((i) => { (i.stimmen || []).filter(da).forEach(add); (i.dagegen || []).filter(da).forEach(add); });
   const voted = (n) => items.some((i) => (i.stimmen || []).includes(n) || (i.dagegen || []).includes(n));
   const list = names.map((n) => ({ name: n, alles: !voted(n) }));
-  for (let k = list.length; k < GROUP_SIZE; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
+  const size = tag ? groupSize(tag) : MAX_GROUP;
+  for (let k = list.length; k < size; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
   return list;
 }
 
@@ -96,7 +98,8 @@ export function berechne(items, leute, days) {
     if (!heute.length) continue;
     const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: 0 }]));
     const hinweise = [];
-    for (const p of persons) {
+    const leuteHeute = personsFor(items, leute, day);
+    for (const p of leuteHeute) {
       const nein = (i) => (i.dagegen || []).includes(p.name);
       // Daumen runter: für dieses Lebensmittel nicht mitgezählt
       const erlaubt = heute.filter((i) => !nein(i));
@@ -113,7 +116,7 @@ export function berechne(items, leute, days) {
       if (fill < MIN_FILL) hinweise.push({ name: p.name, fill });
     }
     const out = [...rows.values()].map((r) => ({ ...r, portionen: r.portionen * RESERVE }));
-    tage[day] = { rows: out, hinweise };
+    tage[day] = { rows: out, hinweise, personen: leuteHeute.length };
     for (const r of out) for (const z of r.item.zutaten || []) {
       const key = (z.name || "").toLowerCase() + "|" + (z.einheit || "");
       const e = zutaten.get(key) || { name: z.name, einheit: z.einheit || "", kategorie: z.kategorie, menge: 0, fuer: [] };

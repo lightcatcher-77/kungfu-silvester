@@ -53,7 +53,7 @@ export function aufwand(plan, namen) {
 }
 
 /** Verteilt alle Dienste fair auf die Personen. Niemand doppelt im selben Dienst am Tag, möglichst gleiche Last. */
-export function wuerfeln(namen, stored, nurTag = null, alt = {}) {
+export function wuerfeln(namen, stored, nurTag = null, alt = {}, anwesend = () => true) {
   const leute = [...namen];
   const plan = {};
   for (const [t, v] of Object.entries(alt || {})) plan[t] = { ...v };
@@ -74,10 +74,11 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}) {
     const heute = Object.fromEntries(leute.map((n) => [n, 0]));
     plan[tag] = {};
     const slots = DIENSTE.filter((d) => d.tage.includes(tag)).sort((a, b) => b.n - a.n);
+    const da = leute.filter((n) => anwesend(n, tag)); // Gäste nur an ihren Tagen
     for (const d of slots) {
-      const nn = Math.min(d.n, leute.length), gewaehlt = [];
+      const nn = Math.min(d.n, da.length), gewaehlt = [];
       for (let k = 0; k < nn; k++) {
-        const cand = leute.filter((n) => !gewaehlt.includes(n)).map((n) => ({
+        const cand = da.filter((n) => !gewaehlt.includes(n)).map((n) => ({
           n, s: last[n] + heute[n] * 90 + (proDienst[n][d.id] || 0) * 20 + (d.id === "spuelen" && koeche.has(n) ? 400 : 0) + Math.random() * 15,
         })).sort((a, b) => a.s - b.s);
         const w = cand[0].n; gewaehlt.push(w); last[w] += d.dauer; heute[w]++; proDienst[w][d.id] = (proDienst[w][d.id] || 0) + 1;

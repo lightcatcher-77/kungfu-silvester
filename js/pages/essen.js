@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, mealPortions, fmtNum, isBreakfast, buffetKind } from "../food.js";
+import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -30,8 +30,6 @@ export function renderEssen(el) {
   const setDay = (d) => { day = d; ls.set("ks:essday", d); el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); $slot.innerHTML = ""; draw(); };
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
   el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
-
-  const defaultPortions = () => GROUP_PORTIONS;
 
   function showForm() {
     const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
@@ -70,7 +68,7 @@ export function renderEssen(el) {
       const data = {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
         rezeptId: f.rezeptId?.value || "", gericht: f.gericht?.value.trim() || (r ? r.name : ""),
-        portionen: Number(f.portionen?.value) || defaultPortions(), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
+        portionen: portionenZumSpeichern(f.portionen?.value, m.tag), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
       $slot.innerHTML = ""; editing = null; toast("Gespeichert");
@@ -118,7 +116,8 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    el.querySelector("#hc").innerHTML = `Wir sind ${GROUP_SIZE}, der Koch-Panda plant ${fmtNum(GROUP_PORTIONS)} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
+    const gaeste = gaesteAm(day), n = groupSize(day);
+    el.querySelector("#hc").innerHTML = `Heute sind wir ${n}${gaeste.length ? ` (mit ${gaeste.map((g) => esc(g.name)).join(", ")})` : ""}, der Koch-Panda plant ${fmtNum(n)} Portionen pro Mahlzeit.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     const wishOf = (k) => stored.filter((x) => x.typ === k).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);

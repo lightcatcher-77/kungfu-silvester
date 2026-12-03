@@ -1,6 +1,7 @@
 // Dienste: wer spült, putzt, bereitet Frühstück und Mittagessen vor. Fair verteilt, neu würfeln, von Hand tauschen.
 import { watch, set } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, toast } from "../util.js";
+import { istDa } from "../food.js";
 import { PLAN_ID, DIENSTE, planDoc, diensteFuerTag, wuerfeln, aufwand } from "../dienste.js";
 import { burst } from "../fireworks.js";
 
@@ -19,6 +20,7 @@ export function renderDienste(el) {
     <div id="list"></div>
     <section class="card" id="fair"></section>`;
   const $list = el.querySelector("#list"), $mine = el.querySelector("#mine"), $fair = el.querySelector("#fair"), $act = el.querySelector("#actions");
+  const anwesend = (n, tag) => istDa(leute.find((p) => p.name === n) || { name: n }, tag);
   const namen = () => leute.filter((p) => !p._marker && p.name && p.dabei !== false).map((p) => p.name).sort((a, b) => a.localeCompare(b));
   const setDay = (d) => { day = d; ls.set("ks:dienstday", d); picking = null; el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); draw(); };
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
@@ -63,9 +65,9 @@ export function renderDienste(el) {
   $act.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const plan = planDoc(stored)?.plan;
-    if (b.dataset.act === "day") { await save(wuerfeln(namen(), stored, day, plan)); toast("Tag neu gewürfelt"); }
+    if (b.dataset.act === "day") { await save(wuerfeln(namen(), stored, day, plan, anwesend)); toast("Tag neu gewürfelt"); }
     else if (plan && !b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Wirklich? Handänderungen gehen verloren"; return; }
-    else { await save(wuerfeln(namen(), stored)); toast("Dienste verteilt"); }
+    else { await save(wuerfeln(namen(), stored, null, {}, anwesend)); toast("Dienste verteilt"); }
     burst(e.clientX, e.clientY);
   });
 

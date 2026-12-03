@@ -4,6 +4,7 @@
 // gelöschte Rezepte kommen nicht zurück.
 import { getOne, set } from "./store.js";
 import { ls } from "./util.js";
+import { GAESTE } from "./food.js";
 
 const VERSION = 3;
 const marker = (v) => (v === 1 ? "_seed_kochexperte" : `_seed_kochexperte_v${v}`);
@@ -27,4 +28,22 @@ export async function seedRezepte(group) {
     }
     ls.set(key, "1");
   } catch (err) { console.error("Rezept-Import fehlgeschlagen", err); }
+}
+
+// Gäste, die nur an einzelnen Tagen dabei sind, einmal in „Leute“ eintragen (mit ihren Tagen).
+// Markierung in der Sammlung rezepte (wie oben), damit ein gelöschter Eintrag nicht wiederkommt.
+export async function seedGaeste(group) {
+  for (const g of GAESTE) {
+    const id = g.name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
+    const key = `ks:seed-gast-${id}:` + group, mark = `_seed_gast_${id}`;
+    if (ls.get(key)) continue;
+    try {
+      if (!(await getOne("rezepte", mark))) {
+        const p = await getOne("leute", id);
+        await set("leute", id, p ? { tage: g.tage } : { name: g.name, ernaehrung: "alles", allergien: "", dabei: true, figur: "panda", tage: g.tage });
+        await set("rezepte", mark, { _marker: true });
+      }
+      ls.set(key, "1");
+    } catch (err) { console.error("Gast-Eintrag fehlgeschlagen", err); }
+  }
 }

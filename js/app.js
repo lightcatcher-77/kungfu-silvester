@@ -6,7 +6,7 @@ import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
-import { seedRezepte } from "./seed.js";
+import { seedRezepte, seedGaeste } from "./seed.js";
 import { initEggs, eggCount, foundEgg } from "./eggs.js";
 import { figurImg, figurPicker, masterTip, MASTERS } from "./figuren.js";
 import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
@@ -434,5 +434,6 @@ if (!group) {
   route();
   initEggs();
   seedRezepte(group);
+  seedGaeste(group);
   await askName();
 }
