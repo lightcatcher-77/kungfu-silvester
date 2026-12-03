@@ -46,7 +46,7 @@ function buildAuto(meals, rezepte, leute = []) {
     const wuensche = meals.filter((m) => m.typ === kind);
     const days = aktiveTage(kind, meals);
     if (!wuensche.length || !days.length) continue;
-    for (const z of berechne(wuensche, leute, days).zutaten) {
+    for (const z of berechne(wuensche, leute, days, kind).zutaten) {
       const [menge, einheit] = norm(z.menge, z.einheit);
       const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
       const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };

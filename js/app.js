@@ -6,9 +6,9 @@ import { allMeals } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
-import { seedRezepte, seedGaeste } from "./seed.js";
+import { seedRezepte, seedGaeste, seedUmbenennungen } from "./seed.js";
 import { initEggs, eggCount, foundEgg } from "./eggs.js";
-import { figurImg, figurPicker, masterTip, MASTERS } from "./figuren.js";
+import { figurImg, figurPicker, masterTip, MASTERS, erlaubteFigur } from "./figuren.js";
 import { FORTUNES, BATTLE_CRIES, COUNTDOWN_LINES, pick, speech } from "./fun.js";
 
 // Icon-Platzhalter (<span data-ic="...">) überall automatisch durch SVG ersetzen
@@ -65,14 +65,14 @@ function askName(force = false) {
       : "Gib deinen Namen ein, damit die anderen sehen, was von dir kommt. Ernährung und Allergien helfen beim Essensplan.";
     document.getElementById("dlg-btn").textContent = edit ? "Speichern" : "Los geht's";
     input.value = myName();
-    document.getElementById("figur-slot").innerHTML = figurPicker(prof.figur);
+    document.getElementById("figur-slot").innerHTML = figurPicker(prof.figur, myName());
     // Neues Gerät: aus den schon eingetragenen Leuten wählen
     let bekannte = [], picked = null;
     const $pick = document.getElementById("pick-slot");
     $pick.hidden = true; $pick.innerHTML = "";
     const fill = (p) => {
       input.value = p.name; diet.value = p.ernaehrung || "alles"; allergy.value = p.allergien || "";
-      document.getElementById("figur-slot").innerHTML = figurPicker(p.figur);
+      document.getElementById("figur-slot").innerHTML = figurPicker(p.figur, p.name);
     };
     const drawPick = () => {
       $pick.innerHTML = `<p>Bist du schon dabei? Tipp auf deinen Namen:</p><div class="chips pick-chips">${bekannte.map((p) => `<button type="button" class="chip ${picked?.id === p.id ? "on" : ""}" data-pick="${esc(p.id)}">${figurImg(p.figur, "who-ico")} ${esc(p.name)}</button>`).join("")}</div><p><small>Sonst unten einen neuen Namen eingeben.</small></p>`;
@@ -110,10 +110,10 @@ function askName(force = false) {
         // Namensänderung: Verweise (Stimmen, Köche, Einkauf ...) mitnehmen, alten Eintrag entfernen
         try { await ersetzeName(oldName, name); await remove("leute", personId(oldName)); frueher = [oldName]; } catch (err) { console.error(err); }
       }
-      const figur = document.querySelector("#name-dialog input[name=figur]:checked")?.value || "panda";
+      const figur = erlaubteFigur(document.querySelector("#name-dialog input[name=figur]:checked")?.value || "panda", name);
       let data = { name, ernaehrung: diet.value, allergien: allergy.value.trim(), dabei: true, figur };
       // Bestehende Person übernehmen, ohne ihre Angaben zu überschreiben
-      if (vorhanden && !picked) data = { name, ernaehrung: vorhanden.ernaehrung || "alles", allergien: vorhanden.allergien || "", dabei: true, figur: vorhanden.figur || figur };
+      if (vorhanden && !picked) data = { name, ernaehrung: vorhanden.ernaehrung || "alles", allergien: vorhanden.allergien || "", dabei: true, figur: erlaubteFigur(vorhanden.figur || figur, name) };
       ls.set("ks:profil", JSON.stringify(data));
       try {
         const alt = vorhanden?.fruehere || (await getList("leute").catch(() => [])).find((p) => personId(p.name) === personId(name))?.fruehere || [];
@@ -430,10 +430,11 @@ if (!group) {
 } else {
   try { await initStore(group); }
   catch (err) { console.error(err); $view.innerHTML = `<div class="banner">Verbindung zur Datenbank fehlgeschlagen. Bitte Seite neu laden.</div>`; }
+  const umbenannt = seedUmbenennungen(group); // setzt lokalen Namen sofort um, Datenbank danach
   showWho();
   route();
   initEggs();
   seedRezepte(group);
-  seedGaeste(group);
+  umbenannt.then(() => seedGaeste(group));
   await askName();
 }

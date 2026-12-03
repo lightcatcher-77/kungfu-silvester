@@ -6,6 +6,8 @@ import { esc } from "./util.js";
 
 export const FIGUREN = [
   { id: "panda", name: "Panda", img: "img/panda.svg" },
+  // Nur für Rara reserviert: andere sehen den Löwen nicht in der Auswahl und können ihn nicht speichern.
+  { id: "loewe", name: "Löwe", img: "img/rara-loewe.svg", nur: "rara" },
   { id: "tiger", name: "Tiger", meister: "Meister Brummbart", stil: "Stil des Tigers", img: "img/meister-tiger.svg", seite: "essen",
     tipps: ["Zu wenig Soße? Das gibt es bei mir nicht.", "Ein Tiger plant zuerst den Nachschlag.", "Wer kocht, hat Kraft. Wer spült, hat meinen Respekt."],
     sprueche: ["Rrrraclette!", "Ich trage heute alles. Außer dem Abwasch.", "Kraft ist, wenn der Topf nicht mehr schwer ist."] },
@@ -30,12 +32,17 @@ export const FIGUREN = [
 ];
 export const MASTERS = FIGUREN.filter((f) => f.meister);
 export const figurById = (id) => FIGUREN.find((f) => f.id === id) || FIGUREN[0];
+const pid = (n) => (n || "").toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
+/** Darf diese Person die Figur haben? Reservierte Figuren nur für ihre Besitzerin. */
+export const darfFigur = (f, name) => !f?.nur || f.nur === pid(name);
+/** Figur-ID prüfen: reservierte Figur bei anderen Namen wird zum Panda. */
+export const erlaubteFigur = (id, name) => { const f = figurById(id); return darfFigur(f, name) ? f.id : "panda"; };
 export const figurImg = (id, cls = "") => `<img class="figur-ico ${cls}" src="${figurById(id).img}" alt="" width="40" height="40" loading="lazy">`;
 
 /** Auswahl der Profilfigur als Radio-Gruppe (Name: figur). */
-export function figurPicker(selected = "panda") {
-  const sel = figurById(selected).id;
-  return `<fieldset class="figur-pick"><legend>Deine Figur</legend>${FIGUREN.map((f) => `
+export function figurPicker(selected = "panda", name = "") {
+  const sel = erlaubteFigur(selected, name);
+  return `<fieldset class="figur-pick"><legend>Deine Figur</legend>${FIGUREN.filter((f) => darfFigur(f, name)).map((f) => `
     <label class="figur"><input class="sr" type="radio" name="figur" value="${f.id}" ${f.id === sel ? "checked" : ""}>
       <img src="${f.img}" alt="" width="48" height="48" loading="lazy"><span>${esc(f.name)}</span></label>`).join("")}</fieldset>`;
 }

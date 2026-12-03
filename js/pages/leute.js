@@ -1,7 +1,7 @@
 import { watch, set, remove } from "../store.js";
 import { esc, myName, toast, dayShort } from "../util.js";
-import { DIETS, headcount, MAX_GROUP, tageVon } from "../food.js";
-import { figurImg, figurPicker } from "../figuren.js";
+import { DIETS, headcount, MAX_GROUP, tageVon, anwesenheitsHinweis } from "../food.js";
+import { figurImg, figurPicker, erlaubteFigur } from "../figuren.js";
 import { doppelte, zusammenfuehren } from "../personen.js";
 
 const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
@@ -14,7 +14,7 @@ export function renderLeute(el) {
     <form class="card form" id="f">
       <h3 id="ftitle">Mich eintragen</h3>
       <label>Name<input name="name" required maxlength="30" value="${esc(myName())}"></label>
-      <div id="figur-leute">${figurPicker("panda")}</div>
+      <div id="figur-leute">${figurPicker("panda", myName())}</div>
       <label>Ernährung<select name="ernaehrung">${Object.entries(DIETS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
       <label>Allergien / Unverträglichkeiten / mag ich gar nicht<input name="allergien" maxlength="200" placeholder="z. B. Nüsse, Koriander"></label>
       <div class="actions"><button class="btn primary" type="submit">Speichern</button></div>
@@ -26,7 +26,7 @@ export function renderLeute(el) {
   const $list = el.querySelector("#list");
 
   const fill = (p) => {
-    el.querySelector("#figur-leute").innerHTML = figurPicker(p.figur);
+    el.querySelector("#figur-leute").innerHTML = figurPicker(p.figur, p.name);
     f.name.value = p.name; f.ernaehrung.value = p.ernaehrung || "alles"; f.allergien.value = p.allergien || "";
     el.querySelector("#ftitle").textContent = p.name === myName() ? "Mich eintragen" : `${p.name} bearbeiten`;
   };
@@ -34,7 +34,7 @@ export function renderLeute(el) {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.name.value.trim();
-    const figur = f.querySelector("input[name=figur]:checked")?.value || "panda";
+    const figur = erlaubteFigur(f.querySelector("input[name=figur]:checked")?.value || "panda", name);
     await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true, figur });
     if (name === myName()) {
       let prof = {}; try { prof = JSON.parse(localStorage.getItem("ks:profil") || "{}"); } catch {}
@@ -98,7 +98,7 @@ export function renderLeute(el) {
     drawMerge();
     el.querySelector("#count").innerHTML = leute.length ? `<p>${headcount(leute)} von ${MAX_GROUP} eingetragen</p>` : "";
     if (!leute.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch niemand eingetragen. Fang du an!</p></div>`; return; }
-    const nurAn = (p) => { const t = tageVon(p); return t ? ` · <span data-ic='calendar-days'></span> nur ${t.map(dayShort).map(esc).join(" und ")}` : ""; };
+    const nurAn = (p) => { const t = tageVon(p), h = anwesenheitsHinweis(p); return h ? ` · <span data-ic='calendar-days'></span> ${esc(h)}` : t ? ` · <span data-ic='calendar-days'></span> nur ${t.map(dayShort).map(esc).join(" und ")}` : ""; };
     $list.innerHTML = [...leute].filter((p) => !p._marker).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
         <div class="pwho">${figurImg(p.figur, "big")}<div><b>${esc(p.name)}</b>

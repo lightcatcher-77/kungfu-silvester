@@ -8,12 +8,12 @@ const ALLE = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
 
 // anker: zu welcher Mahlzeit die Zeit gehört, off: Minuten Versatz zum Beginn der Mahlzeit, sonst feste Zeit
 export const DIENSTE = [
-  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -30, dauer: 30, vorb: true, standardzeit: "09:30", hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
+  { id: "fruehstueck", name: "Frühstück vorbereiten", icon: "coffee", morgens: true, n: 2, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], anker: isBreakfast, off: -30, dauer: 30, vorb: true, standardzeit: "09:30", hinweis: "Tisch decken, Brot und Beläge, Kaffee und Tee" },
   { id: "mittag", name: "Mittagessen vorbereiten", icon: "sandwich", n: 2, last: 2, tage: ["2027-01-02", "2027-01-03"], anker: isLunch, off: -30, dauer: 30, vorb: true, standardzeit: "12:30", hinweis: "Tisch decken, Brot und Beläge, Reste aufwärmen" },
   { id: "spuelen", name: "Spülen", icon: "droplets", n: 2, last: 2, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 45, hinweis: "Wer kocht, spült nicht" },
   { id: "kueche", name: "Küche aufräumen", icon: "sparkles", n: 1, last: 1, tage: ALLE, anker: (a) => /abendessen/i.test(a), fallback: isLunch, off: 60, dauer: 30, hinweis: "Arbeitsflächen, Boden, Geschirrtücher" },
-  { id: "muell", name: "Müll rausbringen", icon: "trash-2", n: 1, last: 1, tage: ALLE, zeit: "10:00", dauer: 15, hinweis: "Restmüll, Papier, Glas und Pfand" },
-  { id: "bad", name: "Bad und Klo putzen", icon: "bath", n: 1, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], zeit: "10:30", dauer: 30, hinweis: "Waschbecken, Klo, Handtücher" },
+  { id: "muell", name: "Müll rausbringen", icon: "trash-2", morgens: true, n: 1, last: 1, tage: ALLE, zeit: "10:00", dauer: 15, hinweis: "Restmüll, Papier, Glas und Pfand" },
+  { id: "bad", name: "Bad und Klo putzen", icon: "bath", morgens: true, n: 1, last: 2, tage: ["2027-01-01", "2027-01-02", "2027-01-03"], zeit: "10:30", dauer: 30, hinweis: "Waschbecken, Klo, Handtücher" },
   { id: "aufbau", name: "Aufbau und Deko", icon: "party-popper", n: 2, last: 2, tage: ["2026-12-31"], zeit: "16:00", dauer: 90, hinweis: "Tisch, Deko, Getränke kalt stellen" },
   { id: "abbau", name: "Abbau und Endputz", icon: "broom", n: 3, last: 3, tage: ["2027-01-03"], zeit: "15:00", dauer: 90, hinweis: "Alle zusammen: aufräumen, Müll, Rückgabe" },
 ];
@@ -74,8 +74,8 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}, anwesend = () =
     const heute = Object.fromEntries(leute.map((n) => [n, 0]));
     plan[tag] = {};
     const slots = DIENSTE.filter((d) => d.tage.includes(tag)).sort((a, b) => b.n - a.n);
-    const da = leute.filter((n) => anwesend(n, tag)); // Gäste nur an ihren Tagen
     for (const d of slots) {
+      const da = leute.filter((n) => anwesend(n, tag, !!d.morgens)); // Gäste nur an ihren Tagen (bzw. nur morgens)
       const nn = Math.min(d.n, da.length), gewaehlt = [];
       for (let k = 0; k < nn; k++) {
         const cand = da.filter((n) => !gewaehlt.includes(n)).map((n) => ({

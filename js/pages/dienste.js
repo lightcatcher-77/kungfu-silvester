@@ -20,7 +20,7 @@ export function renderDienste(el) {
     <div id="list"></div>
     <section class="card" id="fair"></section>`;
   const $list = el.querySelector("#list"), $mine = el.querySelector("#mine"), $fair = el.querySelector("#fair"), $act = el.querySelector("#actions");
-  const anwesend = (n, tag) => istDa(leute.find((p) => p.name === n) || { name: n }, tag);
+  const anwesend = (n, tag, morgens) => istDa(leute.find((p) => p.name === n) || { name: n }, tag, morgens);
   const namen = () => leute.filter((p) => !p._marker && p.name && p.dabei !== false).map((p) => p.name).sort((a, b) => a.localeCompare(b));
   const setDay = (d) => { day = d; ls.set("ks:dienstday", d); picking = null; el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); draw(); };
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));

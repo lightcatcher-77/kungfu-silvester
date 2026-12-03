@@ -75,21 +75,23 @@ export function tageStatus(kind, stored) {
 export const aktiveTage = (kind, stored) => tageStatus(kind, stored).filter((t) => t.status === "buffet").map((t) => t.day);
 
 /** Alle Personen am Tag (ohne Tag: an irgendeinem Tag): eingetragene Leute + Abstimmende, aufgefüllt auf die Gruppengröße. */
-export function personsFor(items, leute, tag = null) {
+export function personsFor(items, leute, tag = null, morgens) {
   const names = [];
   const add = (n) => { if (n && !names.includes(n)) names.push(n); };
-  const da = (n) => istDa(leute.find((p) => p.name === n) || { name: n }, tag);
-  leute.filter((p) => !p._marker && p.dabei !== false && istDa(p, tag)).forEach((p) => add(p.name));
+  const da = (n) => istDa(leute.find((p) => p.name === n) || { name: n }, tag, morgens);
+  leute.filter((p) => !p._marker && p.dabei !== false && istDa(p, tag, morgens)).forEach((p) => add(p.name));
   items.forEach((i) => { (i.stimmen || []).filter(da).forEach(add); (i.dagegen || []).filter(da).forEach(add); });
   const voted = (n) => items.some((i) => (i.stimmen || []).includes(n) || (i.dagegen || []).includes(n));
   const list = names.map((n) => ({ name: n, alles: !voted(n) }));
-  const size = tag ? groupSize(tag) : MAX_GROUP;
+  const size = tag ? groupSize(tag, morgens === undefined ? undefined : morgens ? "Frühstück" : "Mittagessen") : MAX_GROUP;
   for (let k = list.length; k < size; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
   return list;
 }
 
 /** Rechnet Portionen pro Tag und Zutaten insgesamt. items: Wünsche mit {id,name,zutaten,sat,tage,stimmen}. */
-export function berechne(items, leute, days) {
+/** kind: "fruehstueck" oder "mittag" (Mittag zählt „nur morgens“-Gäste nicht mit). */
+export function berechne(items, leute, days, kind) {
+  const morgens = kind ? kind === "fruehstueck" : undefined;
   const persons = personsFor(items, leute);
   const tage = {};
   const zutaten = new Map();
@@ -98,7 +100,7 @@ export function berechne(items, leute, days) {
     if (!heute.length) continue;
     const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: 0 }]));
     const hinweise = [];
-    const leuteHeute = personsFor(items, leute, day);
+    const leuteHeute = personsFor(items, leute, day, morgens);
     for (const p of leuteHeute) {
       const nein = (i) => (i.dagegen || []).includes(p.name);
       // Daumen runter: für dieses Lebensmittel nicht mitgezählt

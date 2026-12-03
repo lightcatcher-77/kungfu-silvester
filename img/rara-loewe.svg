@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Rara, eine Löwin">
+  <style>.eyes{transform-origin:60px 60px;animation:blink 4.8s infinite}@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}.mane{transform-origin:60px 62px;animation:fluff 6s ease-in-out infinite}@keyframes fluff{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}.spark{transform-origin:100px 20px;animation:tw 2.6s infinite}@keyframes tw{0%,100%{opacity:.4;transform:scale(.8)}50%{opacity:1;transform:scale(1.1)}}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>
+  <ellipse cx="60" cy="114" rx="36" ry="14" fill="#b8641c"/>
+  <g class="mane" fill="#c96a1e">
+    <circle cx="60" cy="18" r="15"/><circle cx="84" cy="24" r="15"/><circle cx="100" cy="42" r="15"/><circle cx="105" cy="64" r="15"/><circle cx="98" cy="86" r="15"/><circle cx="80" cy="100" r="14"/>
+    <circle cx="36" cy="24" r="15"/><circle cx="20" cy="42" r="15"/><circle cx="15" cy="64" r="15"/><circle cx="22" cy="86" r="15"/><circle cx="40" cy="100" r="14"/><circle cx="60" cy="104" r="14"/>
+  </g>
+  <g fill="#e08a2c"><circle cx="60" cy="26" r="11"/><circle cx="82" cy="32" r="11"/><circle cx="94" cy="50" r="11"/><circle cx="96" cy="72" r="11"/><circle cx="38" cy="32" r="11"/><circle cx="26" cy="50" r="11"/><circle cx="24" cy="72" r="11"/></g>
+  <circle cx="38" cy="36" r="9" fill="#f2b84a"/><circle cx="38" cy="37" r="4.5" fill="#ffe0b0"/>
+  <circle cx="82" cy="36" r="9" fill="#f2b84a"/><circle cx="82" cy="37" r="4.5" fill="#ffe0b0"/>
+  <ellipse cx="60" cy="64" rx="32" ry="31" fill="#f2b84a"/>
+  <path d="M29 48Q60 38 91 48L90 56Q60 46 30 56Z" fill="#c9443a"/><circle cx="60" cy="46" r="4" fill="#f5c542"/><path d="M89 51l14-4-2 9 7 6-15-2Z" fill="#c9443a"/>
+  <ellipse cx="60" cy="80" rx="16" ry="12" fill="#fff3df"/>
+  <path d="M54 73h12l-6 6Z" fill="#7a3b2a"/><path d="M60 79v4M52 84q8 6 16 0" stroke="#3a2a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <g class="eyes"><ellipse cx="46" cy="63" rx="6" ry="7" fill="#fff"/><ellipse cx="74" cy="63" rx="6" ry="7" fill="#fff"/><circle cx="47" cy="64" r="3.3" fill="#2a1d00"/><circle cx="73" cy="64" r="3.3" fill="#2a1d00"/><circle cx="48" cy="62.5" r="1" fill="#fff"/><circle cx="74" cy="62.5" r="1" fill="#fff"/></g>
+  <path d="M39 55l7-1M81 55l-7-1" stroke="#7a4a1a" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="36" cy="78" r="5" fill="#ff8a7a" opacity=".5"/><circle cx="84" cy="78" r="5" fill="#ff8a7a" opacity=".5"/>
+  <path class="spark" d="M100 12l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#f5c542"/>
+</svg>
