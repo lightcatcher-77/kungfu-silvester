@@ -55,7 +55,7 @@ export function renderDienste(el) {
       </article>`).join("");
     // Fairness
     if (plan) {
-      const a = aufwand(plan, ns);
+      const a = aufwand(plan, ns, stored);
       const maxM = Math.max(1, ...ns.map((n) => a[n]?.minuten || 0));
       $fair.innerHTML = `<h3>Wer macht wie viel?</h3><p class="muted"><small>Über alle Tage gerechnet. Ziel: möglichst gleich viel für alle.</small></p>` +
         ns.map((n) => `<div class="fair-row"><span class="fair-name">${esc(n)}</span><span class="fair-bar"><i style="width:${Math.round(((a[n]?.minuten || 0) / maxM) * 100)}%"></i></span><small>${a[n]?.anzahl || 0}× · ${Math.round((a[n]?.minuten || 0) / 6) / 10} Std</small></div>`).join("");

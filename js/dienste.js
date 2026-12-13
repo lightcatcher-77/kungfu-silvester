@@ -21,13 +21,16 @@ export const DIENSTE = [
 const toMin = (z) => { const [h, m] = z.split(":").map(Number); return (h < 3 ? h + 24 : h) * 60 + m; };
 const fromMin = (t) => { t = ((t % 1440) + 1440) % 1440; return String(Math.floor(t / 60)).padStart(2, "0") + ":" + String(t % 60).padStart(2, "0"); };
 
+/** Vorbereitungs-Dienst entfällt, wenn die Mahlzeit an dem Tag nicht zentral ist (jeder macht selbst, z. B. Frühstück 01.01.). */
+export const entfaellt = (d, tag, stored) => !!d.vorb && mealsForDay(tag, stored).some((m) => d.anker(m.art) && m.selbst);
+
 export const planDoc = (stored) => stored.find((d) => d.id === PLAN_ID || d.typ === "dienst") || null;
 
 /** Dienste eines Tages mit Uhrzeit und eingeteilten Personen. */
 export function diensteFuerTag(tag, stored) {
   const plan = planDoc(stored)?.plan?.[tag] || {};
   const alle = mealsForDay(tag, stored);
-  return DIENSTE.filter((d) => d.tage.includes(tag)).map((d) => {
+  return DIENSTE.filter((d) => d.tage.includes(tag) && !entfaellt(d, tag, stored)).map((d) => {
     let zeit = d.zeit;
     const anker = d.anker && (alle.find((x) => x.zeit && d.anker(x.art)) || (d.fallback && alle.find((x) => x.zeit && d.fallback(x.art))));
     if (!zeit && anker) zeit = fromMin(toMin(anker.zeit) + d.off);
@@ -43,10 +46,10 @@ export function diensteFuerTag(tag, stored) {
 export const meineDienste = (name, stored) => ALLE.flatMap((t) => diensteFuerTag(t, stored).filter((d) => d.namen.includes(name) || d.helfer.includes(name)));
 
 /** Fairness: Aufwand (Anzahl Personen-Slots, Dauer als Gewicht) pro Person. */
-export function aufwand(plan, namen) {
+export function aufwand(plan, namen, stored = []) {
   const m = Object.fromEntries(namen.map((n) => [n, { anzahl: 0, minuten: 0 }]));
   for (const [tag, ds] of Object.entries(plan || {})) for (const [id, arr] of Object.entries(ds)) {
-    const def = DIENSTE.find((d) => d.id === id); if (!def) continue;
+    const def = DIENSTE.find((d) => d.id === id); if (!def || entfaellt(def, tag, stored)) continue;
     for (const n of arr) { (m[n] ||= { anzahl: 0, minuten: 0 }); m[n].anzahl++; m[n].minuten += def.dauer; }
   }
   return m;
@@ -63,7 +66,7 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}, anwesend = () =
   // bestehende Tage (die nicht neu gewürfelt werden) zählen mit
   for (const [t, ds] of Object.entries(plan)) {
     if (nurTag && t === nurTag) continue;
-    for (const [id, arr] of Object.entries(ds)) for (const n of arr) if (last[n] !== undefined) {
+    for (const [id, arr] of Object.entries(ds)) for (const n of arr) if (last[n] !== undefined && !entfaellt(DIENSTE.find((d) => d.id === id) || {}, t, stored)) {
       const def = DIENSTE.find((d) => d.id === id); last[n] += def?.dauer || 30; proDienst[n][id] = (proDienst[n][id] || 0) + 1;
     }
   }
@@ -73,7 +76,7 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}, anwesend = () =
     const koeche = new Set(mealsForDay(tag, stored).filter((m) => /abendessen/i.test(m.art)).flatMap((m) => m.koeche || []));
     const heute = Object.fromEntries(leute.map((n) => [n, 0]));
     plan[tag] = {};
-    const slots = DIENSTE.filter((d) => d.tage.includes(tag)).sort((a, b) => b.n - a.n);
+    const slots = DIENSTE.filter((d) => d.tage.includes(tag) && !entfaellt(d, tag, stored)).sort((a, b) => b.n - a.n);
     for (const d of slots) {
       const da = leute.filter((n) => anwesend(n, tag, !!d.morgens)); // Gäste nur an ihren Tagen (bzw. nur morgens)
       const nn = Math.min(d.n, da.length), gewaehlt = [];
