@@ -4,7 +4,7 @@
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
-import { parseIngredient, formatIngredient, fmtNum, GROUP_SIZE, GAESTE, MAX_GROUP } from "../food.js";
+import { parseIngredient, formatIngredient, fmtNum, GROUP_SIZE, GAESTE, MAX_FRUEH_MITTAG } from "../food.js";
 import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, clampSat, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
 import { burst } from "../fireworks.js";
 import { aiAvailable, generatePortion } from "../ai.js";
@@ -59,7 +59,7 @@ function renderBuffet(kind, el) {
         <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht. Eine Portion kann bis zu 1,0 sättigen, also allein satt machen.</li>
         <li>Wenn du nicht weißt, wie viel Gramm von was in eine Portion gehört (z. B. Haferflocken mit Skyr und Hafermilch), tippe beim Gericht auf „Mengen mit KI ergänzen“.</li>
         <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
-        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.length ? ", dazu " + GAESTE.map((g) => esc(g.name) + " " + (g.hinweis ? esc(g.hinweis) + ((g.morgens || []).length ? ", beim Mittagessen dann nicht mitgezählt" : (g.abends || []).length ? ", hier also nicht mitgezählt" : "") : "am " + g.tage.map(dayShort).map(esc).join(" und "))).join(", ") : ""}). Alle bekommen volle Portionen.</li>
+        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.filter((g) => g.fruehMittag === false).length ? ". " + GAESTE.filter((g) => g.fruehMittag === false).map((g) => esc(g.name)).join(" und ") + " sind bei Frühstück und Mittagessen nicht dabei und zählen hier nicht mit" : ""}). Alle bekommen volle Portionen.</li>
         <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
         <li>Die Mengen landen automatisch in der <a href="#einkauf">Einkaufsliste</a>.</li>
       </ul>
@@ -170,7 +170,7 @@ function renderBuffet(kind, el) {
         </div>
         ${w.stimmen?.length || w.dagegen?.length ? `<p class="meta">${[w.stimmen?.length ? "Dafür: " + w.stimmen.map(esc).join(", ") : "", w.dagegen?.length ? "Nicht mitgezählt: " + w.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="idea-actions">
-          ${mengenFehlen(w) ? `<button class="btn small ai-dish ai-wide" data-act="ki" type="button"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ergänzen</span></button>` : ""}
+          <button class="btn small ${mengenFehlen(w) ? "ai-dish ai-wide" : "ghost"}" data-act="ki" type="button"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ${mengenFehlen(w) ? "ergänzen" : "prüfen"}</span></button>
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
         </div>
@@ -205,7 +205,7 @@ function renderBuffet(kind, el) {
     const free = calc.persons.filter((p) => p.offen).length;
     const days = Object.keys(calc.tage);
     $result.innerHTML = `<h2 class="h2">Das wird gebraucht</h2>
-      ${open.length || free ? `<p class="muted"><small>${open.length ? `Noch nicht abgestimmt: ${open.map(esc).join(", ")} (wir rechnen mit „mag alles“). ` : ""}${free ? `${free} von ${MAX_GROUP} Plätzen sind noch ohne Namen und zählen auch mit „mag alles“.` : ""}</small></p>` : ""}
+      ${open.length || free ? `<p class="muted"><small>${open.length ? `Noch nicht abgestimmt: ${open.map(esc).join(", ")} (wir rechnen mit „mag alles“). ` : ""}${free ? `${free} von ${MAX_FRUEH_MITTAG} Plätzen sind noch ohne Namen und zählen auch mit „mag alles“.` : ""}</small></p>` : ""}
       ${days.map((d) => {
         const t = calc.tage[d];
         return `<section class="card fr-day"><h3>${esc(dayShort(d))}</h3>

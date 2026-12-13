@@ -1,7 +1,7 @@
 // Dienste (Spülen, Putzen, Vorbereiten ...): Definition, faire Verteilung und Hilfsfunktionen.
 // Der Plan liegt als ein Dokument in der Sammlung "mahlzeiten" (typ: "dienst"), so passen die Firestore-Regeln weiter:
 //   { typ: "dienst", plan: { "<tag>": { "<dienstId>": ["Name", ...] } } }
-import { mealsForDay, isBreakfast, isLunch, buffetKind, isMitbring } from "./food.js";
+import { mealsForDay, isBreakfast, isLunch, buffetKind, isMitbring, isstFruehMittag } from "./food.js";
 
 export const PLAN_ID = "dienste-plan";
 const ALLE = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
@@ -78,7 +78,8 @@ export function wuerfeln(namen, stored, nurTag = null, alt = {}, anwesend = () =
     plan[tag] = {};
     const slots = DIENSTE.filter((d) => d.tage.includes(tag) && !entfaellt(d, tag, stored)).sort((a, b) => b.n - a.n);
     for (const d of slots) {
-      const da = leute.filter((n) => anwesend(n, tag, !!d.morgens)); // Gäste nur an ihren Tagen (bzw. nur morgens)
+      // Gäste nur an ihren Tagen (bzw. nur morgens); wer bei Frühstück/Mittag nicht mitisst, bereitet es auch nicht vor
+      const da = leute.filter((n) => anwesend(n, tag, !!d.morgens) && (!["fruehstueck", "mittag"].includes(d.id) || isstFruehMittag({ name: n })));
       const nn = Math.min(d.n, da.length), gewaehlt = [];
       for (let k = 0; k < nn; k++) {
         const cand = da.filter((n) => !gewaehlt.includes(n)).map((n) => ({

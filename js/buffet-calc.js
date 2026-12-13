@@ -11,7 +11,7 @@
 //  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
 //  - Zum Schluss kommen 10 % Reserve drauf. Alle essen volle Portionen; pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
 //  - Tage, an denen der Essensplan ein warmes Gericht für die Mahlzeit hat, werden nicht eingerechnet.
-import { MAX_GROUP, groupSize, istDa, mealsForDay, isBreakfast, isLunch } from "./food.js";
+import { MAX_FRUEH_MITTAG, isstFruehMittag, groupSize, istDa, mealsForDay, isBreakfast, isLunch } from "./food.js";
 
 export const BUFFETS = {
   fruehstueck: { typ: "fruehstueck", wort: "Frühstück", route: "fruehstueck", days: ["2027-01-01", "2027-01-02", "2027-01-03"], match: isBreakfast },
@@ -84,12 +84,12 @@ export const aktiveTage = (kind, stored) => tageStatus(kind, stored).filter((t) 
 export function personsFor(items, leute, tag = null, morgens) {
   const names = [];
   const add = (n) => { if (n && !names.includes(n)) names.push(n); };
-  const da = (n) => istDa(leute.find((p) => p.name === n) || { name: n }, tag, morgens);
-  leute.filter((p) => !p._marker && p.dabei !== false && istDa(p, tag, morgens)).forEach((p) => add(p.name));
+  const da = (n) => { const p = leute.find((x) => x.name === n) || { name: n }; return isstFruehMittag(p) && istDa(p, tag, morgens); };
+  leute.filter((p) => !p._marker && p.dabei !== false && isstFruehMittag(p) && istDa(p, tag, morgens)).forEach((p) => add(p.name));
   items.forEach((i) => { (i.stimmen || []).filter(da).forEach(add); (i.dagegen || []).filter(da).forEach(add); });
   const voted = (n) => items.some((i) => (i.stimmen || []).includes(n) || (i.dagegen || []).includes(n));
   const list = names.map((n) => ({ name: n, alles: !voted(n) }));
-  const size = tag ? groupSize(tag, morgens === undefined ? undefined : morgens ? "Frühstück" : "Mittagessen") : MAX_GROUP;
+  const size = tag ? groupSize(tag, morgens === undefined ? undefined : morgens ? "Frühstück" : "Mittagessen") : MAX_FRUEH_MITTAG;
   for (let k = list.length; k < size; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
   return list;
 }
