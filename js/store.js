@@ -30,12 +30,16 @@ export async function initStore(groupCode) {
       initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
     } catch (err) { console.warn("App Check nicht gestartet:", err); }
   }
-  await auth.signInAnonymously(auth.getAuth(app));
+  await mitZeitlimit(auth.signInAnonymously(auth.getAuth(app)), 15000, "Anmeldung bei Firebase");
   db = firestore.initializeFirestore(app, {
     localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),
   });
   fs = firestore;
   mode = "firebase";
+}
+
+function mitZeitlimit(p, ms, was) {
+  return Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error(`${was} dauert zu lange`), { code: "timeout" })), ms))]);
 }
 
 const col = (name) => fs.collection(db, "gruppen", group, name);
@@ -53,11 +57,33 @@ function demoWrite(name, data) {
 const toList = (obj) => Object.entries(obj).map(([id, v]) => ({ id, ...v }));
 const newId = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
+// Zeigt Datenbank-Fehler sichtbar oben auf der Seite an, statt dass die Seite leer bleibt.
+let fehlerGezeigt = false;
+export function zeigeDbFehler(err) {
+  if (fehlerGezeigt) return;
+  fehlerGezeigt = true;
+  const code = err?.code || err?.name || "unbekannt";
+  const text = code === "resource-exhausted"
+    ? "Die Datenbank hat ihr Tageslimit erreicht (kostenloser Firebase-Tarif). Ab etwa 9 Uhr morgens geht es wieder."
+    : code === "permission-denied"
+      ? "Die Datenbank verweigert den Zugriff (Regeln oder App Check in Firebase prüfen)."
+      : "Die Datenbank antwortet gerade nicht. Bitte Seite neu laden.";
+  const b = document.createElement("div");
+  b.className = "banner"; b.id = "db-fehler";
+  b.textContent = `${text} (Fehlercode: ${code})`;
+  b.style.margin = "10px 14px 0";
+  const main = document.querySelector("main");
+  if (main) main.before(b); else document.body.prepend(b);
+}
+
 // ---- Öffentliche API ----
 /** Ruft cb bei jeder Änderung mit der ganzen Liste auf. Gibt eine Abmelde-Funktion zurück. */
 export function watch(name, cb) {
   if (mode === "firebase") {
-    return fs.onSnapshot(col(name), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))));
+    return fs.onSnapshot(col(name), (snap) => cb(snap.docs.map((d) => ({ id: d.id, ...d.data() }))), (err) => {
+      console.error(`Lesen von „${name}“ fehlgeschlagen`, err);
+      zeigeDbFehler(err);
+    });
   }
   const arr = listeners.get(name) || [];
   arr.push(cb);

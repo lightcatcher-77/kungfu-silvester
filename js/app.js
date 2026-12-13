@@ -471,11 +471,13 @@ startFireworks(false);
 if (!group) {
   renderNoGroup();
 } else {
+  let startFehler = null;
   try { await initStore(group); }
-  catch (err) { console.error(err); $view.innerHTML = `<div class="banner">Verbindung zur Datenbank fehlgeschlagen. Bitte Seite neu laden.</div>`; }
+  catch (err) { console.error(err); startFehler = err; }
   const umbenannt = seedUmbenennungen(group); // setzt lokalen Namen sofort um, Datenbank danach
   showWho();
   route();
+  if (startFehler) $view.insertAdjacentHTML("afterbegin", `<div class="banner">Verbindung zur Datenbank fehlgeschlagen (${esc(startFehler.code || startFehler.message || "unbekannt")}). Die Seite läuft gerade nur lokal. Bitte später neu laden.</div>`);
   initEggs();
   seedRezepte(group);
   umbenannt.then(() => seedGaeste(group));
