@@ -560,3 +560,33 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .mb-bar { position: relative; }
 .mb-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.6); }
 @media (max-width: 520px) { .btn.ai-dish.ai-wide, .btn.ai-dish.ai-wide.busy { width: auto; padding: 0 14px; } .btn.ai-dish.ai-wide .lbl, .btn.ai-dish.ai-wide.busy .lbl { display: inline; } }
+
+/* Mahlzeiten: Hauptverantwortlich und „Ich mache mit“ */
+.resp { display: grid; gap: 6px; margin: 8px 0 10px; }
+.resp-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.resp-row.todo { border-style: dashed; }
+.resp-row.ok .resp-ic { color: var(--gold); }
+.resp-ic { color: var(--muted); display: inline-flex; }
+.resp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.resp-txt b { font-size: .8rem; color: var(--muted); font-weight: 700; }
+.resp-txt span { font-weight: 700; overflow-wrap: anywhere; }
+.resp-row.todo .resp-txt span { color: var(--muted); font-weight: 600; }
+.resp-hint { margin: 0; color: var(--muted); }
+
+/* Startseite: Checkliste der Gang */
+.gang-progress { height: 10px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; margin: 6px 0; }
+.gang-progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); border-radius: 6px; transition: width .4s; }
+.gang-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.gang-person { border: 1px solid var(--line); border-radius: 14px; padding: 8px 10px; background: var(--panel); }
+.gang-person.me { border-color: var(--gold); }
+.gang-person.done { background: rgba(76,175,99,.12); border-color: rgba(76,175,99,.5); }
+.gang-name { display: flex; align-items: center; gap: 8px; }
+.gang-name .who-ico { width: 28px; height: 28px; }
+.gang-name small { margin-left: auto; color: var(--muted); font-weight: 700; }
+.gang-punkte { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 3px; font-size: .9rem; }
+.gang-punkte li { display: flex; align-items: baseline; gap: 6px; color: var(--muted); flex-wrap: wrap; }
+.gang-punkte li .ic { align-self: center; flex: none; }
+.gang-punkte li.ok { color: var(--text); }
+.gang-punkte li.ok .ic { color: var(--bamboo); }
+.gang-punkte a { color: var(--gold-2); }
+.gang-punkte .gang-det { flex-basis: 100%; padding-left: calc(1.1em + 6px); margin-top: -2px; opacity: .85; }

@@ -1,6 +1,7 @@
 // Kalender (.ics) bauen. Reine Funktionen ohne Browser-Bezug: laufen im Browser (Export) und in Node (Live-Abo per GitHub-Job).
 import { mealsForDay, mealTitle } from "./food.js";
 import { diensteFuerTag, kochBloecke } from "./dienste.js";
+import { helferVon } from "./verantwortung.js";
 import { DAYS } from "./util.js";
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -38,7 +39,7 @@ export function buildIcsFrom(data, opts, me, extra = {}) {
   for (const d of DAYS) {
     if (opts.mahlzeiten) for (const m of mealsForDay(d.id, stored)) {
       if (!m.zeit) continue;
-      add("meal-" + m.id, `${m.art}${mealTitle(m) ? ": " + mealTitle(m) : ""}`, d.id, toMin(m.zeit), 60, { beschr: (m.koeche || []).length ? "Köche: " + m.koeche.join(", ") : "" });
+      add("meal-" + m.id, `${m.art}${mealTitle(m) ? ": " + mealTitle(m) : ""}`, d.id, toMin(m.zeit), 60, { beschr: [m.haupt && "Hauptverantwortlich: " + m.haupt, helferVon(m).length && (m.haupt ? "Machen mit: " : "Köche: ") + helferVon(m).join(", ")].filter(Boolean).join("\n") });
     }
     if (opts.dienste !== "keine") for (const x of diensteFuerTag(d.id, stored)) {
       const alle = [...x.namen, ...x.helfer];

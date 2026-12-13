@@ -2,6 +2,7 @@ import { watch, add, update, remove } from "../store.js";
 import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast, ls } from "../util.js";
 import { mealsForDay, mealTitle } from "../food.js";
 import { diensteFuerTag, kochBloecke } from "../dienste.js";
+import { teamVon } from "../verantwortung.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { dauerHtml, wireDuration } from "../dauer.js";
 
@@ -214,7 +215,7 @@ export function renderProgramm(el) {
         <div class="tl-item meal">
           <div class="tl-time">${esc(e.zeit)}</div>
           <div class="tl-body card"><h3><span data-ic='utensils'></span> ${esc(e.art || "Essen")}${mealTitle(e) ? ": " + esc(mealTitle(e)) : ""}</h3>
-          ${e.koeche?.length ? `<p class="meta">Küche: ${e.koeche.map(esc).join(", ")}</p>` : ""}</div>
+          ${teamVon(e).length ? `<p class="meta">Küche: ${teamVon(e).map(esc).join(", ")}</p>` : ""}</div>
         </div>`;
       const ende = endTime(e.zeit, e.dauer);
       return `

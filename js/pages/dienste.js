@@ -48,8 +48,9 @@ export function renderDienste(el) {
           <h3><span data-ic="${d.icon}"></span> ${esc(d.name)}</h3>
           <p class="meta">${d.zeit ? esc(d.zeit) + " Uhr · " : ""}${d.n} ${d.n === 1 ? "Person" : "Personen"} · <small>${esc(d.hinweis)}</small></p>
         </div></div>
-        ${plan ? `<div class="chips dienst-chips">${d.namen.map((n) => `<button type="button" class="chip ${n === me ? "on" : ""}" data-chip="${esc(n)}">${esc(n)}</button>`).join("") || `<small class="muted">noch niemand</small>`}</div>` : ""}
-        ${d.helfer.length ? `<p class="meta"><small>Dazu eingetragen (Essensplan, „Ich mache mit“): ${d.helfer.map(esc).join(", ")}</small></p>` : ""}
+        ${d.team ? `<div class="chips dienst-chips">${d.namen.map((n) => `<span class="chip ${n === me ? "on" : ""}">${esc(n)}</span>`).join("")}</div>
+        <p class="meta"><small>Übernimmt das Team aus dem <a href="#essen">Essensplan</a> (Hauptverantwortlich und „Ich mache mit“), deshalb wird hier niemand gewürfelt.</small></p>` : plan ? `<div class="chips dienst-chips">${d.namen.map((n) => `<button type="button" class="chip ${n === me ? "on" : ""}" data-chip="${esc(n)}">${esc(n)}</button>`).join("") || `<small class="muted">noch niemand</small>`}</div>` : ""}
+        ${d.helfer.length ? `<p class="meta"><small>Dazu aus dem Essensplan (Hauptverantwortlich oder „Ich mache mit“): ${d.helfer.map(esc).join(", ")}</small></p>` : ""}
         ${picking && picking.id === d.id ? `<div class="pick-box"><p class="meta">Wer soll statt <b>${esc(picking.name)}</b> ran? Wer an dem Tag schon einen Dienst hat, tauscht mit.</p>
           <div class="chips">${ns.filter((n) => n !== picking.name && !d.namen.includes(n)).map((n) => `<button type="button" class="chip" data-new="${esc(n)}">${esc(n)}</button>`).join("")}<button type="button" class="chip" data-cancel>Abbrechen</button></div></div>` : ""}
       </article>`).join("");

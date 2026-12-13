@@ -2,7 +2,8 @@ import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
 import { ersetzeName, findeAlias } from "./personen.js";
 import { meineDienste } from "./dienste.js";
 import { downloadIcs, feedToken, personSlug } from "./ics.js";
-import { allMeals, mealTitle } from "./food.js";
+import { allMeals, mealTitle, GROUP_SIZE } from "./food.js";
+import { checkliste, dauergaeste, verantwortungsMahlzeiten, helferVon, teamVon, MIN_HELFER } from "./verantwortung.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
@@ -227,6 +228,7 @@ function renderStart(el) {
     </section>
     <section class="card" id="next"><h3>Als Nächstes</h3><p class="muted">Lädt …</p></section>
     <section class="card" id="mine"></section>
+    <section class="card gang-check" id="gang"></section>
     <section class="card dojo" id="dojo">
       <h3>Das Dojo der Gang</h3>
       <p class="muted"><small>${MASTERS.length} Meister, ${MASTERS.length} Stile. Tipp sie an, jeder hat etwas zu sagen.</small></p>
@@ -283,7 +285,7 @@ function renderStart(el) {
 
 // Übersicht auf der Startseite: nächste Termine und eigene Aufgaben
 function watchOverview(el) {
-  const data = { programm: [], mahlzeiten: [], einkauf: [], ideen: [] };
+  const data = { programm: [], mahlzeiten: [], einkauf: [], ideen: [], leute: [] };
   const ts = (tag, zeit) => {
     if (!zeit) return null;
     const [h, m] = zeit.split(":").map(Number);
@@ -303,21 +305,59 @@ function watchOverview(el) {
       ? `<ul class="tx">${events.map((e) => `<li><b>${dayShort(e.tag)} ${e.t.toTimeString().slice(0, 5)}</b> ${ic(e.icon)} ${esc(e.titel)}</li>`).join("")}</ul>`
       : `<p class="muted">Noch nichts geplant. Schau bei den <a href="#ideen">Ideen</a> vorbei.</p>`);
     const me = myName();
-    const kochen = allMeals(data.mahlzeiten).filter((m) => (m.koeche || []).includes(me));
+    const kochen = allMeals(data.mahlzeiten).filter((m) => teamVon(m).includes(me));
+    const rolle = (m) => (m.haupt === me ? "hauptverantwortlich" : m.haupt ? "machst mit" : "");
     const kaufen = data.einkauf.filter((i) => i.wer === me && !i.erledigt && !i.vorhanden && !i.entfernt);
     const orga = data.programm.filter((p) => p.verantwortlich === me);
     const $m = el.querySelector("#mine");
     if (!$m) return;
     const parts = [];
-    if (kochen.length) parts.push(`<li><span data-ic="chef-hat"></span> Du kochst: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)})`).join(", ")}</li>`);
+    if (kochen.length) parts.push(`<li><span data-ic="chef-hat"></span> Essen: ${kochen.map((m) => `${esc(m.art)} (${dayShort(m.tag)}${rolle(m) ? ", " + rolle(m) : ""})`).join(", ")}</li>`);
     const dienste = meineDienste(me, data.mahlzeiten);
     if (dienste.length) parts.push(`<li><span data-ic="list-checks"></span> Deine Dienste: ${dienste.map((d) => `${esc(d.name)} (${dayShort(d.tag)}${d.zeit ? " " + esc(d.zeit) : ""})`).join(", ")} · <a href="#dienste">Plan</a></li>`);
     if (kaufen.length) parts.push(`<li><span data-ic="shopping-bag"></span> Du kaufst noch ${kaufen.length} Sache${kaufen.length > 1 ? "n" : ""} · <a href="#einkauf">Liste</a></li>`);
     if (orga.length) parts.push(`<li><span data-ic="user"></span> Du organisierst: ${orga.map((p) => esc(p.titel)).join(", ")}</li>`);
     $m.innerHTML = `<h3>Deine Aufgaben</h3>` + (parts.length ? `<ul class="tx">${parts.join("")}</ul>` : `<p class="muted">Gerade nichts. Genieß die Ruhe, junger Meister.</p>`);
+    drawGang(el.querySelector("#gang"), data);
   };
   const us = Object.keys(data).map((k) => watch(k, (l) => { data[k] = l; draw(); }));
   return () => us.forEach((u) => u());
+}
+
+// Checkliste der Gang auf der Startseite: Jeder, der die ganze Zeit da ist, schlägt mindestens einen Programmpunkt vor,
+// ist bei einer Mahlzeit hauptverantwortlich und hilft bei einer anderen mit. Abgehakt wird automatisch aus den Daten.
+const PUNKTE = [
+  { ic: "lightbulb", text: "Programmpunkt vorgeschlagen", href: "#ideen" },
+  { ic: "crown", text: "Hauptverantwortlich bei einer Mahlzeit", href: "#essen" },
+  { ic: "hand-helping", text: "Bei einer Mahlzeit mitgeholfen", href: "#essen" },
+];
+function drawGang($g, data) {
+  if (!$g) return;
+  const me = myName(), leute = dauergaeste(data.leute);
+  const meals = verantwortungsMahlzeiten(data.mahlzeiten);
+  const zeilen = leute.map((p) => ({ p, c: checkliste(p.name, data) }));
+  const fehlend = Math.max(0, GROUP_SIZE - leute.length);
+  const gesamt = GROUP_SIZE * PUNKTE.length;
+  const erledigt = zeilen.reduce((s, z) => s + z.c.punkte.filter(Boolean).length, 0);
+  const pct = Math.round((Math.min(erledigt, gesamt) / gesamt) * 100);
+  const mitHaupt = meals.filter((m) => m.haupt).length, mitHelfer = meals.filter((m) => helferVon(m).length >= MIN_HELFER).length;
+  const detail = (c, i) => i === 0 ? c.vorschlaege.map((x) => x.titel).filter(Boolean).slice(0, 2).join(", ")
+    : (i === 1 ? c.haupt : c.hilft).map((m) => `${m.art} ${dayShort(m.tag)}`).join(", ");
+  $g.innerHTML = `
+    <h3><span data-ic="list-checks"></span> Checkliste der Gang</h3>
+    <p class="muted"><small>Für alle, die die ganze Zeit da sind: mindestens ein Programmpunkt, einmal hauptverantwortlich und einmal mithelfen beim Essen (Snacks zählen nicht). Hakt sich von selbst ab.</small></p>
+    <div class="gang-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${gesamt}" aria-valuenow="${erledigt}"><i style="width:${pct}%"></i></div>
+    <p class="meta"><b>${erledigt} von ${gesamt}</b> Haken · Mahlzeiten mit Hauptverantwortlichem ${mitHaupt} von ${meals.length}, mit Helfer ${mitHelfer} von ${meals.length}</p>
+    <ul class="gang-list">${zeilen.map(({ p, c }) => `
+      <li class="gang-person ${p.name === me ? "me" : ""} ${c.punkte.every(Boolean) ? "done" : ""}">
+        <div class="gang-name">${figurImg(p.figur, "who-ico")} <b>${esc(p.name)}</b><small>${c.punkte.filter(Boolean).length}/3</small></div>
+        <ul class="gang-punkte">${PUNKTE.map((k, i) => `
+          <li class="${c.punkte[i] ? "ok" : ""}"><span data-ic="${c.punkte[i] ? "circle-check" : "circle"}"></span>
+            ${p.name === me && !c.punkte[i] ? `<a href="${k.href}">${k.text}</a>` : esc(k.text)}${c.punkte[i] && detail(c, i) ? ` <small class="gang-det">${esc(detail(c, i))}</small>` : ""}</li>`).join("")}
+        </ul>
+      </li>`).join("")}
+    </ul>
+    ${fehlend ? `<p class="muted"><small>${fehlend === 1 ? "Eine Person fehlt" : `${fehlend} Personen fehlen`} noch in der Liste. Sie erscheinen, sobald sie die Seite einmal mit ihrem Namen öffnen.</small></p>` : ""}`;
 }
 
 const appVersion = () => (document.querySelector('script[src*="js/app.js"]')?.src.match(/v=([a-z0-9]+)/) || [])[1] || "unbekannt";

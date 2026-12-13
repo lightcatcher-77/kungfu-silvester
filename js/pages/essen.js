@@ -4,6 +4,7 @@ import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIn
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
+import { brauchtHaupt, helferVon, hauptRolle, MIN_HELFER } from "../verantwortung.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -54,7 +55,10 @@ export function renderEssen(el) {
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
           ${bf || (lunch && !m.gericht && !m.rezeptId) ? "" : `<label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>`}
         </div>
-        <label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>
+        ${m.neu || brauchtHaupt(m) ? `<label>Hauptverantwortlich <small class="muted">(genau eine Person)</small><select name="haupt"><option value="">noch frei</option>
+          ${[...new Set([...leute.filter((p) => !p._marker && p.name && p.dabei !== false).map((p) => p.name), m.haupt].filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((n) => `<option ${n === m.haupt ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+        <label>Machen mit <small class="muted">(Namen mit Komma, mindestens ${MIN_HELFER})</small><input name="koeche" value="${esc(helferVon(m).join(", "))}"></label>`
+        : `<label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>`}
         <label>Notiz<textarea name="notiz" rows="2">${esc(m.notiz)}</textarea></label>
         <div class="actions">
           ${!m.neu ? `<button class="btn ghost danger" type="button" id="hide">${m.standard ? "Mahlzeit streichen" : "Löschen"}</button>` : ""}
@@ -72,7 +76,8 @@ export function renderEssen(el) {
       const data = {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
         rezeptId: f.rezeptId?.value || "", gericht: f.gericht?.value.trim() || (r ? r.name : ""),
-        portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
+        portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art),
+        ...(f.haupt ? { haupt: f.haupt.value } : {}), koeche: lines(f.koeche.value).filter((n) => !f.haupt || n !== f.haupt.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
         ...(mbSlot ? { mitbring: !!f.mitbring.checked } : {}),
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
@@ -128,6 +133,20 @@ export function renderEssen(el) {
     const me = myName();
     const wishOf = (k) => stored.filter((x) => x.typ === k).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);
     const mitb = stored.filter((x) => x.typ === "mitbring");
+    // Hauptverantwortlich (eine Person) und „Ich mache mit“ (mindestens eine), bei allen Mahlzeiten außer Snacks
+    const resp = (m) => {
+      const h = m.haupt || "", hel = helferVon(m), ich = h === me, dabei = hel.includes(me);
+      const hBtn = ich ? `<button class="btn small" data-act="haupt" type="button" title="Tippen gibt die Hauptverantwortung wieder frei"><span data-ic="check"></span> Du</button>`
+        : h ? `<button class="btn small ghost" data-act="haupt" type="button">Übernehmen</button>`
+        : `<button class="btn small primary" data-act="haupt" type="button">Ich übernehme</button>`;
+      const mBtn = ich ? "" : `<button class="btn small ${dabei ? "" : "ghost"}" data-act="cook" type="button">${dabei ? "<span data-ic='check'></span> Ich mache mit" : "Ich mache mit"}</button>`;
+      return `
+        <div class="resp">
+          <div class="resp-row ${h ? "ok" : "todo"}"><span class="resp-ic" data-ic="crown"></span><div class="resp-txt"><b>Hauptverantwortlich</b><span>${h ? esc(h) : "noch frei"}</span></div>${hBtn}</div>
+          <div class="resp-row ${hel.length >= MIN_HELFER ? "ok" : "todo"}"><span class="resp-ic" data-ic="hand-helping"></span><div class="resp-txt"><b>Machen mit</b><span>${hel.length ? hel.map(esc).join(", ") : `noch niemand, mindestens ${MIN_HELFER}`}</span></div>${mBtn}</div>
+          <p class="resp-hint"><small>Hauptverantwortlich ${esc(hauptRolle(m))}.${buffetKind(m.art) && !m.gericht && !m.rezeptId ? " Sind es zusammen 2 Leute, übernehmen sie den Vorbereitungs-Dienst, dafür wird dann niemand gewürfelt." : ""}</small></p>
+        </div>`;
+    };
     $list.innerHTML = meals.map((m) => {
       if (isMitbring(m)) {
         const n = groupSize(m.tag, m.art), meine = mitb.filter((x) => x.von === me);
@@ -140,6 +159,7 @@ export function renderEssen(el) {
             <p class="meta">Jeder bringt ${MITBRING.min} bis ${MITBRING.max} Sachen mit · ${mitb.length} eingetragen (mindestens ${n * MITBRING.min}, gern bis zu ${n * MITBRING.max})${meine.length ? ` · Du: ${meine.map((x) => esc(x.name)).join(", ")}` : ""}</p>
           </div>
         </div>
+        ${brauchtHaupt(m) ? resp(m) : ""}
         <p class="muted"><small>Tragt auf der Buffet-Seite ein, was ihr mitbringt, damit nichts doppelt kommt. Eingekauft wird nur, was dort einen Haken bei „Zentral einkaufen“ hat.</small></p>
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
         <div class="idea-actions"><a class="btn small" href="#buffet"><span data-ic="gift"></span> ${meine.length >= MITBRING.min ? "Buffet ansehen" : "Ich bringe mit"}</a><button class="btn small ghost" data-act="edit" type="button">Zeit ändern</button></div>
@@ -155,10 +175,11 @@ export function renderEssen(el) {
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.selbst ? `${esc(cfg.wort)}: macht jeder selbst` : `${esc(cfg.wort)}-Buffet`}</h3>
-            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${wishNames.length ? ` · Beliebt: ${wishNames.map(esc).join(", ")}` : ""}</p>
+            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : ""}${wishNames.length ? `Beliebt: ${wishNames.map(esc).join(", ")}` : ""}</p>
           </div>
-          <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich mache mit" : "Ich mache mit"}</button>
+          ${brauchtHaupt(m) ? "" : `<button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich mache mit" : "Ich mache mit"}</button>`}
         </div>
+        ${brauchtHaupt(m) ? resp(m) : ""}
         <p class="muted"><small>Dafür gibt es keine Rezepte. Was auf den Tisch kommt, wünscht und votet ihr auf der ${esc(cfg.wort)}-Seite, die Mengen werden daraus berechnet.</small></p>
         <div class="idea-actions"><a class="btn small" href="#${cfg.route}"><span data-ic="${kind === "mittag" ? "sandwich" : "coffee"}"></span> ${esc(cfg.wort)} planen</a><button class="btn small ghost" data-act="edit" type="button">Zeit und Helfer ändern</button></div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
@@ -174,10 +195,11 @@ export function renderEssen(el) {
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${m.gericht || r ? ` · ${fmtNum(mealPortions(m))} Portionen` : ""}</p>
+            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? `${fmtNum(mealPortions(m))} Portionen` : ""}</p>
           </div>
-          <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>
+          ${brauchtHaupt(m) ? "" : `<button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>`}
         </div>
+        ${brauchtHaupt(m) ? resp(m) : ""}
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
         ${r ? `<details><summary>Zutaten für ${fmtNum(mealPortions(m))} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
@@ -199,6 +221,15 @@ export function renderEssen(el) {
       const on = !(m.koeche || []).includes(myName());
       if (!stored.some((s) => s.id === m.id)) await set("mahlzeiten", m.id, { tag: m.tag, art: m.art, zeit: m.zeit || "", koeche: [] });
       await toggleInList("mahlzeiten", m.id, "koeche", myName(), on);
+    }
+    else if (b.dataset.act === "haupt") {
+      const me = myName();
+      if (m.haupt === me) { await set("mahlzeiten", m.id, { ...basis(m), haupt: "" }); toast("Hauptverantwortung wieder frei"); return; }
+      if (m.haupt && !confirm(`${m.haupt} ist bei „${m.art}“ hauptverantwortlich. Möchtest du übernehmen? ${m.haupt} macht dann weiter mit.`)) return;
+      // Die bisherige Hauptperson bleibt als Helfer dabei, man selbst ist nicht gleichzeitig Helfer
+      const koeche = [...new Set([...(m.koeche || []).filter((n) => n !== me), ...(m.haupt ? [m.haupt] : [])])];
+      await set("mahlzeiten", m.id, { ...basis(m), haupt: me, koeche });
+      toast(`Du bist hauptverantwortlich für ${m.art}`);
     }
   });
 
