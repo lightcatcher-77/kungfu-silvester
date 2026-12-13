@@ -1,6 +1,6 @@
 // Datenschicht: Firestore, wenn konfiguriert, sonst Demo-Modus mit localStorage.
 // Alle Daten liegen unter gruppen/<code>/<sammlung>/<dokument>.
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, appCheckSiteKey } from "./firebase-config.js";
 
 export const FB = "https://www.gstatic.com/firebasejs/12.6.0/";
 let mode = "demo";
@@ -24,6 +24,12 @@ export async function initStore(groupCode) {
   ]);
   const app = initializeApp(firebaseConfig);
   fbApp = app;
+  if (appCheckSiteKey) {
+    try {
+      const { initializeAppCheck, ReCaptchaV3Provider } = await import(FB + "firebase-app-check.js");
+      initializeAppCheck(app, { provider: new ReCaptchaV3Provider(appCheckSiteKey), isTokenAutoRefreshEnabled: true });
+    } catch (err) { console.warn("App Check nicht gestartet:", err); }
+  }
   await auth.signInAnonymously(auth.getAuth(app));
   db = firestore.initializeFirestore(app, {
     localCache: firestore.persistentLocalCache({ tabManager: firestore.persistentMultipleTabManager() }),

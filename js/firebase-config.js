@@ -8,3 +8,7 @@ export const firebaseConfig = {
   messagingSenderId: "983306467905",
   appId: "1:983306467905:web:5e217a84edd39426d524c0",
 };
+
+// Optional: reCAPTCHA-v3-Websiteschlüssel für Firebase App Check (schützt die KI vor Missbrauch).
+// Leer lassen, solange App Check für Firebase AI Logic nicht erzwungen wird.
+export const appCheckSiteKey = "";
