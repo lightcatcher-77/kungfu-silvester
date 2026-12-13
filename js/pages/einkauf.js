@@ -24,8 +24,8 @@ function pretty(menge, einheit) {
 }
 
 // ---- Einkaufsplanung: zwei Einkäufe ----
-// Einkauf 1 vor Silvester deckt den Silvesterabend, Neujahr (Läden zu) und standardmäßig das Frühstück am 02.01. ab.
-// Einkauf 2 am Sa 02.01. deckt alles danach ab. Das Frühstück am 02.01. lässt sich umschalten (Dokument "einkauf-plan").
+// Einkauf 1 vor Silvester deckt Silvesterabend bis Neujahr ab (am 01.01. haben die Läden zu, also auch Fr Mittag/Abend).
+// Einkauf 2 am Sa 02.01. deckt ab Sa Frühstück alles ab. Das Frühstück am 02.01. lässt sich in Einkauf 1 holen (Dokument "einkauf-plan", saFruehIn1).
 export const PLAN_ID = "einkauf-plan";
 export const TRIPS = [
   { nr: 1, titel: "Einkauf 1", wann: "vor Silvester", datum: "2026-12-30" },
@@ -33,7 +33,7 @@ export const TRIPS = [
 ];
 export function tripOf(tag, art, plan = {}) {
   if (!tag || tag < "2027-01-02") return 1;
-  if (tag === "2027-01-02" && isBreakfast(art)) return plan.saFruehIn2 ? 2 : 1;
+  if (tag === "2027-01-02" && isBreakfast(art)) return plan.saFruehIn1 ? 1 : 2;
   return 2;
 }
 // Was nicht lange hält: Brot, Fleisch, empfindliches Obst/Gemüse
@@ -177,12 +177,12 @@ export function renderEinkauf(el) {
     };
     const shown = trip ? TRIPS.filter((t) => t.nr === trip) : TRIPS;
     $head.innerHTML = shown.map(box).join("") + `
-      <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn2 ? "Einkauf 2" : "Einkauf 1"}</b>
-        <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn2 ? "lieber aus Einkauf 1" : "lieber aus Einkauf 2"}</button></p>`;
+      <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn1 ? "Einkauf 1" : "Einkauf 2"}</b>
+        <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn1 ? "lieber aus Einkauf 2" : "lieber aus Einkauf 1 (falls erst nach dem Frühstück eingekauft wird)"}</button></p>`;
   }
   $head.addEventListener("click", async (e) => {
     if (!e.target.closest("[data-plan]")) return;
-    await set("einkauf", PLAN_ID, { typ: "plan", saFruehIn2: !plan().saFruehIn2 });
+    await set("einkauf", PLAN_ID, { typ: "plan", saFruehIn1: !plan().saFruehIn1 });
   });
 
   function draw() {
