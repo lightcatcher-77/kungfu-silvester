@@ -559,3 +559,4 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .mb-zbox .btn.ai-dish .lbl { display: inline !important; }
 .mb-bar { position: relative; }
 .mb-bar i { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(255,255,255,.6); }
+@media (max-width: 520px) { .btn.ai-dish.ai-wide, .btn.ai-dish.ai-wide.busy { width: auto; padding: 0 14px; } .btn.ai-dish.ai-wide .lbl, .btn.ai-dish.ai-wide.busy .lbl { display: inline; } }

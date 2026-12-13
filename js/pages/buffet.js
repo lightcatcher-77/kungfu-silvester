@@ -5,10 +5,17 @@ import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
 import { parseIngredient, formatIngredient, fmtNum, GROUP_SIZE, GAESTE, MAX_GROUP } from "../food.js";
-import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
+import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, clampSat, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
 import { burst } from "../fireworks.js";
+import { aiAvailable, generatePortion } from "../ai.js";
 
 const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+const satOptions = (v) => {
+  const levels = SAT_LEVELS.some((s) => s.v === v) ? SAT_LEVELS : [...SAT_LEVELS, { v, label: satLabel(v) }].sort((a, b) => a.v - b.v);
+  return levels.map((s) => `<option value="${s.v}" ${s.v === v ? "selected" : ""}>${s.label} (${fmtNum(s.v)})</option>`).join("");
+};
+// Zutaten ohne Menge (z. B. nur „Skyr“) oder gar keine: dann bietet die Karte die KI an
+const mengenFehlen = (w) => !(w.zutaten || []).length || (w.zutaten || []).some((z) => !z.menge);
 const portionText = (it) => (it.zutaten || []).map((z) => formatIngredient(z, 1)).join(", ");
 
 const TEXTE = {
@@ -49,7 +56,8 @@ function renderBuffet(kind, el) {
       <ul>
         <li>Jede Person hat pro Mahlzeit ein Sättigungs-Budget von 1,0 („angenehm satt“).</li>
         <li>Das Budget teilt sich gleichmäßig auf alles auf, wofür sie gestimmt hat. Wer für zwei Dinge stimmt, bekommt von jedem ein halbes Budget und isst deshalb weniger davon, als wenn es nur eines gäbe.</li>
-        <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht.</li>
+        <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht. Eine Portion kann bis zu 1,0 sättigen, also allein satt machen.</li>
+        <li>Wenn du nicht weißt, wie viel Gramm von was in eine Portion gehört (z. B. Haferflocken mit Skyr und Hafermilch), tippe beim Gericht auf „Mengen mit KI ergänzen“.</li>
         <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
         <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.length ? ", dazu " + GAESTE.map((g) => esc(g.name) + " " + (g.hinweis ? esc(g.hinweis) + ((g.morgens || []).length ? ", beim Mittagessen dann nicht mitgezählt" : (g.abends || []).length ? ", hier also nicht mitgezählt" : "") : "am " + g.tage.map(dayShort).map(esc).join(" und "))).join(", ") : ""}). Alle bekommen volle Portionen.</li>
         <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
@@ -83,7 +91,7 @@ function renderBuffet(kind, el) {
     } else if (e.target.closest("#own")) { editing = { neu: true }; showForm(); }
   });
 
-  function showForm() {
+  function showForm(autoKi = false) {
     const w = editing, tage = w.tage?.length ? w.tage : DAYS;
     $slot.innerHTML = `
       <form class="card form" id="f">
@@ -91,21 +99,43 @@ function renderBuffet(kind, el) {
         <label>Name<input name="name" required maxlength="60" value="${esc(w.name)}" placeholder="${T.beispiel}"></label>
         <label>Zutaten für 1 Portion <small class="muted">(eine pro Zeile, z. B. ${T.zeile})</small>
           <textarea name="zutaten" rows="4">${esc((w.zutaten || []).map((z) => formatIngredient(z, 1)).join("\n"))}</textarea></label>
-        <label>Wie sättigend ist 1 Portion?
-          <select name="sat">${SAT_LEVELS.map((s) => `<option value="${s.v}" ${s.v === (Number(w.sat) || 0.3) ? "selected" : ""}>${s.label} (${fmtNum(s.v)})</option>`).join("")}</select></label>
+        <p><button class="btn small ai-dish ai-wide" type="button" id="ai"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ergänzen</span></button></p>
+        <p class="muted"><small>Die KI schlägt für den Namen und die Zutaten oben Gramm und Milliliter für 1 Person vor und schätzt, wie satt das macht. Du kannst alles danach noch ändern.</small></p>
+        <p class="ai-status muted" id="ai-status" aria-live="polite"></p>
+        <label>Wie sättigend ist 1 Portion? <small class="muted">(1 = macht allein satt)</small>
+          <select name="sat">${satOptions(clampSat(w.sat))}</select></label>
         <fieldset class="chips"><legend>An welchen Tagen?</legend>
           ${DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d}" ${tage.includes(d) ? "checked" : ""}> ${esc(dayShort(d))}</label>`).join("")}
         </fieldset>
         <div class="actions"><button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
       </form>`;
     const f = $slot.querySelector("#f");
-    f.name.focus();
+    const $b = f.querySelector("#ai"), $s = f.querySelector("#ai-status");
+    let busy = false;
+    const ki = async () => {
+      const name = f.name.value.trim();
+      if (busy) return;
+      if (!name) { $s.textContent = "Erst oben den Namen eintragen, z. B. „Haferflocken mit Skyr und Hafermilch“."; return; }
+      if (!aiAvailable()) { $s.classList.add("err"); $s.textContent = "Die KI ist hier gerade nicht verfügbar. Trag die Mengen einfach selbst ein."; return; }
+      busy = true; $b.disabled = true; $b.classList.add("busy"); $b.querySelector(".lbl").textContent = "Koch-Panda rechnet …"; $s.classList.remove("err"); $s.textContent = "";
+      try {
+        const r = await generatePortion(name, lines(f.zutaten.value), kind);
+        if (!f.isConnected) return;
+        f.zutaten.value = r.zutaten.map((z) => formatIngredient(parseIngredient(z), 1)).join("\n");
+        f.sat.innerHTML = satOptions(r.sat);
+        $s.innerHTML = `<span data-ic="check"></span> KI-Vorschlag eingetragen: 1 Portion macht etwa ${Math.round(r.sat * 100)} % satt.${r.hinweis ? " " + esc(r.hinweis) : ""} Prüfen, bei Bedarf ändern und dann auf Speichern tippen.`;
+      } catch (err) {
+        console.error(err); $s.classList.add("err"); $s.textContent = "Die KI ist gerade nicht erreichbar. Trag die Mengen selbst ein oder versuch es gleich noch mal.";
+      } finally { busy = false; $b.disabled = false; $b.classList.remove("busy"); $b.querySelector(".lbl").textContent = "Mengen mit KI ergänzen"; }
+    };
+    $b.addEventListener("click", ki);
+    if (autoKi) ki(); else f.name.focus();
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const picked = [...f.querySelectorAll("[name=tage]:checked")].map((c) => c.value);
       const data = {
-        name: f.name.value.trim(), sat: Number(f.sat.value) || 0.3, tage: picked.length ? picked : DAYS,
+        name: f.name.value.trim(), sat: clampSat(f.sat.value), tage: picked.length ? picked : DAYS,
         zutaten: lines(f.zutaten.value).map(parseIngredient),
       };
       if (w.neu) await create(data); else await set("mahlzeiten", w.id, data);
@@ -127,7 +157,7 @@ function renderBuffet(kind, el) {
           <div>
             <h3>${esc(w.name)}</h3>
             <p class="meta">1 Portion: ${esc(portionText(w))}</p>
-            <p class="meta">macht etwa ${Math.round((Number(w.sat) || 0.3) * 100)} % satt (${esc(satLabel(Number(w.sat) || 0.3))}) · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
+            <p class="meta">macht etwa ${Math.round(clampSat(w.sat) * 100)} % satt (${esc(satLabel(clampSat(w.sat)))}) · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
           </div>
           <div class="votes">
             <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
@@ -140,6 +170,7 @@ function renderBuffet(kind, el) {
         </div>
         ${w.stimmen?.length || w.dagegen?.length ? `<p class="meta">${[w.stimmen?.length ? "Dafür: " + w.stimmen.map(esc).join(", ") : "", w.dagegen?.length ? "Nicht mitgezählt: " + w.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         <div class="idea-actions">
+          ${mengenFehlen(w) ? `<button class="btn small ai-dish ai-wide" data-act="ki" type="button"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ergänzen</span></button>` : ""}
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>
         </div>
@@ -161,6 +192,7 @@ function renderBuffet(kind, el) {
       await toggleInList("mahlzeiten", w.id, "dagegen", myName(), on);
       if (on && (w.stimmen || []).includes(myName())) await toggleInList("mahlzeiten", w.id, "stimmen", myName(), false);
     } else if (b.dataset.act === "edit") { editing = w; showForm(); }
+    else if (b.dataset.act === "ki") { editing = w; showForm(true); }
     else if (b.dataset.sure) { await remove("mahlzeiten", w.id); toast("Entfernt"); }
     else { b.dataset.sure = "1"; b.textContent = "Wirklich entfernen?"; }
   });
