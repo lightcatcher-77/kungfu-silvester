@@ -68,8 +68,9 @@ export function tageStatus(kind, stored) {
   return cfg.days.map((day) => {
     const m = mealsForDay(day, stored).find((x) => cfg.match(x.art));
     if (!m) return { day, status: "keins" };
+    if (m.selbst) return { day, status: "selbst", id: m.id };
     if (m.gericht || m.rezeptId) return { day, status: "gericht", gericht: m.gericht || "Gericht aus dem Essensplan" };
-    return { day, status: "buffet" };
+    return { day, status: "buffet", id: m.id };
   });
 }
 export const aktiveTage = (kind, stored) => tageStatus(kind, stored).filter((t) => t.status === "buffet").map((t) => t.day);

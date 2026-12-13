@@ -190,10 +190,15 @@ function renderBuffet(kind, el) {
   function drawStatus() {
     const st = tageStatus(kind, docs);
     $status.innerHTML = `<section class="card"><h3>An diesen Tagen</h3>` + st.map((t) => `<p class="meta"><b>${esc(dayShort(t.day))}</b>: ` + (
-      t.status === "buffet" ? "Buffet, wird hier gerechnet" :
+      t.status === "buffet" ? `Buffet, wird hier gerechnet <button class="linkbtn" type="button" data-selbst="${esc(t.id)}" data-on="1">macht jeder selbst</button>` :
+      t.status === "selbst" ? `nicht zentral, jeder macht selbst. Wird nicht gerechnet und nicht eingekauft. <button class="linkbtn" type="button" data-selbst="${esc(t.id)}" data-on="">doch zentral</button>` :
       t.status === "gericht" ? `schon geplant: ${esc(t.gericht)}. Dafür rechnet diese Seite nichts, damit nichts doppelt gekauft wird. <a href="#essen">Zum Essensplan</a>` :
       `kein ${esc(W)} im Essensplan`) + `</p>`).join("") + `</section>`;
   }
+  $status.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-selbst]"); if (!b) return;
+    await set("mahlzeiten", b.dataset.selbst, { selbst: !!b.dataset.on });
+  });
   const draw = () => { drawStatus(); drawQuick(); drawWishes(); drawResult(); };
   const us = [
     watch("mahlzeiten", (l) => { docs = l; draw(); }),

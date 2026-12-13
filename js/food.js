@@ -8,7 +8,7 @@ export const TAGS = { vegetarisch: '<span data-ic="sprout"></span> vegetarisch',
 export const DEFAULT_SLOTS = [
   { tag: "2026-12-31", art: "Abendessen", zeit: "19:00" },
   { tag: "2026-12-31", art: "Mitternachtssnack", zeit: "00:30" },
-  { tag: "2027-01-01", art: "Katerfrühstück / Brunch", zeit: "11:00" },
+  { tag: "2027-01-01", art: "Katerfrühstück / Brunch", zeit: "11:00", selbst: true }, // macht jeder selbst (Daniel, 13.12.), umschaltbar auf der Frühstücksseite
   { tag: "2027-01-01", art: "Abendessen", zeit: "19:00" },
   { tag: "2027-01-01", art: "Snacks", zeit: "" },
   { tag: "2027-01-02", art: "Frühstück", zeit: "09:30" },

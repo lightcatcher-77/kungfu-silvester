@@ -154,7 +154,7 @@ export function renderEssen(el) {
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
-            <h3>${esc(cfg.wort)}-Buffet</h3>
+            <h3>${m.selbst ? `${esc(cfg.wort)}: macht jeder selbst` : `${esc(cfg.wort)}-Buffet`}</h3>
             <p class="meta">${m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") : "Noch kein Koch"}${wishNames.length ? ` · Beliebt: ${wishNames.map(esc).join(", ")}` : ""}</p>
           </div>
           <button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich mache mit" : "Ich mache mit"}</button>
