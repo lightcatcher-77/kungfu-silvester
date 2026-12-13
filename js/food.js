@@ -168,3 +168,5 @@ export function mitbringDoppelt(name, items, ohneId) {
   if (k.length < 3) return [];
   return items.filter((i) => i.id !== ohneId && (() => { const o = mitbringKey(i.name); return o.length >= 3 && (o === k || (Math.min(o.length, k.length) >= 5 && (o.includes(k) || k.includes(o)))); })());
 }
+/** Portionen für ein zentral eingekauftes Buffet-Gericht mit Rezept (Standard: halbe Gruppe am Silvesterabend). */
+export const mitbringPortionen = (i) => Number(i?.portionen) || Math.ceil(groupSize(MITBRING.tag, MITBRING.art) / 2);

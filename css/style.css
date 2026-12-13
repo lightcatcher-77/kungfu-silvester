@@ -542,3 +542,7 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .mb-acts { display: flex; gap: 6px; flex-shrink: 0; }
 .fr-item.mine { border-color: rgba(245,197,66,.45); }
 .mb-toggle { margin-bottom: 4px; white-space: normal; }
+.mb-zbox { border-left: 3px solid rgba(245,197,66,.4); padding-left: 12px; display: grid; gap: 10px; }
+.mb-zbox[hidden], .mb-zbox [hidden] { display: none !important; }
+.mb-zbox .btn.ai-dish { width: auto; padding: 0 14px; }
+.mb-zbox .btn.ai-dish .lbl { display: inline !important; }

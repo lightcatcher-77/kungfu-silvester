@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring } from "../food.js";
+import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring, mitbringPortionen } from "../food.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -36,6 +36,21 @@ function buildAuto(meals, rezepte, leute = []) {
       const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
       e.menge += menge;
       const label = `${r.name} (${dayShort(m.tag)})`;
+      if (!e.fuer.includes(label)) e.fuer.push(label);
+      map.set(id, e);
+    }
+  }
+  // Silvester-Buffet: was zentral eingekauft wird (Rezept skaliert oder selbst eingetragene Gesamtmengen)
+  for (const i of meals.filter((m) => m.typ === "mitbring" && m.zentral)) {
+    const r = i.rezeptId && rezepte.find((x) => x.id === i.rezeptId);
+    const zut = r ? r.zutaten || [] : i.zutaten || [];
+    const factor = r ? mitbringPortionen(i) / (r.portionen || 1) : 1;
+    for (const z of zut) {
+      const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
+      const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
+      const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
+      e.menge += menge;
+      const label = `${i.name} (Silvester-Buffet)`;
       if (!e.fuer.includes(label)) e.fuer.push(label);
       map.set(id, e);
     }
