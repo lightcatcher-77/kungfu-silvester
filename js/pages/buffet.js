@@ -51,7 +51,7 @@ function renderBuffet(kind, el) {
         <li>Das Budget teilt sich gleichmäßig auf alles auf, wofür sie gestimmt hat. Wer für zwei Dinge stimmt, bekommt von jedem ein halbes Budget und isst deshalb weniger davon, als wenn es nur eines gäbe.</li>
         <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht.</li>
         <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
-        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.length ? ", dazu " + GAESTE.map((g) => esc(g.name) + " " + (g.hinweis ? esc(g.hinweis) + ", beim Mittagessen dann nicht mitgezählt" : "am " + g.tage.map(dayShort).map(esc).join(" und "))).join(", ") : ""}). Alle bekommen volle Portionen.</li>
+        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.length ? ", dazu " + GAESTE.map((g) => esc(g.name) + " " + (g.hinweis ? esc(g.hinweis) + ((g.morgens || []).length ? ", beim Mittagessen dann nicht mitgezählt" : (g.abends || []).length ? ", hier also nicht mitgezählt" : "") : "am " + g.tage.map(dayShort).map(esc).join(" und "))).join(", ") : ""}). Alle bekommen volle Portionen.</li>
         <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
         <li>Die Mengen landen automatisch in der <a href="#einkauf">Einkaufsliste</a>.</li>
       </ul>

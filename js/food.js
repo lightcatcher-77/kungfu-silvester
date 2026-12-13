@@ -103,16 +103,26 @@ export const GROUP_SIZE = 7;
 export const GROUP_PORTIONS = GROUP_SIZE;
 // Gäste, die nur an einzelnen Tagen dabei sind (zählen an diesen Tagen voll mit).
 // morgens: Tage, an denen der Gast (wahrscheinlich) nur morgens da ist, also nur zum Frühstück mitzählt.
-export const GAESTE = [{ name: "Rara", tage: ["2026-12-31", "2027-01-01"], morgens: ["2027-01-01"], figur: "loewe",
-  hinweis: "nur am 31.12., am 01.01. wahrscheinlich nur morgens" }];
+// abends: Tage, an denen der Gast nur abends da ist (zählt nicht bei Frühstück und Mittagessen).
+// dienste: false = bekommt keine Dienste.
+export const GAESTE = [
+  { name: "Rara", tage: ["2026-12-31", "2027-01-01"], morgens: ["2027-01-01"], figur: "loewe",
+    hinweis: "nur am 31.12., am 01.01. wahrscheinlich nur morgens" },
+  { name: "Mike", tage: ["2026-12-31"], abends: ["2026-12-31"], dienste: false, hinweis: "nur am Silvesterabend" },
+];
 const pid = (n) => (n || "").toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 const gastVon = (p) => GAESTE.find((g) => pid(g.name) === pid(p?.name)) || null;
 /** Gäste am Tag. Mit art (Mahlzeit) zählen „nur morgens“-Gäste nur beim Frühstück. */
-export const gaesteAm = (tag, art) => GAESTE.filter((g) => g.tage.includes(tag) && (art === undefined || !(g.morgens || []).includes(tag) || isBreakfast(art)));
+export const gaesteAm = (tag, art) => GAESTE.filter((g) => g.tage.includes(tag) && (art === undefined ||
+  ((!(g.morgens || []).includes(tag) || isBreakfast(art)) && (!(g.abends || []).includes(tag) || !(isBreakfast(art) || isLunch(art))))));
 /** Personen am Tag (bzw. bei der Mahlzeit art): Kerngruppe plus Gäste. */
 export const groupSize = (tag, art) => GROUP_SIZE + gaesteAm(tag, art).length;
 /** Ist der Gast an diesem Tag nur morgens da? */
 export const nurMorgens = (g, tag) => (g?.morgens || gastVon(g)?.morgens || []).includes(tag);
+/** Ist der Gast an diesem Tag nur abends da? */
+export const nurAbends = (g, tag) => (g?.abends || gastVon(g)?.abends || []).includes(tag);
+/** Bekommt die Person Dienste? (Abendgäste wie Mike nicht.) */
+export const machtDienste = (p) => (gastVon(p)?.dienste ?? true) !== false;
 /** Hinweis zur Anwesenheit (Text), falls es einen gibt. */
 export const anwesenheitsHinweis = (p) => p?.hinweis || gastVon(p)?.hinweis || "";
 /** Größte Gruppe an einem Tag (für „x von y eingetragen“). */
@@ -122,8 +132,9 @@ export function tageVon(p) {
   if (Array.isArray(p?.tage) && p.tage.length) return p.tage;
   return gastVon(p)?.tage || null;
 }
-/** Ist die Person am Tag da? morgens = false heißt „nach dem Vormittag“ (dann fehlen „nur morgens“-Gäste). */
-export const istDa = (p, tag, morgens) => { const t = tageVon(p); return !tag || !t || (t.includes(tag) && !(morgens === false && nurMorgens(p, tag))); };
+/** Ist die Person am Tag da? morgens = true heißt Frühstück/Vormittag, false „Mittag/nach dem Vormittag“
+ *  (dann fehlen „nur morgens“-Gäste). „Nur abends“-Gäste fehlen in beiden Fällen. */
+export const istDa = (p, tag, morgens) => { const t = tageVon(p); return !tag || !t || (t.includes(tag) && !(morgens === false && nurMorgens(p, tag)) && !(morgens !== undefined && nurAbends(p, tag))); };
 /** Portionen einer Mahlzeit. Leer, alte 6,4 und der alte Standard 7 heißen „ganze Gruppe an dem Tag“. */
 export function mealPortions(m) {
   const p = Number(m?.portionen);

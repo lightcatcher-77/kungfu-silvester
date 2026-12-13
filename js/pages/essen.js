@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens } from "../food.js";
+import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -118,7 +118,7 @@ export function renderEssen(el) {
   function draw() {
     const gaeste = gaesteAm(day), n = groupSize(day), spaet = groupSize(day, "Abendessen");
     const plan = n === spaet ? `der Koch-Panda plant ${fmtNum(n)} Portionen pro Mahlzeit` : `der Koch-Panda plant ${fmtNum(n)} Portionen zum Frühstück und ${fmtNum(spaet)} für die Mahlzeiten danach`;
-    el.querySelector("#hc").innerHTML = `Heute sind wir ${n}${gaeste.length ? ` (mit ${gaeste.map((g) => esc(g.name) + (nurMorgens(g, day) ? ", wahrscheinlich nur morgens" : "")).join("; ")})` : ""}, ${plan}.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
+    el.querySelector("#hc").innerHTML = `Heute sind wir ${n}${gaeste.length ? ` (mit ${gaeste.map((g) => esc(g.name) + (nurMorgens(g, day) ? ", wahrscheinlich nur morgens" : nurAbends(g, day) ? ", nur abends" : "")).join("; ")})` : ""}, ${plan}.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
     const wishOf = (k) => stored.filter((x) => x.typ === k).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);
