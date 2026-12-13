@@ -2,7 +2,8 @@ import { watch, set, remove } from "../store.js";
 import { esc, myName, toast, dayShort } from "../util.js";
 import { DIETS, headcount, MAX_GROUP, tageVon, anwesenheitsHinweis } from "../food.js";
 import { figurImg, figurPicker, erlaubteFigur } from "../figuren.js";
-import { doppelte, zusammenfuehren } from "../personen.js";
+import { doppelte, zusammenfuehren, findeAlias, FELDER } from "../personen.js";
+import { GAESTE } from "../food.js";
 
 const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 
@@ -21,6 +22,7 @@ export function renderLeute(el) {
     </form>
     <div id="count" class="muted center"></div>
     <div id="list"></div>
+    <section class="card" id="ohne" hidden></section>
     <section class="card" id="merge"></section>`;
   const f = el.querySelector("#f");
   const $list = el.querySelector("#list");
@@ -110,9 +112,43 @@ export function renderLeute(el) {
       </div>`).join("");
   }
 
-  return watch("leute", (l) => {
-    leute = l; draw();
+  // ---- Namen, die irgendwo stehen (Idee, Programm, Essen), aber keinen Eintrag in Leute haben ----
+  const $ohne = el.querySelector("#ohne");
+  const quellen = {};
+  const OHNE_COLS = ["ideen", "programm", "mahlzeiten"];
+  function namenOhneProfil() {
+    const da = (n) => leute.some((p) => !p._marker && idFor(p.name) === idFor(n)) || findeAlias(leute, n)
+      || GAESTE.some((g) => idFor(g.name) === idFor(n));
+    const out = new Map();
+    for (const f of FELDER.filter((x) => OHNE_COLS.includes(x.col))) {
+      for (const d of quellen[f.col] || []) {
+        if (d._marker) continue;
+        const namen = [...f.single.map((k) => d[k]), ...f.multi.flatMap((k) => (Array.isArray(d[k]) ? d[k] : []))];
+        for (const n of namen) if (typeof n === "string" && n.trim() && !da(n)) out.set(idFor(n), n.trim());
+      }
+    }
+    return [...out.values()].sort((a, b) => a.localeCompare(b));
+  }
+  function drawOhne() {
+    const namen = namenOhneProfil();
+    $ohne.hidden = !namen.length;
+    $ohne.innerHTML = namen.length ? `<h3>Ohne Eintrag</h3>
+      <p class="muted"><small>Diese Namen stehen bei Ideen, Programm oder Essen, sind aber nicht in Leute eingetragen. Sie fehlen deshalb auch in der Checkliste der Gang.</small></p>
+      ${namen.map((n) => `<p class="meta"><b>${esc(n)}</b> <button class="btn small" data-anlegen="${esc(n)}" type="button">Eintrag anlegen</button></p>`).join("")}` : "";
+  }
+  $ohne.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-anlegen]"); if (!b) return;
+    const name = b.dataset.anlegen;
+    b.disabled = true;
+    try { await set("leute", idFor(name), { name, ernaehrung: "alles", allergien: "", dabei: true, figur: erlaubteFigur("panda", name) }); toast(`${name} ist jetzt eingetragen`); }
+    catch (err) { console.error(err); toast("Das hat nicht geklappt"); b.disabled = false; }
+  });
+  const stops = OHNE_COLS.map((c) => watch(c, (l) => { quellen[c] = l; drawOhne(); }));
+
+  const stopLeute = watch("leute", (l) => {
+    leute = l; draw(); drawOhne();
     const me = leute.find((p) => p.name === myName());
     if (me && f.name.value === myName()) fill(me);
   });
+  return () => { stopLeute(); stops.forEach((s) => s && s()); };
 }

@@ -480,4 +480,26 @@ if (!group) {
   seedRezepte(group);
   umbenannt.then(() => seedGaeste(group));
   await askName();
+  profilSichern();
+}
+
+// Fehlt der eigene Eintrag in „Leute“ (z. B. entfernt oder beim ersten Speichern nicht angekommen),
+// wird er aus dem Profil auf diesem Gerät wieder angelegt. Wurde die Person zusammengeführt, gilt der neue Name.
+async function profilSichern() {
+  const name = myName();
+  if (!name) return;
+  try {
+    const l = await getList("leute");
+    if (l.some((p) => !p._marker && personId(p.name) === personId(name))) return;
+    let prof = {};
+    try { prof = JSON.parse(ls.get("ks:profil") || "{}"); } catch {}
+    const alias = findeAlias(l, name);
+    if (alias) {
+      ls.set("ks:name", alias.name);
+      ls.set("ks:profil", JSON.stringify({ ...prof, name: alias.name, figur: alias.figur || prof.figur }));
+      showWho(); route();
+      return;
+    }
+    await set("leute", personId(name), { name, ernaehrung: prof.ernaehrung || "alles", allergien: prof.allergien || "", dabei: true, figur: erlaubteFigur(prof.figur || "panda", name) });
+  } catch (err) { console.error("Profil sichern fehlgeschlagen", err); }
 }
