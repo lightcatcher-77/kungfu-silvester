@@ -143,3 +143,28 @@ export function mealPortions(m) {
 /** Zum Speichern: entspricht der Wert der Gruppe am Tag, bleibt er automatisch (0). */
 export const portionenZumSpeichern = (wert, tag, art = "") => { const p = Number(wert); return p && p !== groupSize(tag, art) ? p : 0; };
 export function headcount(leute) { return leute.filter((p) => !p._marker && p.dabei !== false).length; }
+
+// ---- Silvester-Buffet: am 31.12. abends bringt jeder zwei Sachen mit ----
+// Die Mitbring-Einträge liegen in der Sammlung "mahlzeiten" (typ: "mitbring", Feld "von" = wer es mitbringt),
+// damit die Firestore-Regeln weiter passen. Mitgebrachtes ist nicht Teil des Gruppeneinkaufs.
+export const MITBRING = { tag: "2026-12-31", art: "Abendessen", proPerson: 2 };
+export const MITBRING_KATS = [
+  { id: "herzhaft", label: "Herzhaft", ic: "drumstick" },
+  { id: "salat", label: "Salat", ic: "salad" },
+  { id: "dip", label: "Dip, Brot und Knabbern", ic: "sandwich" },
+  { id: "suess", label: "Süßes", ic: "cake-slice" },
+  { id: "getraenk", label: "Getränk", ic: "cup-soda" },
+  { id: "sonstiges", label: "Sonstiges", ic: "gift" },
+];
+export const mitbringKat = (id) => MITBRING_KATS.find((k) => k.id === id) || MITBRING_KATS[MITBRING_KATS.length - 1];
+/** Ist diese Mahlzeit das Mitbring-Buffet? (Standard am 31.12. abends, im Essensplan abschaltbar.) */
+export const isMitbring = (m) => !!m && m.tag === MITBRING.tag && m.art === MITBRING.art && m.mitbring !== false;
+/** Anzeigename einer Mahlzeit für Kalender, Programm und Start. */
+export const mealTitle = (m) => (isMitbring(m) ? "Silvester-Buffet" : m?.gericht || "");
+/** Für Doppel-Hinweise: "Nudelsalat mit Pesto" und "nudel-salat" gelten als gleich. */
+export const mitbringKey = (s) => String(s || "").toLowerCase().replace(/ß/g, "ss").replace(/[^a-zäöü0-9]+/g, "");
+export function mitbringDoppelt(name, items, ohneId) {
+  const k = mitbringKey(name);
+  if (k.length < 3) return [];
+  return items.filter((i) => i.id !== ohneId && (() => { const o = mitbringKey(i.name); return o.length >= 3 && (o === k || (Math.min(o.length, k.length) >= 5 && (o.includes(k) || k.includes(o)))); })());
+}

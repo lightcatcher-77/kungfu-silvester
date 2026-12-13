@@ -530,3 +530,15 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 @keyframes ai-spin { to { transform: rotate(360deg); } }
 @media (max-width: 520px) { .btn.ai-dish .lbl { display: none; } .btn.ai-dish { width: 44px; padding: 0; } .btn.ai-dish.busy .lbl { display: none; } }
 @media (prefers-reduced-motion: reduce) { .btn.ai-dish, .btn.ai-dish.busy .ic { animation: none; } }
+
+/* Silvester-Buffet (Mitbringliste) */
+.mb-bar { height: 10px; border-radius: 999px; background: var(--panel-strong); overflow: hidden; margin: 6px 0 8px; }
+.mb-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), var(--gold-2)); border-radius: inherit; transition: width .4s; }
+.mb-kats { margin: 8px 0; }
+.mb-kats .chip { cursor: default; font-size: .85rem; }
+.mb-kats .chip.leer { opacity: .55; }
+.mb-kats .ic, .mb-kat .ic { width: 16px; height: 16px; color: var(--gold); }
+.mb-kat { font-size: 1.05rem; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+.mb-acts { display: flex; gap: 6px; flex-shrink: 0; }
+.fr-item.mine { border-color: rgba(245,197,66,.45); }
+.mb-toggle { margin-bottom: 4px; white-space: normal; }

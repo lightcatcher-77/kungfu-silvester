@@ -1,6 +1,6 @@
 import { watch, add, set, toggleInList } from "../store.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends } from "../food.js";
+import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -22,6 +22,7 @@ export function renderEssen(el) {
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
       <a class="tile" href="#abendessen"><span class="ico" data-ic="utensils"></span><b>Abendessen</b><small>Abstimmen und Tag zuordnen</small></a>
+      <a class="tile" href="#buffet"><span class="ico" data-ic="gift"></span><b>Silvester-Buffet</b><small>Wer bringt was mit</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
@@ -33,6 +34,7 @@ export function renderEssen(el) {
 
   function showForm() {
     const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
+    const mbSlot = !m.neu && m.tag === MITBRING.tag && m.art === MITBRING.art, mb = mbSlot && isMitbring(m);
     const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
           ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
         <label>oder Gericht als Text
@@ -43,6 +45,8 @@ export function renderEssen(el) {
     $slot.innerHTML = `
       <form class="card form" id="f" autocomplete="off">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
+        ${mbSlot ? `<label class="chip mb-toggle"><input type="checkbox" name="mitbring" ${mb ? "checked" : ""}> Silvester-Buffet: jeder bringt ${MITBRING.proPerson} Sachen mit</label>
+        <p class="muted"><small>Solange das an ist, wird für diesen Abend nichts eingekauft. Was mitkommt, steht auf der Seite <a href="#buffet">Silvester-Buffet</a>.</small></p>` : ""}
         ${m.neu ? `<label>Was für eine Mahlzeit?<input name="art" required maxlength="40" placeholder="z. B. Mittagessen"></label>` : ""}
         ${bf ? `<p class="muted"><small>Frühstück wird über die <a href="#fruehstueck">Frühstücks-Wunschliste</a> geplant, hier brauchst du kein Rezept.</small></p>` : lunch ? `<p class="muted"><small>Mittagessen wird normalerweise über die <a href="#mittag">Mittags-Wunschliste</a> geplant (Brot und Beläge). Gibt es an dem Tag etwas Warmes, trag es hier ein. Dann rechnet die Mittags-Seite für diesen Tag nichts.</small></p>
         <details ${m.gericht || m.rezeptId ? "open" : ""}><summary>Stattdessen ein warmes Gericht eintragen</summary>${dish}</details>` : dish}
@@ -69,6 +73,7 @@ export function renderEssen(el) {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
         rezeptId: f.rezeptId?.value || "", gericht: f.gericht?.value.trim() || (r ? r.name : ""),
         portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art), koeche: lines(f.koeche.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
+        ...(mbSlot ? { mitbring: !!f.mitbring.checked } : {}),
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
       $slot.innerHTML = ""; editing = null; toast("Gespeichert");
@@ -122,7 +127,25 @@ export function renderEssen(el) {
     const meals = mealsForDay(day, stored);
     const me = myName();
     const wishOf = (k) => stored.filter((x) => x.typ === k).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0)).slice(0, 3).map((x) => x.name);
+    const mitb = stored.filter((x) => x.typ === "mitbring");
     $list.innerHTML = meals.map((m) => {
+      if (isMitbring(m)) {
+        const soll = groupSize(m.tag, m.art) * MITBRING.proPerson, meine = mitb.filter((x) => x.von === me);
+        return `
+      <article class="card meal-card breakfast" data-id="${m.id}">
+        <div class="idea-top">
+          <div>
+            <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
+            <h3>Silvester-Buffet</h3>
+            <p class="meta">Jeder bringt ${MITBRING.proPerson} Sachen mit · ${mitb.length} von ${soll} eingetragen${meine.length ? ` · Du: ${meine.map((x) => esc(x.name)).join(", ")}` : ""}</p>
+          </div>
+        </div>
+        <p class="muted"><small>Dafür wird nichts gemeinsam eingekauft. Tragt auf der Buffet-Seite ein, was ihr mitbringt, damit nichts doppelt kommt.</small></p>
+        ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
+        <div class="idea-actions"><a class="btn small" href="#buffet"><span data-ic="gift"></span> ${meine.length >= MITBRING.proPerson ? "Buffet ansehen" : "Ich bringe mit"}</a><button class="btn small ghost" data-act="edit" type="button">Zeit ändern</button></div>
+        ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
+      </article>`;
+      }
       const kind = buffetKind(m.art), cfg = kind && BUFFETS[kind], wishNames = kind ? wishOf(kind) : [];
       if (kind && (kind === "fruehstueck" || (!m.gericht && !m.rezeptId))) {
         const cooking = (m.koeche || []).includes(me);

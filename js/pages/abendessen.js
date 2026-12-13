@@ -1,7 +1,7 @@
 // Abendessen: Gerichte aus der Rezeptsammlung per Daumen hoch/runter wählen, bestes zuerst, dann einem Tag zuordnen.
 import { watch, set, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast } from "../util.js";
-import { DEFAULT_SLOTS, slotId, mealsForDay, GROUP_PORTIONS, fmtNum } from "../food.js";
+import { DEFAULT_SLOTS, slotId, mealsForDay, GROUP_PORTIONS, fmtNum, isMitbring } from "../food.js";
 import { burst } from "../fireworks.js";
 
 const ART = "Abendessen";
@@ -16,15 +16,17 @@ export function rangliste(rezepte) {
 export function renderAbendessen(el) {
   let rezepte = [], stored = [];
   let picking = null; // Rezept-ID, das gerade einem Tag zugeordnet wird
-  const tage = [...new Set(DEFAULT_SLOTS.filter((s) => s.art === ART).map((s) => s.tag))];
+  const alleTage = [...new Set(DEFAULT_SLOTS.filter((s) => s.art === ART).map((s) => s.tag))];
+  // Abende mit Mitbring-Buffet (Silvester) bekommen kein Rezept zugeordnet
+  let tage = alleTage;
 
   el.innerHTML = `
     <div class="pagehead"><h1><span data-ic="utensils"></span> Abendessen</h1><a class="btn primary" href="#rezepte">+ Neues Rezept</a></div>
-    <div class="chef-row"><img class="page-mascot" src="img/panda-chef.svg" alt="Koch-Panda"><p class="muted">Gerichte aus der Rezeptsammlung bekommen Daumen hoch oder runter. Oben steht das Gericht mit der besten Quote. Das ordnest du dann einem Abend zu.</p></div>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-chef.svg" alt="Koch-Panda"><p class="muted">Gerichte aus der Rezeptsammlung bekommen Daumen hoch oder runter. Oben steht das Gericht mit der besten Quote. Das ordnest du dann einem Abend zu. Silvester ist <a href="#buffet">Buffet-Abend</a>, da bringt jeder etwas mit.</p></div>
     <div id="list"></div>`;
   const $list = el.querySelector("#list");
 
-  const geplant = (rid) => tage.filter((t) => mealsForDay(t, stored).some((m) => m.art === ART && m.rezeptId === rid));
+  const geplant = (rid) => tage.filter((t) => mealsForDay(t, stored).some((m) => m.art === ART && m.rezeptId === rid && !isMitbring(m)));
 
   function draw() {
     const me = myName();
@@ -86,7 +88,7 @@ export function renderAbendessen(el) {
 
   const us = [
     watch("rezepte", (l) => { rezepte = l.filter((r) => !r._marker); draw(); }),
-    watch("mahlzeiten", (l) => { stored = l; draw(); }),
+    watch("mahlzeiten", (l) => { stored = l; tage = alleTage.filter((t) => !mealsForDay(t, stored).some((m) => m.art === ART && isMitbring(m))); draw(); }),
   ];
   return () => us.forEach((u) => u && u());
 }

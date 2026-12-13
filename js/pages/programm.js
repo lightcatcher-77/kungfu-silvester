@@ -1,6 +1,6 @@
 import { watch, add, update, remove } from "../store.js";
 import { esc, myName, DAYS, dayOptions, todayOrFirst, lines, fmtDuration, toast, ls } from "../util.js";
-import { mealsForDay } from "../food.js";
+import { mealsForDay, mealTitle } from "../food.js";
 import { diensteFuerTag, kochBloecke } from "../dienste.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { dauerHtml, wireDuration } from "../dauer.js";
@@ -163,7 +163,7 @@ export function renderProgramm(el) {
       }
       if (e.meal) {
         const m = e.m;
-        return `<div class="cal-ev meal" data-meal="1" title="Zum Essensplan" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${m.gericht ? ": " + esc(m.gericht) : ""}</b></div>`;
+        return `<div class="cal-ev meal" data-meal="1" title="Zum Essensplan" style="${geo}"><b><span data-ic='utensils'></span> ${esc(m.art || "Essen")}${mealTitle(m) ? ": " + esc(mealTitle(m)) : ""}</b></div>`;
       }
       const p = e.p;
       return `<div class="cal-ev prog ${p.id === selected ? "sel" : ""}" data-id="${p.id}" style="${geo}">
@@ -213,7 +213,7 @@ export function renderProgramm(el) {
       if (e.kind === "meal") return `
         <div class="tl-item meal">
           <div class="tl-time">${esc(e.zeit)}</div>
-          <div class="tl-body card"><h3><span data-ic='utensils'></span> ${esc(e.art || "Essen")}${e.gericht ? ": " + esc(e.gericht) : ""}</h3>
+          <div class="tl-body card"><h3><span data-ic='utensils'></span> ${esc(e.art || "Essen")}${mealTitle(e) ? ": " + esc(mealTitle(e)) : ""}</h3>
           ${e.koeche?.length ? `<p class="meta">Küche: ${e.koeche.map(esc).join(", ")}</p>` : ""}</div>
         </div>`;
       const ende = endTime(e.zeit, e.dauer);

@@ -2,7 +2,7 @@ import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
 import { ersetzeName, findeAlias } from "./personen.js";
 import { meineDienste } from "./dienste.js";
 import { downloadIcs, feedToken, personSlug } from "./ics.js";
-import { allMeals } from "./food.js";
+import { allMeals, mealTitle } from "./food.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
@@ -23,6 +23,7 @@ import { renderLeute } from "./pages/leute.js";
 import { renderEinkauf } from "./pages/einkauf.js";
 import { renderFruehstueck, renderMittag } from "./pages/buffet.js";
 import { renderKosten } from "./pages/kosten.js";
+import { renderMitbringen } from "./pages/mitbringen.js";
 import { renderDienste } from "./pages/dienste.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
@@ -148,6 +149,7 @@ const pages = {
   fruehstueck: renderFruehstueck,
   mittag: renderMittag,
   abendessen: renderAbendessen,
+  buffet: renderMitbringen,
   dienste: renderDienste,
   kosten: renderKosten,
   leute: renderLeute,
@@ -156,8 +158,8 @@ let cleanup = null;
 
 // Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
 const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
-  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", abendessen: "Abendessen", dienste: "Dienste" };
-const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", abendessen: "essen", dienste: "mehr" };
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", abendessen: "Abendessen", buffet: "Silvester-Buffet", dienste: "Dienste" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", abendessen: "essen", buffet: "essen", dienste: "mehr" };
 let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
 
 function route() {
@@ -294,7 +296,7 @@ function watchOverview(el) {
     const events = [
       ...data.programm.map((p) => ({ t: ts(p.tag, p.zeit), titel: p.titel, icon: "scroll-text", tag: p.tag })),
       ...meineDienste(myName(), data.mahlzeiten).filter((d) => d.zeit).map((d) => ({ t: ts(d.tag, d.zeit), titel: `Dienst: ${d.name}`, icon: d.icon, tag: d.tag })),
-      ...allMeals(data.mahlzeiten).filter((m) => m.gericht).map((m) => ({ t: ts(m.tag, m.zeit), titel: `${m.art}: ${m.gericht}`, icon: "utensils", tag: m.tag })),
+      ...allMeals(data.mahlzeiten).filter((m) => mealTitle(m)).map((m) => ({ t: ts(m.tag, m.zeit), titel: `${m.art}: ${mealTitle(m)}`, icon: "utensils", tag: m.tag })),
     ].filter((e) => e.t && e.t >= now).sort((a, b) => a.t - b.t).slice(0, 3);
     const $n = el.querySelector("#next");
     if ($n) $n.innerHTML = `<h3>Als Nächstes</h3>` + (events.length
@@ -331,6 +333,7 @@ function renderMore(el) {
       <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung</small></a>
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
+      <a class="tile" href="#buffet"><span class="ico" data-ic="gift"></span><b>Silvester-Buffet</b><small>Wer bringt was mit</small></a>
       <a class="tile" href="#dienste"><span class="ico" data-ic="list-checks"></span><b>Dienste</b><small>Spülen, Putzen, Vorbereiten</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Liste</small></a>
       <a class="tile" href="#kosten"><span class="ico" data-ic="wallet"></span><b>Kosten</b><small>Aufteilen</small></a>

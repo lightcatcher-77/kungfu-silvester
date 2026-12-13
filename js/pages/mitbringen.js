@@ -1,0 +1,151 @@
+// Silvester-Buffet: am 31.12. abends bringt jeder zwei Sachen mit.
+// Einträge in der Sammlung "mahlzeiten" mit typ "mitbring" (name, kategorie, von, notiz), siehe food.js.
+import { watch, set, remove } from "../store.js";
+import { esc, myName, toast } from "../util.js";
+import { MITBRING, MITBRING_KATS, mitbringKat, mitbringDoppelt, groupSize, istDa, mealsForDay, isMitbring } from "../food.js";
+import { burst } from "../fireworks.js";
+
+const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
+const N = MITBRING.proPerson;
+
+export function renderMitbringen(el) {
+  let stored = [], leute = [];
+  let editing = null; // Eintrag oder {neu: true}
+  let fuer = myName(); // für wen gerade eingetragen wird
+
+  el.innerHTML = `
+    <div class="pagehead"><h1><span data-ic="gift"></span> Silvester-Buffet</h1><button class="btn primary" id="new" type="button">+ Ich bringe mit</button></div>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-party.svg" alt="Feiernder Panda"><p class="muted">Am Silvesterabend gibt es ein Buffet, und jeder bringt zwei Sachen mit. Tragt hier ein, was ihr mitbringt, damit nichts doppelt auf dem Tisch landet. Das Mitgebrachte besorgt jeder selbst, es steht nicht auf der Einkaufsliste.</p></div>
+    <div id="off"></div>
+    <section class="card" id="stand"></section>
+    <div id="form-slot"></div>
+    <div id="list"></div>`;
+  const $stand = el.querySelector("#stand"), $slot = el.querySelector("#form-slot"), $list = el.querySelector("#list"), $off = el.querySelector("#off");
+  el.querySelector("#new").addEventListener("click", () => { editing = { neu: true, von: fuer || myName() }; showForm(); });
+
+  const items = () => stored.filter((d) => d.typ === "mitbring").sort((a, b) => (a.erstellt || 0) - (b.erstellt || 0));
+  /** Wer ist am Silvesterabend da: eingetragene Leute plus alle, die schon etwas mitbringen. */
+  function personen() {
+    const names = [];
+    const add = (n) => { if (n && !names.includes(n)) names.push(n); };
+    leute.filter((p) => !p._marker && p.name && p.dabei !== false && istDa(p, MITBRING.tag)).forEach((p) => add(p.name));
+    items().forEach((i) => add(i.von));
+    return names.sort((a, b) => a.localeCompare(b));
+  }
+  const vonPerson = (n) => items().filter((i) => i.von === n);
+
+  function drawStand() {
+    const list = items(), namen = personen(), me = myName();
+    const gruppe = Math.max(groupSize(MITBRING.tag, MITBRING.art), namen.length), soll = gruppe * N;
+    const fertig = namen.filter((n) => vonPerson(n).length >= N);
+    const fehlt = namen.filter((n) => vonPerson(n).length < N);
+    const unbekannt = Math.max(0, gruppe - namen.length);
+    const mine = vonPerson(me);
+    const proKat = MITBRING_KATS.map((k) => ({ ...k, n: list.filter((i) => mitbringKat(i.kategorie).id === k.id).length }));
+    const luecken = proKat.filter((k) => !k.n && ["herzhaft", "salat", "suess", "getraenk"].includes(k.id));
+    const doppelt = list.filter((i) => mitbringDoppelt(i.name, list, i.id).length);
+    $stand.innerHTML = `
+      <h3>${list.length} von ${soll} Sachen eingetragen</h3>
+      <div class="mb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${soll}" aria-valuenow="${list.length}"><span style="width:${Math.min(100, Math.round((list.length / soll) * 100))}%"></span></div>
+      <p class="meta">${gruppe} Leute am Silvesterabend, jeder bringt ${N} Sachen mit.</p>
+      <p>${me ? (mine.length >= N ? `<span data-ic="check"></span> Du bringst ${mine.map((i) => `<b>${esc(i.name)}</b>`).join(" und ")} mit.` : mine.length ? `Du bringst <b>${esc(mine[0].name)}</b> mit. Eine Sache fehlt noch.` : `Du hast noch nichts eingetragen.`) : ""}</p>
+      ${fertig.length ? `<p class="meta"><span data-ic="check"></span> Fertig: ${fertig.map(esc).join(", ")}</p>` : ""}
+      ${fehlt.length || unbekannt ? `<p class="meta">Fehlt noch: ${fehlt.map((n) => `${esc(n)} (${vonPerson(n).length} von ${N})`).join(", ")}${unbekannt ? `${fehlt.length ? ", " : ""}${unbekannt} ${unbekannt === 1 ? "Person, die" : "Leute, die"} noch nicht auf der Seite ${unbekannt === 1 ? "ist" : "sind"}` : ""}</p>` : ""}
+      <div class="chips mb-kats">${proKat.map((k) => `<span class="chip ${k.n ? "" : "leer"}"><span data-ic="${k.ic}"></span> ${esc(k.label)}: ${k.n}</span>`).join("")}</div>
+      ${list.length >= 3 && luecken.length ? `<p class="warn"><span data-ic="lightbulb"></span> Noch nichts bei: ${luecken.map((k) => esc(k.label)).join(", ")}.</p>` : ""}
+      ${doppelt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Vielleicht doppelt: ${[...new Set(doppelt.map((i) => i.name))].map(esc).join(", ")}. Sprecht euch kurz ab.</p>` : ""}`;
+  }
+
+  function drawList() {
+    const list = items(), me = myName();
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch nichts eingetragen. Was bringst du mit?</p></div>`; return; }
+    $list.innerHTML = MITBRING_KATS.map((k) => {
+      const inKat = list.filter((i) => mitbringKat(i.kategorie).id === k.id);
+      if (!inKat.length) return "";
+      return `<h2 class="mb-kat"><span data-ic="${k.ic}"></span> ${esc(k.label)} <small class="muted">(${inKat.length})</small></h2>` + inKat.map((i) => {
+        const dup = mitbringDoppelt(i.name, list, i.id);
+        return `
+        <article class="card fr-item ${i.von === me ? "mine" : ""}" data-id="${esc(i.id)}">
+          <div class="idea-top">
+            <div>
+              <h3>${esc(i.name)}</h3>
+              <p class="meta">bringt ${i.von === me ? "<b>du</b>" : esc(i.von || "?")}${i.notiz ? " · " + esc(i.notiz) : ""}</p>
+              ${dup.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Ähnlich: ${dup.map((d) => `${esc(d.name)} (${esc(d.von || "?")})`).join(", ")}</p>` : ""}
+            </div>
+            <div class="mb-acts">
+              <button class="btn small ghost" data-act="edit" type="button" aria-label="Bearbeiten"><span data-ic="pencil"></span></button>
+              <button class="btn small ghost danger" data-act="del" type="button" aria-label="Löschen"><span data-ic="trash-2"></span></button>
+            </div>
+          </div>
+        </article>`;
+      }).join("");
+    }).join("");
+  }
+
+  function showForm() {
+    const w = editing, namen = personen(), me = myName();
+    const opts = [...new Set([w.von || me, me, ...namen].filter(Boolean))];
+    const kat = w.kategorie || "herzhaft";
+    $slot.innerHTML = `
+      <form class="card form" id="f" autocomplete="off">
+        <h3>${w.neu ? "Was bringst du mit?" : esc(w.name) + " bearbeiten"}</h3>
+        <label>Gericht oder Getränk<input name="name" required maxlength="60" value="${esc(w.name)}" placeholder="z. B. Nudelsalat, Käsespieße, Sekt"></label>
+        <p class="warn" id="dup" hidden></p>
+        <fieldset class="chips"><legend>Was ist es?</legend>
+          ${MITBRING_KATS.map((k) => `<label class="chip"><input type="radio" name="kategorie" value="${k.id}" ${k.id === kat ? "checked" : ""}> <span data-ic="${k.ic}"></span> ${esc(k.label)}</label>`).join("")}
+        </fieldset>
+        <div class="row2">
+          <label>Wer bringt es mit?<select name="von">${opts.map((n) => `<option ${n === (w.von || me) ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
+          <label>Notiz <small class="muted">(optional)</small><input name="notiz" maxlength="80" value="${esc(w.notiz)}" placeholder="z. B. vegetarisch, braucht Ofen"></label>
+        </div>
+        <p class="muted" id="voll" hidden></p>
+        <div class="actions"><button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
+      </form>`;
+    const f = $slot.querySelector("#f"), $dup = f.querySelector("#dup"), $voll = f.querySelector("#voll");
+    const check = () => {
+      const d = mitbringDoppelt(f.name.value, items(), w.id);
+      $dup.hidden = !d.length;
+      $dup.innerHTML = d.length ? `<span data-ic="triangle-alert"></span> Gibt es schon: ${d.map((x) => `${esc(x.name)} (${esc(x.von || "?")})`).join(", ")}. Vielleicht lieber etwas anderes?` : "";
+      const schon = vonPerson(f.von.value).filter((i) => i.id !== w.id).length;
+      $voll.hidden = schon < N;
+      $voll.innerHTML = `<small>${esc(f.von.value)} hat schon ${schon} Sachen eingetragen. Mehr geht natürlich trotzdem.</small>`;
+    };
+    f.name.addEventListener("input", check); f.von.addEventListener("change", check); check();
+    f.name.focus();
+    f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const data = { name: f.name.value.trim(), kategorie: f.kategorie.value || "sonstiges", von: f.von.value, notiz: f.notiz.value.trim() };
+      if (!data.name) return;
+      fuer = data.von;
+      if (w.neu) await set("mahlzeiten", "mb-" + slug(data.name) + "-" + Date.now().toString(36), { typ: "mitbring", erstellt: Date.now(), eingetragenVon: myName(), ...data });
+      else await set("mahlzeiten", w.id, data);
+      $slot.innerHTML = ""; editing = null;
+      if (w.neu) { const r = el.querySelector("#new").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + 20); }
+      toast(w.neu ? `${data.name} steht auf dem Buffet` : "Gespeichert");
+    });
+    f.scrollIntoView({ behavior: "smooth" });
+  }
+
+  $list.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const i = items().find((x) => x.id === b.closest("[data-id]").dataset.id); if (!i) return;
+    if (b.dataset.act === "edit") { editing = i; showForm(); }
+    else if (b.dataset.act === "del") {
+      if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.innerHTML = "Wirklich löschen?"; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ""; b.innerHTML = `<span data-ic="trash-2"></span>`; } }, 3000); return; }
+      await remove("mahlzeiten", i.id); toast(`${i.name} entfernt`);
+    }
+  });
+
+  function draw() {
+    const slot = mealsForDay(MITBRING.tag, stored).find((m) => m.art === MITBRING.art);
+    $off.innerHTML = slot && !isMitbring(slot) ? `<p class="warn"><span data-ic="triangle-alert"></span> Im <a href="#essen">Essensplan</a> ist das Buffet für Silvester gerade ausgeschaltet. Die Liste bleibt trotzdem hier.</p>` : "";
+    drawStand(); drawList();
+  }
+
+  const us = [
+    watch("mahlzeiten", (l) => { stored = l; draw(); }),
+    watch("leute", (l) => { leute = l; draw(); }),
+  ];
+  return () => us.forEach((u) => u && u());
+}

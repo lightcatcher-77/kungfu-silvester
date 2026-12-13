@@ -1,7 +1,7 @@
 // Dienste (Spülen, Putzen, Vorbereiten ...): Definition, faire Verteilung und Hilfsfunktionen.
 // Der Plan liegt als ein Dokument in der Sammlung "mahlzeiten" (typ: "dienst"), so passen die Firestore-Regeln weiter:
 //   { typ: "dienst", plan: { "<tag>": { "<dienstId>": ["Name", ...] } } }
-import { mealsForDay, isBreakfast, isLunch, buffetKind } from "./food.js";
+import { mealsForDay, isBreakfast, isLunch, buffetKind, isMitbring } from "./food.js";
 
 export const PLAN_ID = "dienste-plan";
 const ALLE = ["2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"];
@@ -94,7 +94,7 @@ export const KOCHDAUER_STANDARD = 45, KOCH_PUFFER = 15;
 /** Koch-Blöcke: Zubereitungsdauer (aus dem Rezept, sonst Standard) plus Puffer vor der Essenszeit, für die Köche der Mahlzeit.
  *  Buffet-Mahlzeiten (Frühstück, Mittag ohne warmes Gericht) haben stattdessen den Vorbereitungs-Dienst. */
 export function kochBloecke(tag, stored, rezepte = []) {
-  return mealsForDay(tag, stored).filter((m) => m.zeit && (m.koeche || []).length).filter((m) => !(buffetKind(m.art) && !m.gericht && !m.rezeptId)).map((m) => {
+  return mealsForDay(tag, stored).filter((m) => m.zeit && (m.koeche || []).length).filter((m) => !(buffetKind(m.art) && !m.gericht && !m.rezeptId) && !isMitbring(m)).map((m) => {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     const dauer = (Number(r?.dauer) || KOCHDAUER_STANDARD) + KOCH_PUFFER;
     const ende = toMin(m.zeit);

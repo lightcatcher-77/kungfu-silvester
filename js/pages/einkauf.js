@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, mealPortions, roundQty } from "../food.js";
+import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring } from "../food.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -28,7 +28,7 @@ function buildAuto(meals, rezepte, leute = []) {
   const map = new Map();
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
-    if (!r) continue;
+    if (!r || isMitbring(m)) continue; // Silvester-Buffet: jeder bringt selbst mit
     const factor = mealPortions(m) / (r.portionen || 1);
     for (const z of r.zutaten || []) {
       const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
