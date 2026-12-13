@@ -1,6 +1,6 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring, mitbringPortionen } from "../food.js";
+import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring, mitbringPortionen, isBreakfast, MITBRING } from "../food.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -23,64 +23,89 @@ function pretty(menge, einheit) {
   return [fmtNum(menge), einheit].filter(Boolean).join(" ");
 }
 
-/** Baut die automatische Liste aus allen geplanten Mahlzeiten mit Rezept. */
-function buildAuto(meals, rezepte, leute = []) {
+// ---- Einkaufsplanung: zwei Einkäufe ----
+// Einkauf 1 vor Silvester deckt den Silvesterabend, Neujahr (Läden zu) und standardmäßig das Frühstück am 02.01. ab.
+// Einkauf 2 am Sa 02.01. deckt alles danach ab. Das Frühstück am 02.01. lässt sich umschalten (Dokument "einkauf-plan").
+export const PLAN_ID = "einkauf-plan";
+export const TRIPS = [
+  { nr: 1, titel: "Einkauf 1", wann: "vor Silvester", datum: "2026-12-30" },
+  { nr: 2, titel: "Einkauf 2", wann: "Sa 02.01.", datum: "2027-01-02" },
+];
+export function tripOf(tag, art, plan = {}) {
+  if (!tag || tag < "2027-01-02") return 1;
+  if (tag === "2027-01-02" && isBreakfast(art)) return plan.saFruehIn2 ? 2 : 1;
+  return 2;
+}
+// Was nicht lange hält: Brot, Fleisch, empfindliches Obst/Gemüse
+const FRISCH = (i) => i.kategorie === "Brot & Backwaren" || i.kategorie === "Fleisch & Fisch" ||
+  /salat|kräuter|petersilie|basilikum|schnittlauch|beere|avocado|banane|champignon|pilz|hack|brötchen|croissant|baguette/i.test(i.name);
+
+/** Baut die automatische Liste aus allen geplanten Mahlzeiten, getrennt nach Einkauf 1 und 2. */
+function buildAuto(meals, rezepte, leute = [], plan = {}) {
   const map = new Map();
+  const put = (z, menge0, label, trip, tage) => {
+    const [menge, einheit] = norm(menge0, z.einheit);
+    const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
+    const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
+    const e = map.get(id) || { id, base, trip, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [], tage: [] };
+    e.menge += menge;
+    if (!e.fuer.includes(label)) e.fuer.push(label);
+    for (const d of tage) if (!e.tage.includes(d)) e.tage.push(d);
+    map.set(id, e);
+  };
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r || isMitbring(m)) continue; // Silvester-Buffet: jeder bringt selbst mit
     const factor = mealPortions(m) / (r.portionen || 1);
-    for (const z of r.zutaten || []) {
-      const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
-      const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
-      const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
-      e.menge += menge;
-      const label = `${r.name} (${dayShort(m.tag)})`;
-      if (!e.fuer.includes(label)) e.fuer.push(label);
-      map.set(id, e);
-    }
+    for (const z of r.zutaten || []) put(z, (z.menge || 0) * factor, `${r.name} (${dayShort(m.tag)})`, tripOf(m.tag, m.art, plan), [m.tag]);
   }
   // Silvester-Buffet: was zentral eingekauft wird (Rezept skaliert oder selbst eingetragene Gesamtmengen)
   for (const i of meals.filter((m) => m.typ === "mitbring" && m.zentral)) {
     const r = i.rezeptId && rezepte.find((x) => x.id === i.rezeptId);
     const zut = r ? r.zutaten || [] : i.zutaten || [];
     const factor = r ? mitbringPortionen(i) / (r.portionen || 1) : 1;
-    for (const z of zut) {
-      const [menge, einheit] = norm((z.menge || 0) * factor, z.einheit);
-      const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
-      const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
-      e.menge += menge;
-      const label = `${i.name} (Silvester-Buffet)`;
-      if (!e.fuer.includes(label)) e.fuer.push(label);
-      map.set(id, e);
-    }
+    for (const z of zut) put(z, (z.menge || 0) * factor, `${i.name} (Silvester-Buffet)`, tripOf(MITBRING.tag, MITBRING.art, plan), [MITBRING.tag]);
   }
-  // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell)
+  // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell), pro Einkauf getrennt gerechnet
   for (const kind of Object.keys(BUFFETS)) {
     const cfg = BUFFETS[kind];
     const wuensche = meals.filter((m) => m.typ === kind);
     const days = aktiveTage(kind, meals);
     if (!wuensche.length || !days.length) continue;
-    for (const z of berechne(wuensche, leute, days, kind).zutaten) {
-      const [menge, einheit] = norm(z.menge, z.einheit);
-      const id = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
-      const e = map.get(id) || { id, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [] };
-      e.menge += menge;
-      const label = `${cfg.wort} (${z.fuer.join(", ")})`;
-      if (!e.fuer.includes(label)) e.fuer.push(label);
-      map.set(id, e);
+    for (const t of TRIPS) {
+      const td = days.filter((d) => tripOf(d, cfg.wort, plan) === t.nr);
+      if (!td.length) continue;
+      const res = berechne(wuensche, leute, td, kind);
+      for (const z of res.zutaten) {
+        const tage = td.filter((d) => res.tage[d]?.rows.some((r) => (r.item.zutaten || []).some((x) => x.name === z.name)));
+        put(z, z.menge, `${cfg.wort} ${tage.map(dayShort).join(", ")} (${z.fuer.join(", ")})`, t.nr, tage);
+      }
     }
   }
   return [...map.values()];
 }
 
+/** Welche Mahlzeiten gehören zu welchem Einkauf? (für die Übersicht) */
+function mahlzeitenVon(meals, plan, nr) {
+  const out = allMeals(meals).filter((m) => m.art && !m.typ && tripOf(m.tag, m.art, plan) === nr)
+    .map((m) => `${dayShort(m.tag).slice(0, 2)} ${isMitbring(m) ? "Silvester-Buffet" : m.art}`);
+  return out;
+}
+
 export function renderEinkauf(el) {
   let meals = [], rezepte = [], leute = [], status = [];
   let filter = ls.get("ks:einkauffilter") || "alle";
+  let trip = Number(ls.get("ks:einkaufnr")) || 1;
+  const plan = () => status.find((s) => s.id === PLAN_ID) || {};
 
   el.innerHTML = `
     <h1><span data-ic="shopping-cart"></span> Einkaufsliste</h1>
-    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Alles andere trägst du unten selbst ein.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Wir kaufen zweimal ein: vor Silvester und am Sa 02.01. Jede Sache landet nach dem Tag, an dem sie gebraucht wird, im passenden Einkauf.</p>
+    <div class="seg trips">
+      ${TRIPS.map((t) => `<button type="button" data-t="${t.nr}">${t.titel}<small>${t.wann}</small></button>`).join("")}
+      <button type="button" data-t="0">Beide<small>Übersicht</small></button>
+    </div>
+    <section class="card trip-head" id="head"></section>
     <form class="card inline-add" id="f">
       <input name="name" required maxlength="80" placeholder="z. B. 6 Flaschen Sekt">
       <button class="btn primary" type="submit">+</button>
@@ -93,65 +118,131 @@ export function renderEinkauf(el) {
     <p class="muted center" id="sum"></p>
     <div id="list"></div>`;
   const $list = el.querySelector("#list");
+  const $head = el.querySelector("#head");
   const f = el.querySelector("#f");
   el.querySelectorAll("[data-f]").forEach((b) => b.addEventListener("click", () => { filter = b.dataset.f; ls.set("ks:einkauffilter", filter); draw(); }));
+  el.querySelectorAll("[data-t]").forEach((b) => b.addEventListener("click", () => { trip = Number(b.dataset.t); ls.set("ks:einkaufnr", String(trip)); draw(); }));
 
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.name.value.trim();
-    await add("einkauf", { manuell: true, name, kategorie: guessCategory(name) === "Sonstiges" ? "Haushalt & Party" : guessCategory(name), erledigt: false, wer: "", von: myName() });
-    f.reset(); toast("Hinzugefügt");
+    await add("einkauf", { manuell: true, name, kategorie: guessCategory(name) === "Sonstiges" ? "Haushalt & Party" : guessCategory(name), erledigt: false, wer: "", von: myName(), einkauf: trip || 1 });
+    f.reset(); toast(`Hinzugefügt (${TRIPS[(trip || 1) - 1].titel})`);
   });
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
-    const auto = buildAuto(meals, rezepte, leute).map((a) => ({ ...a, ...(st.get(a.id) || {}), auto: true, label: pretty(a.menge, a.einheit) + " " + a.name }));
-    const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, label: s.name }));
-    return [...auto, ...manual].filter((i) => !i.entfernt);
+    const auto = buildAuto(meals, rezepte, leute, plan()).map((a) => {
+      const s = st.get(a.id) || {};
+      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name };
+    });
+    const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: Number(s.einkauf) || 1, tage: [], label: s.name }));
+    const all = [...auto, ...manual].filter((i) => !i.entfernt);
+    for (const i of all) i.hinweise = hinweise(i, all);
+    return all;
   }
+
+  // Frische-Hinweise und Doppel-Hinweise
+  function hinweise(i, all) {
+    const h = [];
+    const spaet = (i.tage || []).filter((d) => d >= "2027-01-02").sort();
+    const frueh = (i.tage || []).filter((d) => d < TRIPS[1].datum).sort();
+    if (i.trip === 1 && spaet.length && FRISCH(i)) {
+      const teil = (i.tage || []).length > spaet.length;
+      h.push(`frisch, ${teil ? "ein Teil wird" : "wird"} erst ${spaet.map(dayShort).join(", ")} gebraucht: ${teil ? "den Teil" : ""} lieber in Einkauf 2${/brötchen|croissant|baguette/i.test(i.name) ? " oder Aufbackware nehmen" : ""}`.replace(":  ", ": "));
+    }
+    if (i.trip === 2 && frueh.length) h.push(`wird schon ${frueh.map(dayShort).join(", ")} gebraucht, also vor Einkauf 2`);
+    if (i.trip === 2 && i.auto && i.kategorie === "Vorrat" && all.some((o) => o !== i && o.base === i.base && o.trip === 1)) h.push("steht auch in Einkauf 1, vielleicht reicht der Rest");
+    return h;
+  }
+
+  const eur = (n) => n.toLocaleString("de-DE", { style: "currency", currency: "EUR" });
+  const offen = (i) => !i.erledigt && !i.vorhanden;
+
+  function drawHead(all) {
+    const p = plan();
+    const box = (t) => {
+      const li = all.filter((i) => i.trip === t.nr);
+      const kauf = li.filter((i) => !i.vorhanden);
+      const preise = kauf.filter((i) => Number(i.preis) > 0);
+      const summe = preise.reduce((a, i) => a + Number(i.preis), 0);
+      const warn = li.filter((i) => i.hinweise.length).length;
+      return `<div class="trip-box">
+        <h3><span data-ic="shopping-bag"></span> ${t.titel} <small>${t.wann}</small></h3>
+        <p class="meta">für ${mahlzeitenVon(meals, p, t.nr).map(esc).join(" · ") || "nichts geplant"}</p>
+        <p class="meta"><b>${kauf.length}</b> Sachen, ${kauf.filter(offen).length} offen${li.length - kauf.length ? `, ${li.length - kauf.length} schon da` : ""}
+          · ${preise.length ? `<b>${eur(summe)}</b>${preise.length < kauf.length ? ` (Preis bei ${preise.length} von ${kauf.length})` : ""}` : "noch keine Preise"}
+          ${warn ? ` · <span class="warn-txt"><span data-ic="triangle-alert"></span> ${warn} Hinweis${warn > 1 ? "e" : ""}</span>` : ""}</p>
+      </div>`;
+    };
+    const shown = trip ? TRIPS.filter((t) => t.nr === trip) : TRIPS;
+    $head.innerHTML = shown.map(box).join("") + `
+      <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn2 ? "Einkauf 2" : "Einkauf 1"}</b>
+        <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn2 ? "lieber aus Einkauf 1" : "lieber aus Einkauf 2"}</button></p>`;
+  }
+  $head.addEventListener("click", async (e) => {
+    if (!e.target.closest("[data-plan]")) return;
+    await set("einkauf", PLAN_ID, { typ: "plan", saFruehIn2: !plan().saFruehIn2 });
+  });
 
   function draw() {
     el.querySelectorAll("[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
+    el.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("on", Number(b.dataset.t) === trip));
     const all = items();
-    const done = all.filter((i) => i.erledigt || i.vorhanden).length;
-    el.querySelector("#sum").innerHTML = all.length ? `<small>${done} von ${all.length} erledigt</small>` : "";
-    let list = all;
-    if (filter === "offen") list = list.filter((i) => !i.erledigt && !i.vorhanden);
+    drawHead(all);
+    const inTrip = all.filter((i) => !trip || i.trip === trip);
+    const done = inTrip.filter((i) => i.erledigt || i.vorhanden).length;
+    el.querySelector("#sum").innerHTML = inTrip.length ? `<small>${done} von ${inTrip.length} erledigt</small>` : "";
+    let list = inTrip;
+    if (filter === "offen") list = list.filter(offen);
     if (filter === "meine") list = list.filter((i) => i.wer === myName());
-    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${all.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
+    if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${inTrip.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
     const groups = new Map();
     for (const i of list) { const k = CAT_ORDER.includes(i.kategorie) ? i.kategorie : "Sonstiges"; (groups.get(k) || groups.set(k, []).get(k)).push(i); }
     $list.innerHTML = CAT_ORDER.filter((c) => groups.has(c)).map((c) => `
       <section class="card shop">
         <h3>${c}</h3>
-        ${groups.get(c).sort((a, b) => (a.erledigt || a.vorhanden) - (b.erledigt || b.vorhanden) || a.name.localeCompare(b.name)).map((i) => `
+        ${groups.get(c).sort((a, b) => (a.erledigt || a.vorhanden) - (b.erledigt || b.vorhanden) || a.trip - b.trip || a.name.localeCompare(b.name)).map((i) => `
           <div class="shop-item ${i.erledigt || i.vorhanden ? "done" : ""}" data-id="${i.id}">
-            <label class="check"><input type="checkbox" data-act="check" ${i.erledigt ? "checked" : ""}><span>${esc(i.label)}</span></label>
+            <label class="check"><input type="checkbox" data-act="check" ${i.erledigt ? "checked" : ""}><span>${esc(i.label)}</span>${trip ? "" : `<span class="trip-tag">E${i.trip}</span>`}</label>
             <div class="shop-meta">
               ${i.fuer?.length ? `<small class="muted">für ${i.fuer.map(esc).join(", ")}</small>` : ""}
               ${i.vorhanden ? `<small class="muted">· schon da / bringt jemand mit</small>` : ""}
+              ${i.auto && i.trip !== i.autoTrip ? `<small class="muted">· von Hand verschoben</small>` : ""}
+              ${i.hinweise.map((h) => `<small class="warn-txt"><span data-ic="triangle-alert"></span> ${esc(h)}</small>`).join("")}
             </div>
             <div class="shop-actions">
               <button class="btn small ${i.wer ? "" : "ghost"}" data-act="wer" type="button">${i.wer ? "<span data-ic='shopping-bag'></span> " + esc(i.wer) : "Ich kaufe"}</button>
               <button class="btn small ghost" data-act="da" type="button">${i.vorhanden ? "Doch kaufen" : "Schon da"}</button>
+              <button class="btn small ghost" data-act="move" type="button" title="In den anderen Einkauf verschieben"><span data-ic="arrow-left-right"></span> E${3 - i.trip}</button>
+              <label class="price"><input data-act="preis" inputmode="decimal" placeholder="€" value="${Number(i.preis) > 0 ? esc(String(i.preis).replace(".", ",")) : ""}" aria-label="Preis in Euro"></label>
               <button class="btn small ghost danger" data-act="del" type="button" aria-label="Entfernen"><span data-ic='x'></span></button>
             </div>
           </div>`).join("")}
       </section>`).join("");
   }
 
+  const find = (t) => items().find((x) => x.id === t.closest("[data-id]")?.dataset.id);
+  const saveFor = (i) => (data) => i.auto ? set("einkauf", i.id, data) : update("einkauf", i.id, data);
   $list.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-act]"); if (!b) return;
-    const i = items().find((x) => x.id === b.closest("[data-id]").dataset.id); if (!i) return;
-    const save = (data) => i.auto ? set("einkauf", i.id, data) : update("einkauf", i.id, data);
+    const b = e.target.closest("[data-act]"); if (!b || b.dataset.act === "preis") return;
+    const i = find(b); if (!i) return;
+    const save = saveFor(i);
     const act = b.dataset.act;
     if (act === "check") await save({ erledigt: b.checked, wer: i.wer || myName() });
     else if (act === "wer") await save({ wer: i.wer === myName() ? "" : (i.wer && !confirmSteal(b, i)) ? i.wer : myName() });
     else if (act === "da") await save({ vorhanden: !i.vorhanden });
+    else if (act === "move") { const nr = 3 - i.trip; await save({ einkauf: i.auto && nr === i.autoTrip ? 0 : nr }); toast(`In ${TRIPS[nr - 1].titel} verschoben`); }
     else if (act === "del") {
       if (!b.dataset.sure) { b.dataset.sure = "1"; b.textContent = "Sicher?"; return; }
       i.auto ? await set("einkauf", i.id, { entfernt: true }) : await remove("einkauf", i.id);
     }
+  });
+  $list.addEventListener("change", async (e) => {
+    const inp = e.target.closest("[data-act=preis]"); if (!inp) return;
+    const i = find(inp); if (!i) return;
+    const v = parseFloat(inp.value.replace(/[^\d,.]/g, "").replace(",", "."));
+    await saveFor(i)({ preis: v > 0 ? Math.round(v * 100) / 100 : 0 });
   });
   // Wenn schon jemand anderes kauft: erst beim zweiten Tippen übernehmen
   function confirmSteal(b, i) {

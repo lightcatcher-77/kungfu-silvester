@@ -7,10 +7,10 @@ export function myName() { return ls.get("ks:name") || ""; }
 
 // Die Tage im Haus
 export const DAYS = [
-  { id: "2026-12-31", short: "Mi 31.12.", label: "Silvester, Mi 31.12." },
-  { id: "2027-01-01", short: "Do 01.01.", label: "Neujahr, Do 01.01." },
-  { id: "2027-01-02", short: "Fr 02.01.", label: "Fr 02.01." },
-  { id: "2027-01-03", short: "Sa 03.01.", label: "Abreise, Sa 03.01." },
+  { id: "2026-12-31", short: "Do 31.12.", label: "Silvester, Do 31.12." },
+  { id: "2027-01-01", short: "Fr 01.01.", label: "Neujahr, Fr 01.01." },
+  { id: "2027-01-02", short: "Sa 02.01.", label: "Sa 02.01." },
+  { id: "2027-01-03", short: "So 03.01.", label: "Abreise, So 03.01." },
 ];
 export const dayLabel = (id) => DAYS.find((d) => d.id === id)?.label || "egal";
 export const dayShort = (id) => DAYS.find((d) => d.id === id)?.short || "";

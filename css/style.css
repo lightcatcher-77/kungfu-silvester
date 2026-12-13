@@ -217,6 +217,17 @@ details summary { cursor: pointer; font-weight: 700; color: var(--gold-2); margi
 .check input { min-height: 0; }
 .shop-meta { margin-left: 32px; }
 .shop-actions { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0 0 32px; }
+.seg.trips { border-radius: 18px; }
+.seg.trips button { flex: 1 1 0; min-height: 46px; border-radius: 14px; justify-content: center; display: flex; flex-direction: column; align-items: center; line-height: 1.15; }
+.seg.trips button small { font-size: .7rem; opacity: .8; font-weight: 600; }
+.trip-head h3 { color: var(--gold); margin: 0 0 4px; font-size: 1.05rem; }
+.trip-head h3 small { color: var(--muted); font-weight: 600; font-size: .8rem; margin-left: 4px; }
+.trip-box + .trip-box { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+.trip-switch { margin-top: 8px; }
+.warn-txt { color: #ffb347; display: block; }
+.trip-head .warn-txt { display: inline; }
+.trip-tag { margin-left: auto; font-size: .7rem; font-weight: 700; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 7px; }
+.shop-actions .price input { width: 62px; min-height: 0; padding: 5px 8px; font-size: .85rem; text-align: right; }
 .tx { padding-left: 20px; margin: 6px 0; }
 .tx li { margin: 4px 0; }
 .pos { color: #8fe0a0; } .neg { color: var(--red-2); }
