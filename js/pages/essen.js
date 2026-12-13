@@ -45,8 +45,8 @@ export function renderEssen(el) {
     $slot.innerHTML = `
       <form class="card form" id="f" autocomplete="off">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
-        ${mbSlot ? `<label class="chip mb-toggle"><input type="checkbox" name="mitbring" ${mb ? "checked" : ""}> Silvester-Buffet: jeder bringt ${MITBRING.proPerson} Sachen mit</label>
-        <p class="muted"><small>Solange das an ist, wird für diesen Abend nichts eingekauft. Was mitkommt, steht auf der Seite <a href="#buffet">Silvester-Buffet</a>.</small></p>` : ""}
+        ${mbSlot ? `<label class="chip mb-toggle"><input type="checkbox" name="mitbring" ${mb ? "checked" : ""}> Silvester-Buffet: jeder bringt ${MITBRING.min} bis ${MITBRING.max} Sachen mit</label>
+        <p class="muted"><small>Solange das an ist, wird für diesen Abend kein Rezept eingekauft, nur was auf der Buffet-Seite „Zentral einkaufen“ hat. Was mitkommt, steht auf der Seite <a href="#buffet">Silvester-Buffet</a>.</small></p>` : ""}
         ${m.neu ? `<label>Was für eine Mahlzeit?<input name="art" required maxlength="40" placeholder="z. B. Mittagessen"></label>` : ""}
         ${bf ? `<p class="muted"><small>Frühstück wird über die <a href="#fruehstueck">Frühstücks-Wunschliste</a> geplant, hier brauchst du kein Rezept.</small></p>` : lunch ? `<p class="muted"><small>Mittagessen wird normalerweise über die <a href="#mittag">Mittags-Wunschliste</a> geplant (Brot und Beläge). Gibt es an dem Tag etwas Warmes, trag es hier ein. Dann rechnet die Mittags-Seite für diesen Tag nichts.</small></p>
         <details ${m.gericht || m.rezeptId ? "open" : ""}><summary>Stattdessen ein warmes Gericht eintragen</summary>${dish}</details>` : dish}
@@ -130,19 +130,19 @@ export function renderEssen(el) {
     const mitb = stored.filter((x) => x.typ === "mitbring");
     $list.innerHTML = meals.map((m) => {
       if (isMitbring(m)) {
-        const soll = groupSize(m.tag, m.art) * MITBRING.proPerson, meine = mitb.filter((x) => x.von === me);
+        const n = groupSize(m.tag, m.art), meine = mitb.filter((x) => x.von === me);
         return `
       <article class="card meal-card breakfast" data-id="${m.id}">
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>Silvester-Buffet</h3>
-            <p class="meta">Jeder bringt ${MITBRING.proPerson} Sachen mit · ${mitb.length} von ${soll} eingetragen${meine.length ? ` · Du: ${meine.map((x) => esc(x.name)).join(", ")}` : ""}</p>
+            <p class="meta">Jeder bringt ${MITBRING.min} bis ${MITBRING.max} Sachen mit · ${mitb.length} eingetragen (mindestens ${n * MITBRING.min}, gern bis zu ${n * MITBRING.max})${meine.length ? ` · Du: ${meine.map((x) => esc(x.name)).join(", ")}` : ""}</p>
           </div>
         </div>
-        <p class="muted"><small>Dafür wird nichts gemeinsam eingekauft. Tragt auf der Buffet-Seite ein, was ihr mitbringt, damit nichts doppelt kommt.</small></p>
+        <p class="muted"><small>Tragt auf der Buffet-Seite ein, was ihr mitbringt, damit nichts doppelt kommt. Eingekauft wird nur, was dort einen Haken bei „Zentral einkaufen“ hat.</small></p>
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
-        <div class="idea-actions"><a class="btn small" href="#buffet"><span data-ic="gift"></span> ${meine.length >= MITBRING.proPerson ? "Buffet ansehen" : "Ich bringe mit"}</a><button class="btn small ghost" data-act="edit" type="button">Zeit ändern</button></div>
+        <div class="idea-actions"><a class="btn small" href="#buffet"><span data-ic="gift"></span> ${meine.length >= MITBRING.min ? "Buffet ansehen" : "Ich bringe mit"}</a><button class="btn small ghost" data-act="edit" type="button">Zeit ändern</button></div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;
       }

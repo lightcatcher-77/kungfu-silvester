@@ -144,10 +144,10 @@ export function mealPortions(m) {
 export const portionenZumSpeichern = (wert, tag, art = "") => { const p = Number(wert); return p && p !== groupSize(tag, art) ? p : 0; };
 export function headcount(leute) { return leute.filter((p) => !p._marker && p.dabei !== false).length; }
 
-// ---- Silvester-Buffet: am 31.12. abends bringt jeder zwei Sachen mit ----
+// ---- Silvester-Buffet: am 31.12. abends bringt jeder 1 bis 2 schöne Sachen mit ----
 // Die Mitbring-Einträge liegen in der Sammlung "mahlzeiten" (typ: "mitbring", Feld "von" = wer es mitbringt),
 // damit die Firestore-Regeln weiter passen. Mitgebrachtes ist nicht Teil des Gruppeneinkaufs.
-export const MITBRING = { tag: "2026-12-31", art: "Abendessen", proPerson: 2 };
+export const MITBRING = { tag: "2026-12-31", art: "Abendessen", min: 1, max: 2 };
 export const MITBRING_KATS = [
   { id: "herzhaft", label: "Herzhaft", ic: "drumstick" },
   { id: "salat", label: "Salat", ic: "salad" },

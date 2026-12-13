@@ -1,4 +1,4 @@
-// Silvester-Buffet: am 31.12. abends bringt jeder zwei Sachen mit.
+// Silvester-Buffet: am 31.12. abends bringt jeder 1 bis 2 schöne Sachen mit.
 // Einträge in der Sammlung "mahlzeiten" mit typ "mitbring" (name, kategorie, von, notiz), siehe food.js.
 // Mit Haken „zentral“ wird es nicht selbst mitgebracht, sondern gemeinsam eingekauft: dann zählen die Zutaten
 // (aus einem Rezept, skaliert auf `portionen`, oder selbst eingetragene Gesamtmengen in `zutaten`) in die Einkaufsliste.
@@ -9,7 +9,7 @@ import { aiAvailable, generateRecipe } from "../ai.js";
 import { burst } from "../fireworks.js";
 
 const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 30);
-const N = MITBRING.proPerson;
+const MIN = MITBRING.min, MAX = MITBRING.max;
 
 export function renderMitbringen(el) {
   let stored = [], leute = [], rezepte = [];
@@ -18,7 +18,7 @@ export function renderMitbringen(el) {
 
   el.innerHTML = `
     <div class="pagehead"><h1><span data-ic="gift"></span> Silvester-Buffet</h1><button class="btn primary" id="new" type="button">+ Ich bringe mit</button></div>
-    <div class="chef-row"><img class="page-mascot" src="img/panda-party.svg" alt="Feiernder Panda"><p class="muted">Am Silvesterabend gibt es ein Buffet, und jeder bringt zwei Sachen mit. Tragt hier ein, was ihr mitbringt, damit nichts doppelt auf dem Tisch landet. Das Mitgebrachte besorgt jeder selbst, es steht nicht auf der Einkaufsliste.</p></div>
+    <div class="chef-row"><img class="page-mascot" src="img/panda-party.svg" alt="Feiernder Panda"><p class="muted">Am Silvesterabend gibt es ein Buffet, und jeder bringt ein bis zwei schöne Sachen mit. Tragt hier ein, was ihr mitbringt, damit nichts doppelt auf dem Tisch landet. Das Mitgebrachte besorgt jeder selbst. Soll etwas gemeinsam gekauft werden, setz den Haken „Zentral einkaufen“, dann kommt es auf die Einkaufsliste.</p></div>
     <div id="off"></div>
     <section class="card" id="stand"></section>
     <div id="form-slot"></div>
@@ -39,21 +39,21 @@ export function renderMitbringen(el) {
 
   function drawStand() {
     const list = items(), namen = personen(), me = myName();
-    const gruppe = Math.max(groupSize(MITBRING.tag, MITBRING.art), namen.length), soll = gruppe * N;
-    const fertig = namen.filter((n) => vonPerson(n).length >= N);
-    const fehlt = namen.filter((n) => vonPerson(n).length < N);
+    const gruppe = Math.max(groupSize(MITBRING.tag, MITBRING.art), namen.length), minSoll = gruppe * MIN, maxSoll = gruppe * MAX;
+    const fertig = namen.filter((n) => vonPerson(n).length >= MIN);
+    const fehlt = namen.filter((n) => vonPerson(n).length < MIN);
     const unbekannt = Math.max(0, gruppe - namen.length);
     const mine = vonPerson(me);
     const proKat = MITBRING_KATS.map((k) => ({ ...k, n: list.filter((i) => mitbringKat(i.kategorie).id === k.id).length }));
     const luecken = proKat.filter((k) => !k.n && ["herzhaft", "salat", "suess", "getraenk"].includes(k.id));
     const doppelt = list.filter((i) => mitbringDoppelt(i.name, list, i.id).length);
     $stand.innerHTML = `
-      <h3>${list.length} von ${soll} Sachen eingetragen</h3>
-      <div class="mb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${soll}" aria-valuenow="${list.length}"><span style="width:${Math.min(100, Math.round((list.length / soll) * 100))}%"></span></div>
-      <p class="meta">${gruppe} Leute am Silvesterabend, jeder bringt ${N} Sachen mit.${list.some((i) => i.zentral) ? ` ${list.filter((i) => i.zentral).length} davon ${list.filter((i) => i.zentral).length === 1 ? "wird" : "werden"} zentral eingekauft (<a href="#einkauf">Einkaufsliste</a>).` : ""}</p>
-      <p>${me ? (mine.length >= N ? `<span data-ic="check"></span> Du bringst ${mine.map((i) => `<b>${esc(i.name)}</b>`).join(" und ")} mit.` : mine.length ? `Du bringst <b>${esc(mine[0].name)}</b> mit. Eine Sache fehlt noch.` : `Du hast noch nichts eingetragen.`) : ""}</p>
-      ${fertig.length ? `<p class="meta"><span data-ic="check"></span> Fertig: ${fertig.map(esc).join(", ")}</p>` : ""}
-      ${fehlt.length || unbekannt ? `<p class="meta">Fehlt noch: ${fehlt.map((n) => `${esc(n)} (${vonPerson(n).length} von ${N})`).join(", ")}${unbekannt ? `${fehlt.length ? ", " : ""}${unbekannt} ${unbekannt === 1 ? "Person, die" : "Leute, die"} noch nicht auf der Seite ${unbekannt === 1 ? "ist" : "sind"}` : ""}</p>` : ""}
+      <h3>${list.length} ${list.length === 1 ? "Sache" : "Sachen"} eingetragen</h3>
+      <div class="mb-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${maxSoll}" aria-valuenow="${list.length}"><span style="width:${Math.min(100, Math.round((list.length / maxSoll) * 100))}%"></span><i style="left:${Math.round((minSoll / maxSoll) * 100)}%" title="Mindestens ${minSoll}"></i></div>
+      <p class="meta">Mindestens ${minSoll}, gern bis zu ${maxSoll}. ${gruppe} Leute am Silvesterabend, jeder bringt ${MIN} bis ${MAX} Sachen mit.${list.some((i) => i.zentral) ? ` ${list.filter((i) => i.zentral).length} davon ${list.filter((i) => i.zentral).length === 1 ? "wird" : "werden"} zentral eingekauft (<a href="#einkauf">Einkaufsliste</a>).` : ""}</p>
+      <p>${me ? (mine.length >= MAX ? `<span data-ic="check"></span> Du bringst ${mine.map((i) => `<b>${esc(i.name)}</b>`).join(" und ")} mit.` : mine.length ? `<span data-ic="check"></span> Du bringst <b>${esc(mine[0].name)}</b> mit. Eine zweite Sache wäre nice, muss aber nicht.` : `Du hast noch nichts eingetragen.`) : ""}</p>
+      ${fertig.length ? `<p class="meta"><span data-ic="check"></span> Dabei: ${fertig.map((n) => `${esc(n)} (${vonPerson(n).length})`).join(", ")}</p>` : ""}
+      ${fehlt.length || unbekannt ? `<p class="meta">Noch nichts eingetragen: ${fehlt.map(esc).join(", ")}${unbekannt ? `${fehlt.length ? ", " : ""}${unbekannt} ${unbekannt === 1 ? "Person, die" : "Leute, die"} noch nicht auf der Seite ${unbekannt === 1 ? "ist" : "sind"}` : ""}</p>` : ""}
       <div class="chips mb-kats">${proKat.map((k) => `<span class="chip ${k.n ? "" : "leer"}"><span data-ic="${k.ic}"></span> ${esc(k.label)}: ${k.n}</span>`).join("")}</div>
       ${list.length >= 3 && luecken.length ? `<p class="warn"><span data-ic="lightbulb"></span> Noch nichts bei: ${luecken.map((k) => esc(k.label)).join(", ")}.</p>` : ""}
       ${doppelt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Vielleicht doppelt: ${[...new Set(doppelt.map((i) => i.name))].map(esc).join(", ")}. Sprecht euch kurz ab.</p>` : ""}`;
@@ -128,7 +128,7 @@ export function renderMitbringen(el) {
       $dup.hidden = !d.length;
       $dup.innerHTML = d.length ? `<span data-ic="triangle-alert"></span> Gibt es schon: ${d.map((x) => `${esc(x.name)} (${esc(x.von || "?")})`).join(", ")}. Vielleicht lieber etwas anderes?` : "";
       const schon = vonPerson(f.von.value).filter((i) => i.id !== w.id).length;
-      $voll.hidden = schon < N;
+      $voll.hidden = schon < MAX;
       $voll.innerHTML = `<small>${esc(f.von.value)} hat schon ${schon} Sachen eingetragen. Mehr geht natürlich trotzdem.</small>`;
     };
     f.name.addEventListener("input", check); f.von.addEventListener("change", check); check();
