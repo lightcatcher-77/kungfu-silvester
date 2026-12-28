@@ -2,7 +2,7 @@
 // dazu machen mindestens eine Person mit (Feld "koeche", „Ich mache mit“).
 // Ziel (Daniel, 13.12.): Jede der 7 Dauergäste ist bei einer Mahlzeit hauptverantwortlich und hilft bei einer anderen mit.
 // Snacks (Mitternachtssnack, Snacks) und Mahlzeiten, die jeder selbst macht, brauchen keine Verantwortung.
-import { allMeals, isMitbring, buffetKind, GAESTE } from "./food.js";
+import { allMeals, isMitbring, buffetKind, GAESTE, MITBRING, istDa } from "./food.js";
 
 export const MIN_HELFER = 1;
 export const isSnack = (m) => /snack/i.test(m?.art || "");
@@ -27,6 +27,13 @@ export const dauergaeste = (leute) => leute.filter((p) => !p._marker && p.name &
   && !GAESTE.some((g) => pid(g.name) === pid(p.name)) && !(Array.isArray(p.tage) && p.tage.length))
   .sort((a, b) => a.name.localeCompare(b.name));
 
+/** Gäste am Silvesterabend (Rara und Mike): bringen etwas fürs Buffet mit, haben sonst keine Punkte auf der Checkliste. */
+export const buffetGaeste = (leute) => leute.filter((p) => !p._marker && p.name && p.dabei !== false
+  && GAESTE.some((g) => pid(g.name) === pid(p.name)) && istDa(p, MITBRING.tag))
+  .sort((a, b) => a.name.localeCompare(b.name));
+/** Ist das Mitbring-Buffet an Silvester an? (Im Essensplan abschaltbar.) */
+export const buffetAn = (stored) => allMeals(stored).some(isMitbring);
+
 /** Programmpunkte, die die Person vorgeschlagen hat: eigene Ideen und direkt angelegte Programmpunkte. */
 export const vorschlaegeVon = (name, ideen, programm) => [
   ...ideen.filter((i) => !i._marker && i.von === name),
@@ -39,5 +46,6 @@ export function checkliste(name, { ideen = [], programm = [], mahlzeiten = [] })
   const vorschlaege = vorschlaegeVon(name, ideen, programm);
   const haupt = meals.filter((m) => m.haupt === name);
   const hilft = meals.filter((m) => helferVon(m).includes(name));
-  return { vorschlaege, haupt, hilft, punkte: [vorschlaege.length > 0, haupt.length > 0, hilft.length > 0] };
+  const bringt = mahlzeiten.filter((m) => m.typ === "mitbring" && m.von === name);
+  return { vorschlaege, haupt, hilft, bringt };
 }

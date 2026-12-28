@@ -2,8 +2,8 @@ import { initStore, isDemo, watch, set, remove, getList } from "./store.js";
 import { ersetzeName, findeAlias } from "./personen.js";
 import { meineDienste } from "./dienste.js";
 import { downloadIcs, feedToken, personSlug } from "./ics.js";
-import { allMeals, mealTitle, GROUP_SIZE } from "./food.js";
-import { checkliste, dauergaeste, verantwortungsMahlzeiten, helferVon, teamVon, MIN_HELFER } from "./verantwortung.js";
+import { allMeals, mealTitle, GROUP_SIZE, MITBRING } from "./food.js";
+import { checkliste, dauergaeste, buffetGaeste, buffetAn, verantwortungsMahlzeiten, helferVon, teamVon, MIN_HELFER } from "./verantwortung.js";
 import { startFireworks, burst } from "./fireworks.js";
 import { esc, ls, myName, dayShort, toast } from "./util.js";
 import { ic, hydrateIcons } from "./icons.js";
@@ -325,35 +325,42 @@ function watchOverview(el) {
 }
 
 // Checkliste der Gang auf der Startseite: Jeder, der die ganze Zeit da ist, schlägt mindestens einen Programmpunkt vor,
-// ist bei einer Mahlzeit hauptverantwortlich und hilft bei einer anderen mit. Abgehakt wird automatisch aus den Daten.
+// ist bei einer Mahlzeit hauptverantwortlich, hilft bei einer anderen mit und bringt etwas fürs Silvester-Buffet mit.
+// Rara und Mike stehen nur mit dem Buffet-Punkt drin. Abgehakt wird automatisch aus den Daten.
 const PUNKTE = [
-  { ic: "lightbulb", text: "Programmpunkt vorgeschlagen", href: "#ideen" },
-  { ic: "crown", text: "Hauptverantwortlich bei einer Mahlzeit", href: "#essen" },
-  { ic: "hand-helping", text: "Bei einer Mahlzeit mitgeholfen", href: "#essen" },
+  { key: "vorschlaege", text: "Programmpunkt vorgeschlagen", href: "#ideen" },
+  { key: "haupt", text: "Hauptverantwortlich bei einer Mahlzeit", href: "#essen" },
+  { key: "hilft", text: "Bei einer Mahlzeit mitgeholfen", href: "#essen" },
+  { key: "bringt", text: "Fürs Silvester-Buffet etwas eingetragen", href: "#buffet" },
 ];
 function drawGang($g, data) {
   if (!$g) return;
   const me = myName(), leute = dauergaeste(data.leute);
   const meals = verantwortungsMahlzeiten(data.mahlzeiten);
-  const zeilen = leute.map((p) => ({ p, c: checkliste(p.name, data) }));
+  const buffet = buffetAn(data.mahlzeiten);
+  const punkte = PUNKTE.filter((k) => k.key !== "bringt" || buffet), nurBuffet = punkte.filter((k) => k.key === "bringt");
+  const zeile = (p, soll) => { const c = checkliste(p.name, data); return { p, c, soll, n: soll.filter((k) => c[k.key].length).length }; };
+  const gaeste = buffet ? buffetGaeste(data.leute) : [];
+  const zeilen = [...leute.map((p) => zeile(p, punkte)), ...gaeste.map((p) => zeile(p, nurBuffet))];
   const fehlend = Math.max(0, GROUP_SIZE - leute.length);
-  const gesamt = GROUP_SIZE * PUNKTE.length;
-  const erledigt = zeilen.reduce((s, z) => s + z.c.punkte.filter(Boolean).length, 0);
+  const gesamt = GROUP_SIZE * punkte.length + gaeste.length;
+  const erledigt = zeilen.reduce((s, z) => s + z.n, 0);
   const pct = Math.round((Math.min(erledigt, gesamt) / gesamt) * 100);
   const mitHaupt = meals.filter((m) => m.haupt).length, mitHelfer = meals.filter((m) => helferVon(m).length >= MIN_HELFER).length;
-  const detail = (c, i) => i === 0 ? c.vorschlaege.map((x) => x.titel).filter(Boolean).slice(0, 2).join(", ")
-    : (i === 1 ? c.haupt : c.hilft).map((m) => `${m.art} ${dayShort(m.tag)}`).join(", ");
+  const detail = (c, key) => key === "vorschlaege" ? c.vorschlaege.map((x) => x.titel).filter(Boolean).slice(0, 2).join(", ")
+    : key === "bringt" ? c.bringt.map((x) => x.name).filter(Boolean).join(", ")
+    : c[key].map((m) => `${m.art} ${dayShort(m.tag)}`).join(", ");
   $g.innerHTML = `
     <h3><span data-ic="list-checks"></span> Checkliste der Gang</h3>
-    <p class="muted"><small>Für alle, die die ganze Zeit da sind: mindestens ein Programmpunkt, einmal hauptverantwortlich und einmal mithelfen beim Essen (Snacks zählen nicht). Hakt sich von selbst ab.</small></p>
+    <p class="muted"><small>Für alle, die die ganze Zeit da sind: mindestens ein Programmpunkt, einmal hauptverantwortlich und einmal mithelfen beim Essen (Snacks zählen nicht).${buffet ? ` Fürs Silvester-Buffet bringt jeder ${MITBRING.min} bis ${MITBRING.max} Sachen mit${gaeste.length ? `, auch ${gaeste.map((p) => esc(p.name)).join(" und ")}` : ""}.` : ""} Hakt sich von selbst ab.</small></p>
     <div class="gang-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${gesamt}" aria-valuenow="${erledigt}"><i style="width:${pct}%"></i></div>
     <p class="meta"><b>${erledigt} von ${gesamt}</b> Haken · Mahlzeiten mit Hauptverantwortlichem ${mitHaupt} von ${meals.length}, mit Helfer ${mitHelfer} von ${meals.length}</p>
-    <ul class="gang-list">${zeilen.map(({ p, c }) => `
-      <li class="gang-person ${p.name === me ? "me" : ""} ${c.punkte.every(Boolean) ? "done" : ""}">
-        <div class="gang-name">${figurImg(p.figur, "who-ico")} <b>${esc(p.name)}</b><small>${c.punkte.filter(Boolean).length}/3</small></div>
-        <ul class="gang-punkte">${PUNKTE.map((k, i) => `
-          <li class="${c.punkte[i] ? "ok" : ""}"><span data-ic="${c.punkte[i] ? "circle-check" : "circle"}"></span>
-            ${p.name === me && !c.punkte[i] ? `<a href="${k.href}">${k.text}</a>` : esc(k.text)}${c.punkte[i] && detail(c, i) ? ` <small class="gang-det">${esc(detail(c, i))}</small>` : ""}</li>`).join("")}
+    <ul class="gang-list">${zeilen.map(({ p, c, soll, n }) => `
+      <li class="gang-person ${p.name === me ? "me" : ""} ${n === soll.length ? "done" : ""}">
+        <div class="gang-name">${figurImg(p.figur, "who-ico")} <b>${esc(p.name)}</b><small>${n}/${soll.length}</small></div>
+        <ul class="gang-punkte">${soll.map((k) => { const ok = c[k.key].length > 0; return `
+          <li class="${ok ? "ok" : ""}"><span data-ic="${ok ? "circle-check" : "circle"}"></span>
+            ${p.name === me && !ok ? `<a href="${k.href}">${k.text}</a>` : esc(k.text)}${ok && detail(c, k.key) ? ` <small class="gang-det">${esc(detail(c, k.key))}</small>` : ""}</li>`; }).join("")}
         </ul>
       </li>`).join("")}
     </ul>
