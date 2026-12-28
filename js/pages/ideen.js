@@ -9,6 +9,7 @@ export function renderIdeen(el) {
   let programm = [];
   let editing = null; // id der Idee, die gerade bearbeitet wird
   let sort = "stimmen";
+  let person = ""; // Filter: Name der Person, "" = alle
 
   el.innerHTML = `
     <div class="pagehead">
@@ -20,11 +21,21 @@ export function renderIdeen(el) {
       <button type="button" data-sort="stimmen" class="on">Beliebteste</button>
       <button type="button" data-sort="neu">Neueste</button>
     </div>
+    <div class="filter-chips" id="filter" role="group" aria-label="Ideen nach Person filtern"></div>
     <div id="form-slot"></div>
     <div id="list"></div>`;
 
   const $list = el.querySelector("#list");
   const $slot = el.querySelector("#form-slot");
+  const $filter = el.querySelector("#filter");
+
+  $filter.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-person]");
+    if (!b) return;
+    person = b.dataset.person;
+    draw();
+    $filter.querySelector(".on")?.focus();
+  });
 
   el.querySelector("#new").addEventListener("click", () => { editing = null; showForm(); });
   el.querySelectorAll("[data-sort]").forEach((b) => b.addEventListener("click", () => {
@@ -68,7 +79,7 @@ export function renderIdeen(el) {
         mitbringen: lines(f.mitbringen.value),
       };
       if (editing) { await update("ideen", editing, data); toast("Gespeichert"); }
-      else { await add("ideen", { ...data, stimmen: [myName()], von: myName() }); toast("Idee eingereicht"); }
+      else { await add("ideen", { ...data, stimmen: [myName()], von: myName() }); if (person !== myName()) { person = ""; draw(); } toast("Idee eingereicht"); }
       $slot.innerHTML = ""; editing = null;
     });
     f.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -94,14 +105,34 @@ export function renderIdeen(el) {
     });
   }
 
+  // Wer die Idee vorgeschlagen hat (nicht, wer sie organisiert)
+  const vonWem = (i) => i.von || i.organisator || "";
+
+  function drawFilter(me) {
+    const anzahl = new Map();
+    ideen.forEach((i) => { const n = vonWem(i); if (n) anzahl.set(n, (anzahl.get(n) || 0) + 1); });
+    if (person && person !== me && !anzahl.has(person)) person = "";
+    const andere = [...anzahl.keys()].filter((n) => n !== me).sort((a, b) => a.localeCompare(b, "de"));
+    const chip = (wert, text, n) => `<button class="chip ${person === wert ? "on" : ""}" type="button" data-person="${esc(wert)}" aria-pressed="${person === wert}">${esc(text)} <small>${n}</small></button>`;
+    $filter.innerHTML = !ideen.length ? "" : chip("", "Alle", ideen.length)
+      + (me ? chip(me, "Meine", anzahl.get(me) || 0) : "")
+      + andere.map((n) => chip(n, n, anzahl.get(n))).join("");
+  }
+
   function draw() {
+    drawFilter(myName());
     if (!ideen.length) {
       $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch keine Ideen. Der Meister wartet.</p></div>`;
       return;
     }
     const me = myName();
     const score = (i) => (i.stimmen?.length || 0) - (i.dagegen?.length || 0);
-    const sorted = [...ideen].sort((a, b) => sort === "neu"
+    const sichtbar = person ? ideen.filter((i) => vonWem(i) === person) : ideen;
+    if (!sichtbar.length) {
+      $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Du hast noch keine Idee eingereicht. Oben auf „+ Idee“ geht's los.</p></div>`;
+      return;
+    }
+    const sorted = [...sichtbar].sort((a, b) => sort === "neu"
       ? (b.erstellt || 0) - (a.erstellt || 0)
       : score(b) - score(a) || (a.erstellt || 0) - (b.erstellt || 0));
     $list.innerHTML = sorted.map((i) => {
@@ -115,6 +146,7 @@ export function renderIdeen(el) {
           <div>
             <h3>${esc(i.titel)}</h3>
             <p class="meta">${i.organisator ? "<span data-ic='user'></span> " + esc(i.organisator) : ""}${wann ? ` · ${esc(wann)}` : ""}</p>
+            ${i.von && i.von !== i.organisator ? `<p class="meta">Vorgeschlagen von ${esc(i.von)}</p>` : ""}
           </div>
           <div class="votes">
             <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="Daumen hoch" title="${esc((i.stimmen || []).join(", "))}">

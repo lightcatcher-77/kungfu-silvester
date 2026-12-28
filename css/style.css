@@ -590,3 +590,10 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .gang-punkte li.ok .ic { color: var(--bamboo); }
 .gang-punkte a { color: var(--gold-2); }
 .gang-punkte .gang-det { flex-basis: 100%; padding-left: calc(1.1em + 6px); margin-top: -2px; opacity: .85; }
+
+/* Ideen: Filter nach Person */
+.filter-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.filter-chips:empty { display: none; }
+.filter-chips .chip { min-height: 38px; background: var(--panel); color: var(--text); font: 600 .9rem var(--font-body); }
+.filter-chips .chip small { opacity: .75; }
+.filter-chips .chip.on { background: var(--gold); border-color: var(--gold); color: #2a1d00; }
