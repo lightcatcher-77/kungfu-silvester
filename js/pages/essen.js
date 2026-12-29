@@ -1,4 +1,5 @@
-import { watch, add, set, toggleInList } from "../store.js";
+import { watch, add, set, update, toggleInList } from "../store.js";
+import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
 import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
 import { BUFFETS } from "../buffet-calc.js";
@@ -35,14 +36,16 @@ export function renderEssen(el) {
 
   function showForm() {
     const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
+    const verknuepft = rezepte.find((r) => r.id === m.rezeptId);
     const mbSlot = !m.neu && m.tag === MITBRING.tag && m.art === MITBRING.art, mb = mbSlot && isMitbring(m);
     const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
           ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${r.id}" ${r.id === m.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
-        <label>oder Gericht als Text
-          <span class="dish-row"><input name="gericht" maxlength="80" value="${esc(m.gericht)}" placeholder="z. B. Kürbissuppe" autocomplete="off">
+        <label>Name des Gerichts <small class="muted">(geht auch ohne Rezept)</small>
+          <span class="dish-row"><input name="gericht" maxlength="80" value="${esc(verknuepft?.name || m.gericht)}" placeholder="z. B. Kürbissuppe" autocomplete="off">
           <button class="btn small ai-dish" type="button" id="ai-dish" hidden title="Rezept mit KI erstellen und in der Sammlung speichern"><span data-ic="sparkles"></span> <span class="lbl">Rezept erstellen</span></button></span>
         </label>
-        <p class="ai-status muted" id="ai-dish-status" aria-live="polite"></p>`;
+        <p class="ai-status muted" id="ai-dish-status" aria-live="polite"></p>
+        <p class="muted" id="rename-hint" aria-live="polite" hidden></p>`;
     $slot.innerHTML = `
       <form class="card form" id="f" autocomplete="off">
         <h3>${m.neu ? "Neue Mahlzeit" : esc(m.art)}</h3>
@@ -68,20 +71,37 @@ export function renderEssen(el) {
       </form>`;
     const f = $slot.querySelector("#f");
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    let basisName = verknuepft?.name || ""; // Rezeptname beim Auswählen: nur wenn der Text davon abweicht, wird umbenannt
+    const umbenannt = () => { const t = f.gericht?.value.trim(); return !!(f.rezeptId?.value && basisName && t && t !== basisName); };
+    const zeigeHinweis = () => {
+      const $h = f.querySelector("#rename-hint"); if (!$h) return;
+      $h.hidden = !umbenannt();
+      $h.innerHTML = $h.hidden ? "" : `<small>Beim Speichern wird auch das Rezept „${esc(basisName)}“ in der Sammlung umbenannt. Soll es ein anderes Gericht sein, wähl oben „kein Rezept, nur Text“.</small>`;
+    };
+    f.rezeptId?.addEventListener("change", () => {
+      const o = f.rezeptId.selectedOptions[0];
+      basisName = o?.value ? rezepte.find((r) => r.id === o.value)?.name || o.text : "";
+      if (basisName) f.gericht.value = basisName;
+      zeigeHinweis();
+    });
+    f.gericht?.addEventListener("input", zeigeHinweis);
     wireDishAi(f);
     f.querySelector("#hide")?.addEventListener("click", async () => { await set("mahlzeiten", m.id, { tag: m.tag, art: m.art, ausgeblendet: true }); $slot.innerHTML = ""; toast("Gestrichen"); });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const r = rezepte.find((x) => x.id === f.rezeptId?.value);
+      const neuerName = r && umbenannt() ? f.gericht.value.trim() : "";
       const data = {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
-        rezeptId: f.rezeptId?.value || "", gericht: f.gericht?.value.trim() || (r ? r.name : ""),
+        rezeptId: f.rezeptId?.value || "", gericht: r ? neuerName || r.name : f.gericht?.value.trim() || "",
         portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art),
         ...(f.haupt ? { haupt: f.haupt.value } : {}), koeche: lines(f.koeche.value).filter((n) => !f.haupt || n !== f.haupt.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
         ...(mbSlot ? { mitbring: !!f.mitbring.checked } : {}),
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
-      $slot.innerHTML = ""; editing = null; toast("Gespeichert");
+      if (neuerName && neuerName !== r.name) await update("rezepte", r.id, { name: neuerName });
+      if (r) await nameInEssensplan(r.id, data.gericht); // dasselbe Rezept an anderen Tagen
+      $slot.innerHTML = ""; editing = null; toast(neuerName ? "Gespeichert, das Rezept heißt jetzt auch so" : "Gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
   }
@@ -111,7 +131,7 @@ export function renderEssen(el) {
         const id = await add("rezepte", data);
         if (!f.isConnected) { toast(`„${r.name}“ liegt jetzt in der Rezeptsammlung`); return; }
         if ($sel && ![...$sel.options].some((o) => o.value === id)) $sel.add(new Option(r.name, id));
-        if ($sel) $sel.value = id;
+        if ($sel) { $sel.value = id; $sel.dispatchEvent(new Event("change")); }
         $in.value = r.name;
         $s.innerHTML = `<span data-ic="check"></span> „${esc(r.name)}“ ist jetzt in der <a href="#rezepte/${encodeURIComponent(id)}">Rezeptsammlung</a> und hier ausgewählt. Noch auf Speichern tippen.`;
         toast("Rezept erstellt");
@@ -194,7 +214,7 @@ export function renderEssen(el) {
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
-            <h3>${m.gericht || r ? esc(m.gericht || r.name) : `<span class="muted">Noch offen</span>`}</h3>
+            <h3>${m.gericht || r ? esc(r?.name || m.gericht) : `<span class="muted">Noch offen</span>`}</h3>
             <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? `${fmtNum(mealPortions(m))} Portionen` : ""}</p>
           </div>
           ${brauchtHaupt(m) ? "" : `<button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>`}

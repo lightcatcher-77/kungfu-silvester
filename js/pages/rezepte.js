@@ -1,5 +1,6 @@
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, add, update, remove } from "../store.js";
+import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -64,7 +65,13 @@ export function renderRezepte(el) {
         zutaten: f.zutaten.value.split("\n").map((l) => l.trim()).filter(Boolean).map(parseIngredient),
         zubereitung: f.zubereitung.value.trim(), tags: [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value),
       };
-      if (editing) await update("rezepte", editing, data); else await add("rezepte", { ...data, von: myName() });
+      if (editing) {
+        const id = editing;
+        // Name hier nicht geändert, aber inzwischen woanders (z. B. im Essensplan): den neuen Namen behalten
+        if (data.name === r.name) data.name = rezepte.find((x) => x.id === id)?.name || data.name;
+        await update("rezepte", id, data);
+        await nameInEssensplan(id, data.name);
+      } else await add("rezepte", { ...data, von: myName() });
       $slot.innerHTML = ""; editing = null; toast("Rezept gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
