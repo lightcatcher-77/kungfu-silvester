@@ -1,8 +1,10 @@
 // Mengenplanung nach Männern und Frauen: Eine Portion macht nicht alle gleich satt.
-// Der Faktor sagt, wie satt 1 Portion macht (Daniel, 29.12.: Mann 90 %, Frau 130 %). Für 100 % satt braucht
+// Der Faktor sagt, wie satt 1 Portion der Referenz (Haferflocken mit Skyr) macht (Daniel, 29.12.: Mann 90 %, Frau 130 %).
+// Andere Rezepte bekommen daraus einen geschätzten eigenen Wert (fuerRezept), änderbar im Rezept. Für 100 % satt braucht
 // eine Person 100 / Faktor Portionen. Stehen beide auf 100 %, bekommen alle gleich viel.
 // Gespeichert als ein Dokument in der Sammlung "mahlzeiten" (typ "saettigung"), damit die Firestore-Regeln weiter passen.
 import { GROUP_SIZE, GAESTE, MITBRING, gaesteAm, fmtNum } from "./food.js";
+import { REFERENZ, schaetzeRezept } from "./saettigung-schaetzen.js";
 import { set } from "./store.js";
 import { toast } from "./util.js";
 
@@ -19,7 +21,13 @@ const istGast = (p) => GAESTE.some((g) => pid(g.name) === pid(p?.name));
 /** Aktuelle Faktoren aus der Sammlung mahlzeiten. */
 export function faktorenVon(stored = []) {
   const d = stored.find((x) => x.id === SAETTIGUNG_ID) || {};
-  return { mann: ok(d.mann, STANDARD.mann), frau: ok(d.frau, STANDARD.frau) };
+  return { mann: ok(d.mann, STANDARD.mann), frau: ok(d.frau, STANDARD.frau), einschaetzen: d.einschaetzen !== false };
+}
+/** Faktoren für ein Rezept: im Rezept eingetragen (satMann, satFrau), sonst Referenz mal geschätzte Sättigung. */
+export function fuerRezept(r, f) {
+  if (!r) return f;
+  const s = f.einschaetzen ? schaetzeRezept(r) : 1;
+  return { ...f, mann: ok(r.satMann, Math.round(f.mann * s)), frau: ok(r.satFrau, Math.round(f.frau * s)), eigen: !!(Number(r.satMann) || Number(r.satFrau)) };
 }
 /** Portionen, die eine Person braucht. Ohne Angabe: 1. */
 export const bedarf = (g, f) => (g === "m" ? 100 / f.mann : g === "w" ? 100 / f.frau : 1);
@@ -61,8 +69,8 @@ export function festePortionen(m) {
   const p = Number(m?.portionen);
   return !p || (!m.portionenFest && (p === 6.4 || p === GROUP_SIZE)) ? 0 : p;
 }
-/** Portionen einer Mahlzeit. */
-export const mealPortions = (m, leute, f) => festePortionen(m) || portionenFuer(mealZahl(m, leute), f) || 1;
+/** Portionen einer Mahlzeit, r = ihr Rezept (falls vorhanden). */
+export const mealPortions = (m, leute, f, r) => festePortionen(m) || portionenFuer(mealZahl(m, leute), fuerRezept(r, f)) || 1;
 /** Zum Speichern: entspricht die Zahl der automatischen, bleibt sie automatisch (null). */
 export function zahlZumSpeichern(z, leute, tag, art) {
   const a = zaehle(leute, tag, art), auto = (z.m === a.m && z.w === a.w && z.u === a.u) || !(z.m + z.w + z.u);
@@ -72,23 +80,24 @@ export function zahlZumSpeichern(z, leute, tag, art) {
 export const mitbringPortionen = (i, leute, f) => Number(i?.portionen) || Math.ceil(portionenFuer(zaehle(leute, MITBRING.tag, MITBRING.art), f) / 2);
 
 export const zahlText = (z) => [z.m && `${z.m} ${z.m === 1 ? "Mann" : "Männer"}`, z.w && `${z.w} ${z.w === 1 ? "Frau" : "Frauen"}`, z.u && `${z.u} ohne Angabe`].filter(Boolean).join(", ");
-export const mealText = (m, leute, f) => `${fmtNum(mealPortions(m, leute, f))} Portionen${festePortionen(m) ? "" : ` (${zahlText(mealZahl(m, leute))})`}`;
+export const mealText = (m, leute, f, r) => `${fmtNum(mealPortions(m, leute, f, r))} Portionen${festePortionen(m) ? "" : ` (${zahlText(mealZahl(m, leute))})`}`;
 
 /** Aufklappbare Karte zum Ändern der Faktoren. Gibt eine Funktion zurück, die neue Werte anzeigt. */
 export function saettigungKarte($el) {
   $el.innerHTML = `
     <details class="card sat-card">
       <summary><span data-ic="users"></span> Sättigung: <b data-kurz></b></summary>
-      <p class="muted"><small>So satt macht 1 Portion. Unter 100 % wird mehr eingeplant, über 100 % weniger. Gilt für alle Rezepte, Mahlzeiten und die Einkaufsliste.</small></p>
+      <p class="muted"><small>Referenz ist 1 Portion „${REFERENZ.name}“ (${REFERENZ.zutaten.join(", ")}): So satt macht sie. Jedes andere Gericht wird anhand seiner Zutaten damit verglichen und bekommt einen eigenen Startwert. Den kannst du im Rezept ändern.</small></p>
       <form autocomplete="off">
         <div class="row2">
           <label>Mann (%)<input name="mann" type="number" inputmode="numeric" min="${F_MIN}" max="${F_MAX}" step="1" required></label>
           <label>Frau (%)<input name="frau" type="number" inputmode="numeric" min="${F_MIN}" max="${F_MAX}" step="1" required></label>
         </div>
+        <label class="chip"><input type="checkbox" name="einschaetzen"> Rezepte einzeln einschätzen</label>
         <p class="meta" data-folge aria-live="polite"></p>
         <div class="actions">
-          <button class="btn small ghost" type="button" data-setze="100,100">Alle gleich (100 %)</button>
-          <button class="btn small ghost" type="button" data-setze="${STANDARD.mann},${STANDARD.frau}">Startwerte</button>
+          <button class="btn small ghost" type="button" data-setze="100,100,">Alle gleich (100 %)</button>
+          <button class="btn small ghost" type="button" data-setze="${STANDARD.mann},${STANDARD.frau},1">Startwerte</button>
           <button class="btn small primary" type="submit">Speichern</button>
         </div>
       </form>
@@ -98,24 +107,25 @@ export function saettigungKarte($el) {
   const folge = () => {
     const f = { mann: ok(form.mann.value, STANDARD.mann), frau: ok(form.frau.value, STANDARD.frau) };
     const zwei = (n) => n.toFixed(2).replace(".", ",");
-    $el.querySelector("[data-folge]").textContent = `Für 100 % satt: ${zwei(bedarf("m", f))} Portionen pro Mann, ${zwei(bedarf("w", f))} pro Frau.`;
+    $el.querySelector("[data-folge]").textContent = `Für 100 % satt braucht es davon ${zwei(bedarf("m", f))} Portionen pro Mann und ${zwei(bedarf("w", f))} pro Frau.${form.einschaetzen.checked ? "" : " Ohne Einschätzung gelten diese Werte für jedes Rezept gleich."}`;
   };
   form.addEventListener("input", folge);
   form.addEventListener("click", (e) => {
     const b = e.target.closest("[data-setze]"); if (!b) return;
-    [form.mann.value, form.frau.value] = b.dataset.setze.split(","); folge();
+    const [m, w, e1] = b.dataset.setze.split(",");
+    form.mann.value = m; form.frau.value = w; form.einschaetzen.checked = !!e1; folge();
   });
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      await set("mahlzeiten", SAETTIGUNG_ID, { typ: "saettigung", mann: ok(form.mann.value, STANDARD.mann), frau: ok(form.frau.value, STANDARD.frau) });
+      await set("mahlzeiten", SAETTIGUNG_ID, { typ: "saettigung", mann: ok(form.mann.value, STANDARD.mann), frau: ok(form.frau.value, STANDARD.frau), einschaetzen: form.einschaetzen.checked });
       toast("Gespeichert, alle Mengen sind neu gerechnet");
     } catch (err) { console.error(err); toast("Das hat nicht geklappt"); }
   });
   return (f) => {
     // Halb getippte Werte nicht überschreiben, nur bei echter Änderung neu füllen
-    if (akt && akt.mann === f.mann && akt.frau === f.frau) return;
-    akt = f; form.mann.value = f.mann; form.frau.value = f.frau; folge();
+    if (akt && akt.mann === f.mann && akt.frau === f.frau && akt.einschaetzen === f.einschaetzen) return;
+    akt = f; form.mann.value = f.mann; form.frau.value = f.frau; form.einschaetzen.checked = f.einschaetzen; folge();
     $el.querySelector("[data-kurz]").textContent = `Mann ${f.mann} %, Frau ${f.frau} %`;
   };
 }

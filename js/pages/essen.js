@@ -2,7 +2,7 @@ import { watch, add, set, update, toggleInList } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
 import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, groupSize, gaesteAm, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
-import { faktorenVon, saettigungKarte, mealPortions, mealZahl, mealText, festePortionen, zahlZumSpeichern, portionenFuer, zaehle, zahlText } from "../saettigung.js";
+import { faktorenVon, saettigungKarte, mealPortions, mealZahl, mealText, fuerRezept, festePortionen, zahlZumSpeichern, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -85,10 +85,10 @@ export function renderEssen(el) {
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
     const zahlF = () => ({ m: Number(f.maenner.value) || 0, w: Number(f.frauen.value) || 0, u: Number(f.ohne?.value) || 0 });
     const zeigeErgibt = () => {
-      const fest = Number(f.portionen.value), z = zahlF();
-      f.querySelector("#ergibt").textContent = fest ? `Fest eingetragen: ${fmtNum(fest)} Portionen` : `Ergibt ${fmtNum(portionenFuer(z, fakt())) || 0} Portionen${z.u ? ". Ohne Angabe zählt als 1 Portion, eintragen geht unter Leute." : ""}`;
+      const fest = Number(f.portionen.value), z = zahlF(), fk = fuerRezept(rezepte.find((x) => x.id === f.rezeptId?.value), fakt());
+      f.querySelector("#ergibt").textContent = fest ? `Fest eingetragen: ${fmtNum(fest)} Portionen` : `Ergibt ${fmtNum(portionenFuer(z, fk)) || 0} Portionen (1 Portion macht einen Mann ${fk.mann} %, eine Frau ${fk.frau} % satt)${z.u ? ". Ohne Angabe zählt als 1 Portion, eintragen geht unter Leute." : ""}`;
     };
-    if (mitZahl) { for (const i of [f.maenner, f.frauen, f.ohne, f.portionen]) i?.addEventListener("input", zeigeErgibt); zeigeErgibt(); }
+    if (mitZahl) { f.rezeptId?.addEventListener("change", zeigeErgibt); for (const i of [f.maenner, f.frauen, f.ohne, f.portionen]) i?.addEventListener("input", zeigeErgibt); zeigeErgibt(); }
     let basisName = verknuepft?.name || ""; // Rezeptname beim Auswählen: nur wenn der Text davon abweicht, wird umbenannt
     const umbenannt = () => { const t = f.gericht?.value.trim(); return !!(f.rezeptId?.value && basisName && t && t !== basisName); };
     const zeigeHinweis = () => {
@@ -166,7 +166,7 @@ export function renderEssen(el) {
   function draw() {
     const gaeste = gaesteAm(day), n = groupSize(day), zahl = zaehle(leute, day, "Abendessen"), fk = fakt();
     zeigeSat(fk);
-    const plan = `der Koch-Panda plant ${fmtNum(portionenFuer(zahl, fk))} Portionen pro Mahlzeit (${zahlText(zahl)})`;
+    const plan = `der Koch-Panda plant für ${zahlText(zahl)}`;
     el.querySelector("#hc").innerHTML = `Heute sind wir ${n}${gaeste.length ? ` (mit ${gaeste.map((g) => esc(g.name) + (nurMorgens(g, day) ? ", wahrscheinlich nur morgens" : nurAbends(g, day) ? ", nur abends" : "")).join("; ")})` : ""}, ${plan}.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
@@ -227,21 +227,21 @@ export function renderEssen(el) {
       const r = rezepte.find((x) => x.id === m.rezeptId);
       const warn = dietWarnings(r, leute);
       const cooking = (m.koeche || []).includes(me);
-      const factor = r ? mealPortions(m, leute, fk) / (r.portionen || 1) : 1;
+      const factor = r ? mealPortions(m, leute, fk, r) / (r.portionen || 1) : 1;
       return `
       <article class="card meal-card ${m.gericht || r ? "" : "open"}" data-id="${m.id}">
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(r?.name || m.gericht) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? mealText(m, leute, fk) : ""}</p>
+            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? mealText(m, leute, fk, r) : ""}</p>
           </div>
           ${brauchtHaupt(m) ? "" : `<button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>`}
         </div>
         ${brauchtHaupt(m) ? resp(m) : ""}
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
-        ${r ? `<details><summary>Zutaten für ${mealText(m, leute, fk)}</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
+        ${r ? `<details><summary>Zutaten für ${mealText(m, leute, fk, r)}</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button>${r ? `<a class="btn small ghost" href="#rezepte/${r.id}"><span data-ic="book-open"></span> Rezept ansehen</a>` : ""}</div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;

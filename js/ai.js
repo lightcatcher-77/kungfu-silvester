@@ -1,6 +1,7 @@
 // Rezept mit KI erstellen: Gemini über Firebase AI Logic.
 // Kein API-Schlüssel im Code: Firebase verwaltet ihn serverseitig.
 import { FB, getFirebaseApp } from "./store.js";
+import { REFERENZ } from "./saettigung-schaetzen.js";
 import { GROUP_SIZE, TAGS } from "./food.js";
 
 // Reihenfolge = Priorität. Bei Fehlern (Überlast, Modell nicht verfügbar) wird das nächste versucht.
@@ -42,13 +43,13 @@ export async function generateRecipe(wunsch, tags) {
 /** Prompt für Mengen einer Buffet-Portion (Frühstück/Mittag): Zutaten für 1 Person plus Sättigungswert 0..1. */
 export function buildPortionPrompt(name, zutaten = [], kind = "fruehstueck") {
   const mahlzeit = kind === "mittag" ? "Mittagessen (kaltes Buffet mit Brot, Belägen, Resten)" : "Frühstück";
-  return `Du bist Ernährungsprofi und planst ein ${mahlzeit} für eine Gruppe Erwachsener in einem Ferienhaus. Alle essen volle Portionen.
+  return `Du bist Ernährungsprofi und planst ein ${mahlzeit} für eine Gruppe Erwachsener in einem Ferienhaus.
 Gericht: "${name}".
 ${zutaten.length ? `Bisher angegebene Zutaten (Mengen können fehlen oder falsch sein, ergänze fehlende sinnvoll): ${zutaten.join("; ")}.` : "Wähle die typischen Zutaten selbst, schlicht und günstig."}
 Gib die Zutaten für GENAU EINE Portion für EINE erwachsene Person an, mit realistischen Mengen in g, ml oder Stück (z. B. "60 g Haferflocken", "150 g Skyr", "200 ml Hafermilch", "1 Brötchen", "2 Scheiben Brot").
-Schätze außerdem "sat": wie sehr diese eine Portion satt macht, als Zahl von 0.05 bis 1.0. 1.0 = eine Person ist von dieser Portion allein für diese Mahlzeit voll satt, 0.5 = halb satt, 0.12 = Snack wie ein Stück Obst.
+Schätze außerdem "sat": wie sehr diese eine Portion satt macht, als Zahl von 0.05 bis 1.0. Maßstab: 1.0 = macht so satt wie 1 Portion ${REFERENZ.name} (${REFERENZ.zutaten.join(", ")}), 0.5 = halb so satt, 0.12 = Snack wie ein Stück Obst.
 Antworte NUR mit JSON in genau diesem Format:
-{"zutaten": ["60 g Haferflocken", "150 g Skyr"], "sat": 0.6, "hinweis": "kurzer Satz, wie du die Mengen gewählt hast"}`;
+{"zutaten": ["60 g Haferflocken", "150 g Skyr"], "sat": 0.9, "hinweis": "kurzer Satz, wie du die Mengen gewählt hast"}`;
 }
 
 export function parsePortionText(text) {

@@ -11,6 +11,7 @@
 //  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
 //  - Zum Schluss kommen 10 % Reserve drauf. Männer und Frauen bekommen verschieden viel (saettigung.js); pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
 //  - Tage, an denen der Essensplan ein warmes Gericht für die Mahlzeit hat, werden nicht eingerechnet.
+import { schaetze } from "./saettigung-schaetzen.js";
 import { bedarfVon, STANDARD } from "./saettigung.js";
 import { MAX_FRUEH_MITTAG, isstFruehMittag, groupSize, istDa, mealsForDay, isBreakfast, isLunch } from "./food.js";
 
@@ -32,7 +33,8 @@ export const SAT_MAX = 1, SAT_MIN = 0.05;
 export const clampSat = (v) => Math.max(SAT_MIN, Math.min(SAT_MAX, Number(v) || 0.3));
 export const satLabel = (v) => (SAT_LEVELS.reduce((a, b) => (Math.abs(b.v - v) < Math.abs(a.v - v) ? b : a)).label);
 
-// Vorschläge zum Antippen: günstig, schnell, für 7 Personen. Zutaten pro Portion, Sättigung pro Portion.
+// Vorschläge zum Antippen: günstig, schnell, für 7 Personen. Zutaten pro Portion. sat ist nur der alte Festwert
+// (Ersatz, wenn nicht geschätzt werden kann): gerechnet wird mit satVon, also im Vergleich zur Referenz.
 export const PRESETS = {
   fruehstueck: [
     { name: "Rührei", sat: 0.3, zutaten: ["2 Eier", "10 g Butter", "20 ml Milch"] },
@@ -43,7 +45,7 @@ export const PRESETS = {
     { name: "Müsli mit Milch", sat: 0.3, zutaten: ["60 g Müsli", "150 ml Milch"] },
     { name: "Joghurt mit Obst", sat: 0.2, zutaten: ["150 g Joghurt", "80 g Obst"] },
     { name: "Porridge", sat: 0.3, zutaten: ["50 g Haferflocken", "200 ml Milch", "0.5 Banane", "10 g Honig"] },
-    { name: "Haferflocken mit Skyr und Hafermilch", sat: 1, zutaten: ["60 g Haferflocken", "150 g Skyr", "150 ml Hafermilch", "80 g Obst"] },
+    { name: "Haferflocken mit Skyr und Hafermilch", sat: 0.6, zutaten: ["60 g Haferflocken", "150 g Skyr", "150 ml Hafermilch", "80 g Obst"] },
     { name: "Overnight Oats", sat: 0.3, zutaten: ["50 g Haferflocken", "150 g Joghurt", "100 ml Milch", "80 g Obst"] },
     { name: "Pancakes", sat: 0.3, zutaten: ["40 g Mehl", "0.5 Eier", "70 ml Milch", "10 g Butter", "10 g Zucker"] },
     { name: "Omelett mit Käse", sat: 0.3, zutaten: ["2 Eier", "20 g Käse", "5 g Butter"] },
@@ -67,6 +69,11 @@ export const PRESETS = {
     { name: "Reste vom Vortag", sat: 0.35, zutaten: [] },
   ],
 };
+
+/** Steht die Sättigung auf „automatisch“? Ältere Vorschläge mit unverändertem Festwert zählen auch als automatisch. */
+export const istSatAuto = (i) => i.satAuto ?? (i.sat == null || Object.values(PRESETS).flat().some((p) => p.name === i.name && p.sat === Number(i.sat)));
+/** Sättigung einer Portion im Vergleich zur Referenz: geschätzt aus den Zutaten oder selbst eingestellt. */
+export const satVon = (i) => { const s = istSatAuto(i) ? schaetze(i.zutaten) : null; return clampSat(s ?? i.sat); };
 
 /** Tage, die für die Mahlzeit gerechnet werden: Slot vorhanden und ohne warmes Gericht im Essensplan. */
 export function tageStatus(kind, stored) {
@@ -119,7 +126,7 @@ export function berechne(items, leute, days, kind, f = STANDARD) {
       const share = 1 / liked.length, mal = bedarfVon(p.name, leute, f);
       let fill = 0;
       for (const i of liked) {
-        const sat = clampSat(i.sat);
+        const sat = satVon(i);
         const n = Math.min(share / sat, MAXP);
         const r = rows.get(i.id); r.portionen += n * mal; r.esser += 1; fill += n * sat;
       }

@@ -57,7 +57,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r || isMitbring(m)) continue; // Silvester-Buffet: jeder bringt selbst mit
-    const factor = mealPortions(m, leute, fakt) / (r.portionen || 1);
+    const factor = mealPortions(m, leute, fakt, r) / (r.portionen || 1);
     for (const z of r.zutaten || []) put(z, (z.menge || 0) * factor, `${r.name} (${dayShort(m.tag)})`, tripOf(m.tag, m.art, plan), [m.tag]);
   }
   // Silvester-Buffet: was zentral eingekauft wird (Rezept skaliert oder selbst eingetragene Gesamtmengen)

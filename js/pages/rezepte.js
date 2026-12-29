@@ -3,7 +3,7 @@ import { watch, add, update, remove } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
-import { faktorenVon, saettigungKarte, portionenFuer, zaehle, zahlText } from "../saettigung.js";
+import { faktorenVon, saettigungKarte, fuerRezept, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
 
 export function renderRezepte(el) {
@@ -30,16 +30,18 @@ export function renderRezepte(el) {
   // Mengen umrechnen: für wie viele Männer und Frauen wird gekocht?
   const zahlVon = (id) => zahlen.get(id) || zaehle(leute, "", "");
   function mengen(r) {
-    const z = zahlVon(r.id), p = portionenFuer(z, faktorenVon(stored)), step = (k, wort) => `
+    const z = zahlVon(r.id), fk = fuerRezept(r, faktorenVon(stored)), p = portionenFuer(z, fk), step = (k, wort) => `
       <div class="stepper"><span>${wort}</span><button class="btn small ghost" type="button" data-step="${k}-" aria-label="${wort}: einer weniger" ${z[k] ? "" : "disabled"}>−</button><b>${z[k]}</b><button class="btn small ghost" type="button" data-step="${k}+" aria-label="${wort}: einer mehr">+</button></div>`;
     return `<div class="steppers">${step("m", "Männer")}${step("w", "Frauen")}</div>
       <p class="meta">${p ? `Mengen für ${zahlText(z)}: ${fmtNum(p)} Portionen (das Rezept ist für ${fmtNum(r.portionen)} geschrieben)` : "Wähl, für wie viele gekocht wird."}</p>
+      <p class="meta">1 Portion macht satt: Mann ${fk.mann} %, Frau ${fk.frau} % (${fk.eigen ? "selbst eingetragen" : "Startwert"}) <button class="linkbtn" type="button" data-act="edit">ändern</button></p>
       <ul class="ingr">${p ? (r.zutaten || []).map((x) => `<li>${esc(formatIngredient(x, p / (r.portionen || 1)))}</li>`).join("") : ""}</ul>`;
   }
   el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: GROUP_PORTIONS }); });
   el.querySelector("#q").addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
 
   function showForm(r) {
+    const start = fuerRezept({ ...r, satMann: 0, satFrau: 0 }, faktorenVon(stored));
     $slot.innerHTML = `
       <form class="card form" id="f">
         <h3>${editing ? "Rezept bearbeiten" : "Neues Rezept"}</h3>
@@ -58,6 +60,11 @@ export function renderRezepte(el) {
           <label>Für wie viele Portionen?<input name="portionen" type="number" min="0.5" step="0.1" required value="${esc(r.portionen || GROUP_PORTIONS)}"></label>
           <label>Zubereitung dauert (Min)<input name="dauer" type="number" min="5" step="5" value="${esc(r.dauer || "")}" placeholder="z. B. 45"></label>
         </div>
+        <div class="row2">
+          <label>1 Portion macht einen Mann satt (%)<input name="satMann" type="number" inputmode="numeric" min="30" max="300" step="1" value="${esc(r.satMann || "")}" placeholder="${editing ? start.mann : "automatisch"}"></label>
+          <label>1 Portion macht eine Frau satt (%)<input name="satFrau" type="number" inputmode="numeric" min="30" max="300" step="1" value="${esc(r.satFrau || "")}" placeholder="${editing ? start.frau : "automatisch"}"></label>
+        </div>
+        <p class="muted"><small>Leer lassen heißt: Startwert, geschätzt aus den Zutaten im Vergleich zu Haferflocken mit Skyr.</small></p>
         <label>Link (optional)<input name="link" type="url" value="${esc(r.link)}" placeholder="https://"></label>
         <label>Zutaten <small class="muted">(eine pro Zeile, z. B. „200 g Mehl“, „2 Zwiebeln“)</small>
           <textarea name="zutaten" rows="6" required>${esc((r.zutaten || []).map((z) => formatIngredient(z)).join("\n"))}</textarea></label>
@@ -74,7 +81,7 @@ export function renderRezepte(el) {
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
       const data = {
-        name: f.name.value.trim(), portionen: Number(f.portionen.value) || GROUP_PORTIONS, dauer: Number(f.dauer.value) || 0, link: f.link.value.trim(),
+        name: f.name.value.trim(), portionen: Number(f.portionen.value) || GROUP_PORTIONS, satMann: Number(f.satMann.value) || 0, satFrau: Number(f.satFrau.value) || 0, dauer: Number(f.dauer.value) || 0, link: f.link.value.trim(),
         zutaten: f.zutaten.value.split("\n").map((l) => l.trim()).filter(Boolean).map(parseIngredient),
         zubereitung: f.zubereitung.value.trim(), tags: [...f.querySelectorAll("[name=tags]:checked")].map((c) => c.value),
       };
