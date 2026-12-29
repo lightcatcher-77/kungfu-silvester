@@ -1,7 +1,7 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, CAT_ORDER, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
-import { faktorenVon, mealPortions, mitbringPortionen } from "../saettigung.js";
+import { faktorenVon, mealPortions, mitbringPortionen, festePortionen, veraltet } from "../saettigung.js";
 import { getraenkeVon, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
@@ -67,7 +67,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
   for (const i of meals.filter((m) => m.typ === "mitbring" && m.zentral)) {
     const r = i.rezeptId && rezepte.find((x) => x.id === i.rezeptId);
     const zut = r ? r.zutaten || [] : i.zutaten || [];
-    const factor = r ? mitbringPortionen(i, leute, fakt) / (r.portionen || 1) : 1;
+    const factor = r ? mitbringPortionen(i, leute, fakt, r) / (r.portionen || 1) : 1;
     for (const z of zut) put(z, (z.menge || 0) * factor, `${i.name} (Silvester-Buffet)`, tripOf(MITBRING.tag, MITBRING.art, plan), [MITBRING.tag]);
   }
   // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell), pro Einkauf getrennt gerechnet
@@ -195,7 +195,9 @@ export function renderEinkauf(el) {
       </div>`;
     };
     const shown = trip ? TRIPS.filter((t) => t.nr === trip) : TRIPS;
-    $head.innerHTML = shown.map(box).join("") + `
+    const fk = faktorenVon(meals), geplant = new Set(allMeals(meals).filter((m) => m.rezeptId && !isMitbring(m) && !festePortionen(m) && (!trip || tripOf(m.tag, m.art, p) === trip)).map((m) => m.rezeptId));
+    const alt = rezepte.filter((r) => geplant.has(r.id) && veraltet(r, fk));
+    $head.innerHTML = shown.map(box).join("") + (alt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Sättigung geändert, Mengen noch alt bei: ${alt.map((r) => `<a href="#rezepte/${esc(r.id)}">${esc(r.name)}</a>`).join(", ")}. Im Rezept auf „Aktualisieren“ tippen.</p>` : "") + `
       <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn1 ? "Einkauf 1" : "Einkauf 2"}</b>
         <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn1 ? "lieber aus Einkauf 2" : "lieber aus Einkauf 1 (falls erst nach dem Frühstück eingekauft wird)"}</button></p>`;
   }

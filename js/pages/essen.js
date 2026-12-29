@@ -2,7 +2,7 @@ import { watch, add, set, update, toggleInList } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
 import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, groupSize, gaesteAm, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
-import { faktorenVon, saettigungKarte, mealPortions, mealZahl, mealText, fuerRezept, festePortionen, zahlZumSpeichern, portionenFuer, zaehle, zahlText } from "../saettigung.js";
+import { faktorenVon, saettigungKarte, mealPortions, mealZahl, mealText, fuerRezept, veraltet, neuerStand, festePortionen, zahlZumSpeichern, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -146,7 +146,7 @@ export function renderEssen(el) {
       $s.classList.remove("err"); $s.textContent = "";
       try {
         const r = await generateRecipe(wunsch, []);
-        const data = { name: r.name, portionen: GROUP_PORTIONS, dauer: r.dauer || 0, link: "", zutaten: r.zutaten.map(parseIngredient), zubereitung: r.zubereitung, tags: r.tags, von: myName() };
+        const data = { name: r.name, portionen: GROUP_PORTIONS, dauer: r.dauer || 0, link: "", zutaten: r.zutaten.map(parseIngredient), zubereitung: r.zubereitung, tags: r.tags, satStand: neuerStand(fakt()), von: myName() };
         const id = await add("rezepte", data);
         if (!f.isConnected) { toast(`„${r.name}“ liegt jetzt in der Rezeptsammlung`); return; }
         if ($sel && ![...$sel.options].some((o) => o.value === id)) $sel.add(new Option(r.name, id));
@@ -242,6 +242,7 @@ export function renderEssen(el) {
         ${brauchtHaupt(m) ? resp(m) : ""}
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
+        ${r && !festePortionen(m) && veraltet(r, fk) ? `<p class="warn"><span data-ic="triangle-alert"></span> Mengen veraltet, die Sättigung wurde geändert. <a href="#rezepte/${r.id}">Im Rezept aktualisieren</a></p>` : ""}
         ${r ? `<details><summary>Zutaten für ${mealText(m, leute, fk, r)}</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button>${r ? `<a class="btn small ghost" href="#rezepte/${r.id}"><span data-ic="book-open"></span> Rezept ansehen</a>` : ""}</div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}

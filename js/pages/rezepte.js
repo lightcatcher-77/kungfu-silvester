@@ -3,7 +3,7 @@ import { watch, add, update, remove } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
-import { faktorenVon, saettigungKarte, fuerRezept, portionenFuer, zaehle, zahlText } from "../saettigung.js";
+import { faktorenVon, saettigungKarte, fuerRezept, veraltet, veraltetText, neuerStand, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
 
 export function renderRezepte(el) {
@@ -36,6 +36,15 @@ export function renderRezepte(el) {
       <p class="meta">${p ? `Mengen für ${zahlText(z)}: ${fmtNum(p)} Portionen (das Rezept ist für ${fmtNum(r.portionen)} geschrieben)` : "Wähl, für wie viele gekocht wird."}</p>
       <p class="meta">1 Portion macht satt: Mann ${fk.mann} %, Frau ${fk.frau} % (${fk.eigen ? "selbst eingetragen" : "Startwert"}) <button class="linkbtn" type="button" data-act="edit">ändern</button></p>
       <ul class="ingr">${p ? (r.zutaten || []).map((x) => `<li>${esc(formatIngredient(x, p / (r.portionen || 1)))}</li>`).join("") : ""}</ul>`;
+  }
+  // Sättigung hat sich geändert, das Rezept rechnet aber noch mit den alten Werten: Hinweis mit Knopf
+  function altHinweis(r) {
+    const v = veraltet(r, faktorenVon(stored)); if (!v) return "";
+    const z = zahlVon(r.id), a = fmtNum(portionenFuer(z, v.alt)), n = fmtNum(portionenFuer(z, v.neu));
+    return `<div class="sat-alt">
+      <p><b><span data-ic="triangle-alert"></span> Mengen veraltet</b><br><small>Sättigung geändert: ${veraltetText(v)}.${zahlText(z) ? ` Für ${zahlText(z)}: ${a === n ? `weiter rund ${n}` : `${a} → ${n}`} Portionen.` : ""}</small></p>
+      <button class="btn small primary" type="button" data-act="sat-neu" aria-label="Mengen von ${esc(r.name)} aktualisieren"><span data-ic="refresh-cw"></span> Aktualisieren</button>
+    </div>`;
   }
   el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: GROUP_PORTIONS }); });
   el.querySelector("#q").addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
@@ -91,7 +100,7 @@ export function renderRezepte(el) {
         if (data.name === r.name) data.name = rezepte.find((x) => x.id === id)?.name || data.name;
         await update("rezepte", id, data);
         await nameInEssensplan(id, data.name);
-      } else await add("rezepte", { ...data, von: myName() });
+      } else await add("rezepte", { ...data, satStand: neuerStand(faktorenVon(stored)), von: myName() });
       $slot.innerHTML = ""; editing = null; toast("Rezept gespeichert");
     });
     f.scrollIntoView({ behavior: "smooth" });
@@ -128,6 +137,7 @@ export function renderRezepte(el) {
           <span><b>${esc(r.name)}</b><small class="meta"> · ${fmtNum(r.portionen)} Portionen · ${r.zutaten?.length || 0} Zutaten${r.dauer ? " · " + r.dauer + " Min" : ""}</small></span><span>${open.has(r.id) ? "▴" : "▾"}</span>
         </button>
         ${(r.tags || []).length ? `<p class="tags">${r.tags.map((t) => `<span class="tag">${TAGS[t] || esc(t)}</span>`).join("")}</p>` : ""}
+        <div data-alt>${altHinweis(r)}</div>
         ${open.has(r.id) ? `
           <div data-mengen>${mengen(r)}</div>
           ${r.zubereitung ? `<p class="prep">${esc(r.zubereitung).replace(/\n/g, "<br>")}</p>` : ""}
@@ -149,12 +159,17 @@ export function renderRezepte(el) {
       const k = s.dataset.step[0], z = { ...zahlVon(r.id) };
       z[k] = Math.max(0, Math.min(30, z[k] + (s.dataset.step[1] === "+" ? 1 : -1)));
       zahlen.set(r.id, z);
-      const box = s.closest("[data-mengen]"); box.innerHTML = mengen(r); box.querySelector(`[data-step="${s.dataset.step}"]`)?.focus();
+      const box = s.closest("[data-mengen]"); box.innerHTML = mengen(r); box.closest("[data-id]").querySelector("[data-alt]").innerHTML = altHinweis(r); box.querySelector(`[data-step="${s.dataset.step}"]`)?.focus();
       return;
     }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!r) return;
     if (b.dataset.act === "toggle") { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); }
+    else if (b.dataset.act === "sat-neu") {
+      b.disabled = true;
+      try { await update("rezepte", r.id, { satStand: neuerStand(faktorenVon(stored)) }); toast(`${r.name}: Mengen aktualisiert`); }
+      catch (err) { console.error(err); b.disabled = false; toast("Das hat nicht geklappt"); }
+    }
     else if (b.dataset.act === "edit") { editing = r.id; showForm(r); }
     else if (b.dataset.sure) { await remove("rezepte", r.id); toast("Gelöscht"); }
     else { b.dataset.sure = "1"; b.textContent = "Wirklich löschen?"; }
@@ -163,6 +178,7 @@ export function renderRezepte(el) {
   const neuRechnen = () => {
     zeigeSat(faktorenVon(stored));
     $list.querySelectorAll("[data-mengen]").forEach((b) => { const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (r) b.innerHTML = mengen(r); });
+    $list.querySelectorAll("[data-alt]").forEach((b) => { const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (r) b.innerHTML = altHinweis(r); });
   };
   const us = [watch("mahlzeiten", (l) => { stored = l; neuRechnen(); }), watch("leute", (l) => { leute = l; neuRechnen(); })];
   us.push(watch("rezepte", (l) => {

@@ -603,6 +603,9 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 /* Mengen nach Männern und Frauen */
 .sat-card summary { cursor: pointer; }
 .sat-card .actions { flex-wrap: wrap; }
+.sat-alt { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 10px 0 4px; padding: 10px 12px; border: 1px solid #ffb347; border-radius: 12px; }
+.sat-alt p { flex: 1 1 200px; margin: 0; }
+.sat-alt b { color: #ffb347; }
 .row2.row3 { grid-template-columns: 1fr 1fr 1fr; }
 .steppers { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 8px; }
 .stepper { display: flex; align-items: center; gap: 8px; }

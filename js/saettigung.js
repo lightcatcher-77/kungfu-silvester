@@ -18,14 +18,28 @@ const ok = (v, std) => { const n = Number(v); return n ? Math.max(F_MIN, Math.mi
 const pid = (n) => (n || "").toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 const istGast = (p) => GAESTE.some((g) => pid(g.name) === pid(p?.name));
 
-/** Aktuelle Faktoren aus der Sammlung mahlzeiten. */
+const nurWerte = (d) => ({ mann: ok(d.mann, STANDARD.mann), frau: ok(d.frau, STANDARD.frau), einschaetzen: d.einschaetzen !== false });
+/** Aktuelle Faktoren aus der Sammlung mahlzeiten. basis = Stand vor der ersten Änderung, gilt für Rezepte ohne eigenen Stand. */
 export function faktorenVon(stored = []) {
   const d = stored.find((x) => x.id === SAETTIGUNG_ID) || {};
-  return { mann: ok(d.mann, STANDARD.mann), frau: ok(d.frau, STANDARD.frau), einschaetzen: d.einschaetzen !== false };
+  return { ...nurWerte(d), ...(d.basis ? { basis: nurWerte(d.basis) } : {}) };
 }
-/** Faktoren für ein Rezept: im Rezept eingetragen (satMann, satFrau), sonst Referenz mal geschätzte Sättigung. */
-export function fuerRezept(r, f) {
-  if (!r) return f;
+// Neue Faktoren ändern Rezeptmengen nicht von selbst (Daniel, 29.12.): Jedes Rezept rechnet mit seinem Stand (Feld satStand),
+// bis jemand dort auf „Aktualisieren“ tippt.
+/** Stand der Faktoren, mit dem ein Rezept gerade rechnet. */
+export const standVon = (r, f) => (r?.satStand ? nurWerte(r.satStand) : f.basis || f);
+/** Aktuelle Faktoren zum Speichern als satStand im Rezept. */
+export const neuerStand = (f) => nurWerte(f);
+/** null oder {alt, neu}, wenn das Rezept noch mit älteren Faktoren rechnet. */
+export function veraltet(r, f) {
+  const alt = fuerRezept(r, f), neu = mitStand(r, f);
+  return alt.mann === neu.mann && alt.frau === neu.frau ? null : { alt, neu };
+}
+export const veraltetText = ({ alt, neu }) => [["Mann", alt.mann, neu.mann], ["Frau", alt.frau, neu.frau]].filter(([, a, b]) => a !== b).map(([w, a, b]) => `${w} ${a} % → ${b} %`).join(", ");
+/** Faktoren für ein Rezept nach seinem Stand. */
+export const fuerRezept = (r, f) => (r ? mitStand(r, standVon(r, f)) : f);
+/** Im Rezept eingetragen (satMann, satFrau), sonst Referenz mal geschätzte Sättigung. */
+function mitStand(r, f) {
   const s = f.einschaetzen ? schaetzeRezept(r) : 1;
   return { ...f, mann: ok(r.satMann, Math.round(f.mann * s)), frau: ok(r.satFrau, Math.round(f.frau * s)), eigen: !!(Number(r.satMann) || Number(r.satFrau)) };
 }
@@ -77,7 +91,7 @@ export function zahlZumSpeichern(z, leute, tag, art) {
   return auto ? { maenner: null, frauen: null, ohneAngabe: null } : { maenner: z.m, frauen: z.w, ohneAngabe: z.u };
 }
 /** Portionen für ein zentral eingekauftes Buffet-Gericht mit Rezept (Standard: halbe Gruppe am Silvesterabend). */
-export const mitbringPortionen = (i, leute, f) => Number(i?.portionen) || Math.ceil(portionenFuer(zaehle(leute, MITBRING.tag, MITBRING.art), f) / 2);
+export const mitbringPortionen = (i, leute, f, r) => Number(i?.portionen) || Math.ceil(portionenFuer(zaehle(leute, MITBRING.tag, MITBRING.art), standVon(r, f)) / 2);
 
 export const zahlText = (z) => [z.m && `${z.m} ${z.m === 1 ? "Mann" : "Männer"}`, z.w && `${z.w} ${z.w === 1 ? "Frau" : "Frauen"}`, z.u && `${z.u} ohne Angabe`].filter(Boolean).join(", ");
 export const mealText = (m, leute, f, r) => `${fmtNum(mealPortions(m, leute, f, r))} Portionen${festePortionen(m) ? "" : ` (${zahlText(mealZahl(m, leute))})`}`;
@@ -88,6 +102,7 @@ export function saettigungKarte($el) {
     <details class="card sat-card">
       <summary><span data-ic="users"></span> Sättigung: <b data-kurz></b></summary>
       <p class="muted"><small>Referenz ist 1 Portion „${REFERENZ.name}“ (${REFERENZ.zutaten.join(", ")}): So satt macht sie. Jedes andere Gericht wird anhand seiner Zutaten damit verglichen und bekommt einen eigenen Startwert. Den kannst du im Rezept ändern.</small></p>
+      <p class="muted"><small>Änderst du hier etwas, behalten die Rezepte erst mal ihre Mengen. Du passt sie einzeln an, mit „Aktualisieren“ beim Rezept. Die Wünsche für Frühstück und Mittagessen rechnen sofort neu.</small></p>
       <form autocomplete="off">
         <div class="row2">
           <label>Mann (%)<input name="mann" type="number" inputmode="numeric" min="${F_MIN}" max="${F_MAX}" step="1" required></label>
@@ -118,14 +133,15 @@ export function saettigungKarte($el) {
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     try {
-      await set("mahlzeiten", SAETTIGUNG_ID, { typ: "saettigung", mann: ok(form.mann.value, STANDARD.mann), frau: ok(form.frau.value, STANDARD.frau), einschaetzen: form.einschaetzen.checked });
-      toast("Gespeichert, alle Mengen sind neu gerechnet");
+      await set("mahlzeiten", SAETTIGUNG_ID, { typ: "saettigung", mann: ok(form.mann.value, STANDARD.mann), frau: ok(form.frau.value, STANDARD.frau), einschaetzen: form.einschaetzen.checked, ...(akt && !akt.basis ? { basis: neuerStand(akt) } : {}) });
+      toast("Gespeichert. Rezepte bitte einzeln aktualisieren");
     } catch (err) { console.error(err); toast("Das hat nicht geklappt"); }
   });
   return (f) => {
     // Halb getippte Werte nicht überschreiben, nur bei echter Änderung neu füllen
-    if (akt && akt.mann === f.mann && akt.frau === f.frau && akt.einschaetzen === f.einschaetzen) return;
-    akt = f; form.mann.value = f.mann; form.frau.value = f.frau; form.einschaetzen.checked = f.einschaetzen; folge();
+    const gleich = akt && akt.mann === f.mann && akt.frau === f.frau && akt.einschaetzen === f.einschaetzen;
+    akt = f; if (gleich) return;
+    form.mann.value = f.mann; form.frau.value = f.frau; form.einschaetzen.checked = f.einschaetzen; folge();
     $el.querySelector("[data-kurz]").textContent = `Mann ${f.mann} %, Frau ${f.frau} %`;
   };
 }

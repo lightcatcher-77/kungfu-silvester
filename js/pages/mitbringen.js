@@ -5,7 +5,7 @@
 import { watch, set, add, remove } from "../store.js";
 import { esc, myName, toast, lines } from "../util.js";
 import { MITBRING, MITBRING_KATS, mitbringKat, mitbringDoppelt, groupSize, istDa, mealsForDay, isMitbring, parseIngredient, formatIngredient, fmtNum, GROUP_PORTIONS } from "../food.js";
-import { faktorenVon, mitbringPortionen } from "../saettigung.js";
+import { faktorenVon, mitbringPortionen, neuerStand } from "../saettigung.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
 import { burst } from "../fireworks.js";
 
@@ -62,7 +62,7 @@ export function renderMitbringen(el) {
 
   function zentralText(i) {
     const r = rezepte.find((x) => x.id === i.rezeptId);
-    if (r) return `Zutaten aus „${r.name}“ für ${fmtNum(mitbringPortionen(i, leute, faktorenVon(stored)))} Portionen`;
+    if (r) return `Zutaten aus „${r.name}“ für ${fmtNum(mitbringPortionen(i, leute, faktorenVon(stored), r))} Portionen`;
     if (i.zutaten?.length) return i.zutaten.map((z) => formatIngredient(z, 1)).join(", ");
     return "noch keine Zutaten eingetragen";
   }
@@ -116,7 +116,7 @@ export function renderMitbringen(el) {
             ${[...rezepte].sort((a, b) => a.name.localeCompare(b.name)).map((r) => `<option value="${esc(r.id)}" ${r.id === w.rezeptId ? "selected" : ""}>${esc(r.name)}</option>`).join("")}</select></label>
           <p><button class="btn small ai-dish" type="button" id="ai"><span data-ic="sparkles"></span> <span class="lbl">Rezept per KI erstellen</span></button></p>
           <p class="ai-status muted" id="ai-status" aria-live="polite"></p>
-          <label id="pbox">Portionen fürs Buffet<input name="portionen" type="number" min="1" step="1" value="${esc(mitbringPortionen(w, leute, faktorenVon(stored)))}"></label>
+          <label id="pbox">Portionen fürs Buffet<input name="portionen" type="number" min="1" step="1" value="${esc(mitbringPortionen(w, leute, faktorenVon(stored), rezepte.find((r) => r.id === w.rezeptId)))}"></label>
           <label id="zlist">Zutaten insgesamt <small class="muted">(eine pro Zeile, z. B. „500 g Nudeln“)</small><textarea name="zutaten" rows="4">${esc((w.zutaten || []).map((z) => formatIngredient(z, 1)).join("\n"))}</textarea></label>
           <p class="muted" id="phint"><small>Beim Buffet gibt es viele Sachen, deshalb reicht ein Gericht meist für etwa die halbe Gruppe. Die Portionen kannst du anpassen.</small></p>
         </div>
@@ -168,7 +168,7 @@ export function renderMitbringen(el) {
       busy = true; $b.disabled = true; $b.classList.add("busy"); $b.querySelector(".lbl").textContent = "Koch-Panda denkt nach …"; $s.classList.remove("err"); $s.textContent = "";
       try {
         const r = await generateRecipe(wunsch + " (für ein Silvester-Buffet)", []);
-        const id = await add("rezepte", { name: r.name, portionen: GROUP_PORTIONS, dauer: r.dauer || 0, link: "", zutaten: r.zutaten.map(parseIngredient), zubereitung: r.zubereitung, tags: r.tags, von: myName() });
+        const id = await add("rezepte", { name: r.name, portionen: GROUP_PORTIONS, dauer: r.dauer || 0, link: "", zutaten: r.zutaten.map(parseIngredient), zubereitung: r.zubereitung, tags: r.tags, satStand: neuerStand(faktorenVon(stored)), von: myName() });
         if (!f.isConnected) { toast(`„${r.name}“ liegt jetzt in der Rezeptsammlung`); return; }
         if (![...f.rezeptId.options].some((o) => o.value === id)) f.rezeptId.add(new Option(r.name, id));
         f.rezeptId.value = id; syncZ();
