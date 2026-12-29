@@ -26,6 +26,7 @@ export function renderEssen(el) {
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
       <a class="tile" href="#abendessen"><span class="ico" data-ic="utensils"></span><b>Abendessen</b><small>Abstimmen und Tag zuordnen</small></a>
+      <a class="tile" href="#getraenke"><span class="ico" data-ic="cup-soda"></span><b>Getränke</b><small>Kaffeemilch und mehr</small></a>
       <a class="tile" href="#buffet"><span class="ico" data-ic="gift"></span><b>Silvester-Buffet</b><small>Wer bringt was mit</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Wer kauft was</small></a>
     </div>`;

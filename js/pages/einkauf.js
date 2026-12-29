@@ -2,6 +2,7 @@ import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
 import { faktorenVon, mealPortions, mitbringPortionen } from "../saettigung.js";
+import { getraenkeVon, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -17,7 +18,7 @@ function norm(menge, einheit) {
   if (e === "stück" || e === "stk") return [menge, ""];
   return [menge, e === "el" ? "EL" : e === "tl" ? "TL" : einheit || ""];
 }
-function pretty(menge, einheit) {
+export function pretty(menge, einheit) {
   menge = roundQty(menge, einheit);
   if (einheit === "g" && menge >= 1000) return `${fmtNum(menge / 1000)} kg`;
   if (einheit === "ml" && menge >= 1000) return `${fmtNum(menge / 1000)} l`;
@@ -37,6 +38,8 @@ export function tripOf(tag, art, plan = {}) {
   if (tag === "2027-01-02" && isBreakfast(art)) return plan.saFruehIn1 ? 1 : 2;
   return 2;
 }
+/** Getränke zählen nach dem Tag. Was in den Kaffee kommt, richtet sich nach dem Frühstück (Sa früh umschaltbar). */
+export const tripGetraenk = (tag, g, plan = {}) => tripOf(tag, g.kaffee ? "Frühstück" : "", plan);
 // Was nicht lange hält: Brot, Fleisch, empfindliches Obst/Gemüse
 const FRISCH = (i) => i.kategorie === "Brot & Backwaren" || i.kategorie === "Fleisch & Fisch" ||
   /salat|kräuter|petersilie|basilikum|schnittlauch|beere|avocado|banane|champignon|pilz|hack|brötchen|croissant|baguette/i.test(i.name);
@@ -49,6 +52,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
     const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
     const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
     const e = map.get(id) || { id, base, trip, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [], tage: [] };
+    if (z.packung) e.packung = z.packung;
     e.menge += menge;
     if (!e.fuer.includes(label)) e.fuer.push(label);
     for (const d of tage) if (!e.tage.includes(d)) e.tage.push(d);
@@ -83,6 +87,15 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       }
     }
   }
+  // Getränke: nach Trinkmenge pro Person und Tag statt nach Sättigung
+  const getraenke = getraenkeVon(meals);
+  for (const g of getraenke) {
+    const tage = bedarfProTag(g, getraenke, leute);
+    for (const t of TRIPS) {
+      const td = tage.filter((d) => tripGetraenk(d.tag, g, plan) === t.nr);
+      if (td.length) put({ name: g.name, einheit: g.einheit, kategorie: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
+    }
+  }
   return [...map.values()];
 }
 
@@ -101,7 +114,7 @@ export function renderEinkauf(el) {
 
   el.innerHTML = `
     <h1><span data-ic="shopping-cart"></span> Einkaufsliste</h1>
-    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan kommen automatisch dazu und werden zusammengerechnet. Wir kaufen zweimal ein: vor Silvester und am Sa 02.01. Jede Sache landet nach dem Tag, an dem sie gebraucht wird, im passenden Einkauf.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan und die <a href="#getraenke">Getränke</a> kommen automatisch dazu und werden zusammengerechnet. Wir kaufen zweimal ein: vor Silvester und am Sa 02.01. Jede Sache landet nach dem Tag, an dem sie gebraucht wird, im passenden Einkauf.</p>
     <div class="seg trips">
       ${TRIPS.map((t) => `<button type="button" data-t="${t.nr}">${t.titel}<small>${t.wann}</small></button>`).join("")}
       <button type="button" data-t="0">Beide<small>Übersicht</small></button>
@@ -135,7 +148,7 @@ export function renderEinkauf(el) {
     const st = new Map(status.map((s) => [s.id, s]));
     const auto = buildAuto(meals, rezepte, leute, plan()).map((a) => {
       const s = st.get(a.id) || {};
-      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name };
+      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name + (a.packung ? ` (${packungen(a.menge, a.packung, a.einheit)})` : "") };
     });
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: Number(s.einkauf) || 1, tage: [], label: s.name }));
     const all = [...auto, ...manual].filter((i) => !i.entfernt);

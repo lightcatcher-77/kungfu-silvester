@@ -25,6 +25,7 @@ import { renderEinkauf } from "./pages/einkauf.js";
 import { renderFruehstueck, renderMittag } from "./pages/buffet.js";
 import { renderKosten } from "./pages/kosten.js";
 import { renderMitbringen } from "./pages/mitbringen.js";
+import { renderGetraenke } from "./pages/getraenke.js";
 import { renderDienste } from "./pages/dienste.js";
 
 const NEW_YEAR = new Date(2027, 0, 1, 0, 0, 0); // Mitternacht, Ortszeit
@@ -151,6 +152,7 @@ const pages = {
   mittag: renderMittag,
   abendessen: renderAbendessen,
   buffet: renderMitbringen,
+  getraenke: renderGetraenke,
   dienste: renderDienste,
   kosten: renderKosten,
   leute: renderLeute,
@@ -159,8 +161,8 @@ let cleanup = null;
 
 // Seitentitel und Unterseiten (für Zurück-Leiste und aktiven Menüpunkt)
 const TITLES = { start: "Start", ideen: "Ideen", programm: "Programm", essen: "Essensplan", mehr: "Mehr",
-  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", abendessen: "Abendessen", buffet: "Silvester-Buffet", dienste: "Dienste" };
-const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", abendessen: "essen", buffet: "essen", dienste: "mehr" };
+  rezepte: "Rezepte", einkauf: "Einkaufsliste", kosten: "Kosten", leute: "Leute", fruehstueck: "Frühstück", mittag: "Mittagessen", abendessen: "Abendessen", buffet: "Silvester-Buffet", getraenke: "Getränke", dienste: "Dienste" };
+const SUBPAGES = { rezepte: "mehr", einkauf: "mehr", kosten: "mehr", leute: "mehr", fruehstueck: "essen", mittag: "essen", abendessen: "essen", buffet: "essen", getraenke: "essen", dienste: "mehr" };
 let currentRoute = null, origin = null; // origin: Hauptbereich, von dem man in eine Unterseite kam
 
 function route() {
@@ -380,6 +382,7 @@ function renderMore(el) {
       <a class="tile" href="#rezepte"><span class="ico" data-ic="book-open"></span><b>Rezepte</b><small>Sammlung</small></a>
       <a class="tile" href="#fruehstueck"><span class="ico" data-ic="coffee"></span><b>Frühstück</b><small>Wünsche und Mengen</small></a>
       <a class="tile" href="#mittag"><span class="ico" data-ic="sandwich"></span><b>Mittagessen</b><small>Brot und Beläge</small></a>
+      <a class="tile" href="#getraenke"><span class="ico" data-ic="cup-soda"></span><b>Getränke</b><small>Kaffeemilch und mehr</small></a>
       <a class="tile" href="#buffet"><span class="ico" data-ic="gift"></span><b>Silvester-Buffet</b><small>Wer bringt was mit</small></a>
       <a class="tile" href="#dienste"><span class="ico" data-ic="list-checks"></span><b>Dienste</b><small>Spülen, Putzen, Vorbereiten</small></a>
       <a class="tile" href="#einkauf"><span class="ico" data-ic="shopping-cart"></span><b>Einkauf</b><small>Liste</small></a>
