@@ -22,6 +22,10 @@ export function hauptRolle(m) {
 export const verantwortungsMahlzeiten = (stored) => allMeals(stored).filter(brauchtHaupt);
 
 const pid = (n) => (n || "").toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
+/** Nur diese Personen dürfen andere für Mahlzeiten einteilen (Daniel, 29.12.). Sich selbst eintragen dürfen alle. */
+const EINTEILER = ["daniel", "ester"];
+export const darfEinteilen = (name) => EINTEILER.includes(pid(name));
+
 /** Die Dauergäste: alle in Leute, die nicht nur an einzelnen Tagen da sind (also nicht Rara und Mike). */
 export const dauergaeste = (leute) => leute.filter((p) => !p._marker && p.name && p.dabei !== false
   && !GAESTE.some((g) => pid(g.name) === pid(p.name)) && !(Array.isArray(p.tage) && p.tage.length))

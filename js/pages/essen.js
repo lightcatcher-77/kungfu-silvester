@@ -5,7 +5,7 @@ import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIn
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
-import { brauchtHaupt, helferVon, hauptRolle, MIN_HELFER } from "../verantwortung.js";
+import { brauchtHaupt, helferVon, hauptRolle, MIN_HELFER, darfEinteilen } from "../verantwortung.js";
 
 export function renderEssen(el) {
   let stored = [], rezepte = [], leute = [];
@@ -35,7 +35,7 @@ export function renderEssen(el) {
   el.querySelector("#new").addEventListener("click", () => { editing = { tag: day, neu: true }; showForm(); });
 
   function showForm() {
-    const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
+    const m = editing, einteilen = darfEinteilen(myName()), bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
     const verknuepft = rezepte.find((r) => r.id === m.rezeptId);
     const mbSlot = !m.neu && m.tag === MITBRING.tag && m.art === MITBRING.art, mb = mbSlot && isMitbring(m);
     const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
@@ -58,7 +58,7 @@ export function renderEssen(el) {
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
           ${bf || (lunch && !m.gericht && !m.rezeptId) ? "" : `<label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>`}
         </div>
-        ${m.neu || brauchtHaupt(m) ? `<label>Hauptverantwortlich <small class="muted">(genau eine Person)</small><select name="haupt"><option value="">noch frei</option>
+        ${!einteilen ? `<p class="muted"><small>Andere einteilen können nur Daniel und Ester. Dich selbst trägst du direkt auf der Karte der Mahlzeit ein.</small></p>` : m.neu || brauchtHaupt(m) ? `<label>Hauptverantwortlich <small class="muted">(genau eine Person)</small><select name="haupt"><option value="">noch frei</option>
           ${[...new Set([...leute.filter((p) => !p._marker && p.name && p.dabei !== false).map((p) => p.name), m.haupt].filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((n) => `<option ${n === m.haupt ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
         <label>Machen mit <small class="muted">(Namen mit Komma, mindestens ${MIN_HELFER})</small><input name="koeche" value="${esc(helferVon(m).join(", "))}"></label>`
         : `<label>Wer kocht? <small class="muted">(Namen mit Komma)</small><input name="koeche" value="${esc((m.koeche || []).join(", "))}"></label>`}
@@ -95,7 +95,7 @@ export function renderEssen(el) {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
         rezeptId: f.rezeptId?.value || "", gericht: r ? neuerName || r.name : f.gericht?.value.trim() || "",
         portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art),
-        ...(f.haupt ? { haupt: f.haupt.value } : {}), koeche: lines(f.koeche.value).filter((n) => !f.haupt || n !== f.haupt.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
+        ...(f.haupt ? { haupt: f.haupt.value } : {}), ...(f.koeche ? { koeche: lines(f.koeche.value).filter((n) => !f.haupt || n !== f.haupt.value) } : {}), notiz: f.notiz.value.trim(), ausgeblendet: false,
         ...(mbSlot ? { mitbring: !!f.mitbring.checked } : {}),
       };
       await set("mahlzeiten", m.neu ? slotId(m.tag, data.art) + "-" + Date.now().toString(36) : m.id, data);
@@ -201,7 +201,7 @@ export function renderEssen(el) {
         </div>
         ${brauchtHaupt(m) ? resp(m) : ""}
         <p class="muted"><small>Dafür gibt es keine Rezepte. Was auf den Tisch kommt, wünscht und votet ihr auf der ${esc(cfg.wort)}-Seite, die Mengen werden daraus berechnet.</small></p>
-        <div class="idea-actions"><a class="btn small" href="#${cfg.route}"><span data-ic="${kind === "mittag" ? "sandwich" : "coffee"}"></span> ${esc(cfg.wort)} planen</a><button class="btn small ghost" data-act="edit" type="button">Zeit und Helfer ändern</button></div>
+        <div class="idea-actions"><a class="btn small" href="#${cfg.route}"><span data-ic="${kind === "mittag" ? "sandwich" : "coffee"}"></span> ${esc(cfg.wort)} planen</a><button class="btn small ghost" data-act="edit" type="button">${darfEinteilen(me) ? "Zeit und Helfer ändern" : "Zeit ändern"}</button></div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;
       }
