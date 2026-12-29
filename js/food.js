@@ -13,6 +13,7 @@ export const DEFAULT_SLOTS = [
   { tag: "2027-01-01", art: "Snacks", zeit: "" },
   { tag: "2027-01-02", art: "Frühstück", zeit: "09:30" },
   { tag: "2027-01-02", art: "Mittagessen", zeit: "13:00" },
+  { tag: "2027-01-02", art: "Snacks", zeit: "16:00" }, // Daniel, 29.12.
   { tag: "2027-01-02", art: "Abendessen", zeit: "19:00" },
   { tag: "2027-01-03", art: "Frühstück", zeit: "09:30" },
   { tag: "2027-01-03", art: "Mittagessen", zeit: "12:30" },
