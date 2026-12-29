@@ -5,7 +5,7 @@ import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
 import { parseIngredient, formatIngredient, fmtNum, GROUP_SIZE, GAESTE, MAX_FRUEH_MITTAG } from "../food.js";
-import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, clampSat, satVon, istSatAuto, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
+import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, clampSat, satVon, istSatAuto, berechne, RESERVE, MAXP, tageStatus, aktiveTage, hatMengen, personsFor } from "../buffet-calc.js";
 import { faktorenVon, saettigungKarte } from "../saettigung.js";
 import { burst } from "../fireworks.js";
 import { aiAvailable, generatePortion } from "../ai.js";
@@ -22,12 +22,12 @@ const portionText = (it) => (it.zutaten || []).map((z) => formatIngredient(z, 1)
 const TEXTE = {
   fruehstueck: {
     ic: "coffee", mascot: "img/panda-chef.svg", alt: "Koch-Panda",
-    intro: "Hier kommt rein, was es zum Frühstück geben soll. Alle stimmen ab, und daraus rechnet die Seite die Mengen so, dass jeder insgesamt gut satt wird. Rezepte braucht es dafür nicht.",
+    intro: "Hier kommt rein, was es zum Frühstück geben soll. Gib allem einen Daumen hoch, was du essen möchtest. Nur danach wird eingekauft, und zwar so viel, dass du insgesamt satt wirst. Rezepte braucht es dafür nicht.",
     leer: "Noch keine Wünsche. Was darf auf den Frühstückstisch?", beispiel: "z. B. Bagel mit Frischkäse", zeile: "„2 Scheiben Toast“, „20 g Nutella“", eigen: "Eigenes Frühstücksgericht", vote: "Das möchte ich zum Frühstück",
   },
   mittag: {
     ic: "sandwich", mascot: "img/panda-chef.svg", alt: "Koch-Panda",
-    intro: "Mittags gibt es Brot, Brötchen, Käse, Wurst, Aufstriche, Gemüse und Reste. Tragt ein, was ihr gern hättet, und stimmt ab. Die Seite rechnet daraus die Mengen, sodass jeder gut satt wird. Rezepte braucht es dafür nicht.",
+    intro: "Mittags gibt es Brot, Brötchen, Käse, Wurst, Aufstriche, Gemüse und Reste. Gib allem einen Daumen hoch, was du essen möchtest. Nur danach wird eingekauft, und zwar so viel, dass du insgesamt satt wirst. Rezepte braucht es dafür nicht.",
     leer: "Noch keine Wünsche. Was darf aufs Mittagsbrot?", beispiel: "z. B. Brot mit Frischkäse und Gurke", zeile: "„2 Scheiben Brot“, „30 g Frischkäse“", eigen: "Eigenes Mittagsgericht", vote: "Das möchte ich zum Mittagessen",
   },
 };
@@ -51,16 +51,17 @@ function renderBuffet(kind, el) {
     <div id="sat"></div>
     <section class="card" id="quick"></section>
     <div id="form-slot"></div>
+    <div id="daumen"></div>
     <div id="wishes"></div>
     <div id="result"></div>
     <details class="card how">
       <summary>So wird gerechnet</summary>
       <ul>
-        <li>Jede Person hat pro Mahlzeit ein Sättigungs-Budget von 1,0 („angenehm satt“).</li>
-        <li>Das Budget teilt sich gleichmäßig auf alles auf, wofür sie gestimmt hat. Wer für zwei Dinge stimmt, bekommt von jedem ein halbes Budget und isst deshalb weniger davon, als wenn es nur eines gäbe.</li>
-        <li>Jedes Gericht hat einen Sättigungswert. Er wird aus den Zutaten geschätzt, im Vergleich zu Haferflocken mit Skyr (= 1,0), und lässt sich beim Gericht ändern. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht.</li>
+        <li>Es zählen nur die Daumen hoch. Wer bei einem Gericht keinen Daumen hoch gibt, wird dafür nicht eingeplant. Daumen runter ist nur ein Hinweis für die anderen.</li>
+        <li>Für jede Person wird pro Mahlzeit einmal „satt“ eingeplant, gleichmäßig verteilt auf alles, was sie gewählt hat und was es an dem Tag gibt. Bei drei Daumen macht also jedes Gericht ein Drittel satt.</li>
+        <li>Jedes Gericht hat einen Sättigungswert. Er wird aus den Zutaten geschätzt, im Vergleich zu Haferflocken mit Skyr (= 1,0), und lässt sich beim Gericht ändern. Je weniger etwas satt macht, desto mehr Portionen gibt es davon, höchstens etwa ${MAXP} pro Person und Gericht. Der Rest geht auf die anderen gewählten Gerichte.</li>
         <li>Wenn du nicht weißt, wie viel Gramm von was in eine Portion gehört (z. B. Haferflocken mit Skyr und Hafermilch), tippe beim Gericht auf „Mengen mit KI ergänzen“.</li>
-        <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
+        <li>Wer noch gar keinen Daumen hoch gegeben hat, für den wird nichts eingekauft. Gerichte ohne Mengen (z. B. Reste) zählen nicht zum Sattwerden.</li>
         <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.filter((g) => g.fruehMittag === false).length ? ". " + GAESTE.filter((g) => g.fruehMittag === false).map((g) => esc(g.name)).join(" und ") + " sind bei Frühstück und Mittagessen nicht dabei und zählen hier nicht mit" : ""}).</li>
         <li>Männer und Frauen werden von einer Portion verschieden satt. Der Bedarf wird deshalb mit der Sättigung oben umgerechnet.</li>
         <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
@@ -150,6 +151,7 @@ function renderBuffet(kind, el) {
 
   function drawWishes() {
     const me = myName(), list = wishes(), fakt = faktorenVon(docs);
+    const zaehlt = new Set(personsFor(list, leute).map((p) => p.name));
     if (!list.length) { $wishes.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${T.leer}</p></div>`; return; }
     $wishes.innerHTML = list.map((w) => {
       const voted = (w.stimmen || []).includes(me);
@@ -167,12 +169,13 @@ function renderBuffet(kind, el) {
             <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
               <span data-ic="thumbs-up"></span><b>${w.stimmen?.length || 0}</b>
             </button>
-            <button class="vote down ${downed ? "on" : ""}" data-act="down" type="button" aria-pressed="${downed}" aria-label="Daumen runter: mag ich nicht, nicht mitrechnen" title="${esc((w.dagegen || []).join(", "))}">
+            <button class="vote down ${downed ? "on" : ""}" data-act="down" type="button" aria-pressed="${downed}" aria-label="Daumen runter: mag ich nicht" title="${esc((w.dagegen || []).join(", "))}">
               <span data-ic="thumbs-down"></span><b>${w.dagegen?.length || 0}</b>
             </button>
           </div>
         </div>
-        ${w.stimmen?.length || w.dagegen?.length ? `<p class="meta">${[w.stimmen?.length ? "Dafür: " + w.stimmen.map(esc).join(", ") : "", w.dagegen?.length ? "Nicht mitgezählt: " + w.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
+        ${w.stimmen?.length || w.dagegen?.length ? `<p class="meta">${[w.stimmen?.length ? "Eingeplant für: " + w.stimmen.map((n) => esc(n) + (zaehlt.has(n) ? "" : " (isst hier nicht mit, zählt nicht)")).join(", ") : "", w.dagegen?.length ? "Mag nicht: " + w.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : `<p class="meta">Noch kein Daumen hoch, wird nicht eingekauft.</p>`}
+        ${w.stimmen?.length && !hatMengen(w) ? `<p class="meta warn-txt"><span data-ic="triangle-alert"></span> Ohne Mengen wird hierfür nichts eingekauft.</p>` : ""}
         <div class="idea-actions">
           <button class="btn small ${mengenFehlen(w) ? "ai-dish ai-wide" : "ghost"}" data-act="ki" type="button"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ${mengenFehlen(w) ? "ergänzen" : "prüfen"}</span></button>
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
@@ -205,22 +208,31 @@ function renderBuffet(kind, el) {
     const list = wishes();
     if (!list.length) { $result.innerHTML = ""; return; }
     const calc = berechne(list, leute, aktiveTage(kind, docs), kind, faktorenVon(docs));
-    const open = calc.persons.filter((p) => p.alles && !p.offen).map((p) => p.name);
-    const free = calc.persons.filter((p) => p.offen).length;
-    const days = Object.keys(calc.tage);
+    const days = Object.keys(calc.tage), genau = (n) => fmtNum(Math.max(n, 0.1));
     $result.innerHTML = `<h2 class="h2">Das wird gebraucht</h2>
-      ${open.length || free ? `<p class="muted"><small>${open.length ? `Noch nicht abgestimmt: ${open.map(esc).join(", ")} (wir rechnen mit „mag alles“). ` : ""}${free ? `${free} von ${MAX_FRUEH_MITTAG} Plätzen sind noch ohne Namen und zählen auch mit „mag alles“.` : ""}</small></p>` : ""}
       ${days.map((d) => {
-        const t = calc.tage[d];
-        return `<section class="card fr-day"><h3>${esc(dayShort(d))}</h3>
-          ${t.rows.sort((a, b) => b.portionen - a.portionen).map((r) => `
-            <div class="fr-row"><div><b>${esc(r.item.name)}</b><small class="muted"> · ${r.esser} von ${t.personen} essen mit, Ø ${fmtNum(r.portionen / RESERVE / Math.max(1, r.esser))} Portionen pro Esser</small></div>
-              <div class="fr-qty">${fmtNum(Math.ceil(r.portionen * 2) / 2)} Portionen</div>
-              <small class="muted">${(r.item.zutaten || []).map((z) => esc(formatIngredient(z, r.portionen))).join(", ")}</small></div>`).join("")}
-          ${t.hinweise.length ? `<p class="warn"><span data-ic='triangle-alert'></span> Wenig Auswahl für ${t.hinweise.map((h) => esc(h.name) + " (ca. " + Math.round(h.fill * 100) + " % satt)").join(", ")}. Ein weiteres Gericht, das passt, würde helfen.</p>` : ""}
+        const t = calc.tage[d], rows = t.rows.filter((r) => r.esser.length).sort((a, b) => b.portionen - a.portionen), ohne = t.rows.filter((r) => !r.esser.length);
+        return `<section class="card fr-day"><h3>${esc(dayShort(d))} <small class="muted">gerechnet für ${t.plan.length} von ${t.personen} Personen</small></h3>
+          ${rows.map((r) => `
+            <div class="fr-row"><div><b>${esc(r.item.name)}</b><small class="muted"> · ${r.esser.length} ${r.esser.length === 1 ? "Person" : "Personen"}: ${r.esser.map(esc).join(", ")}</small></div>
+              <div class="fr-qty">${r.portionen ? `${fmtNum(Math.ceil(r.portionen * 2) / 2)} Portionen` : "ohne Mengen"}</div>
+              <small class="muted">${r.portionen ? r.item.zutaten.map((z) => esc(formatIngredient(z, r.portionen))).join(", ") : "wird nicht eingekauft"}</small></div>`).join("")}
+          ${ohne.length ? `<p class="meta"><small>Ohne Daumen, nicht eingeplant: ${ohne.map((r) => esc(r.item.name)).join(", ")}</small></p>` : ""}
+          ${t.hinweise.length ? `<p class="warn"><span data-ic='triangle-alert'></span> Wird davon nicht satt: ${t.hinweise.map((h) => `${esc(h.name)} (${h.fill > 0.005 ? `ca. ${Math.round(h.fill * 100)} %` : "nichts Passendes an diesem Tag"})`).join(", ")}. Ein weiterer Daumen hoch hilft.</p>` : ""}
+          ${t.plan.length ? `<details><summary>Wer bekommt wie viel?</summary>${t.plan.map((p) => `<p class="meta"><b>${esc(p.name)}</b>: ${p.teile.map((x) => `${genau(x.portionen)} × ${esc(x.name)}`).join(", ") || "nichts"}</p>`).join("")}<p class="meta"><small>In Portionen, ohne die ${Math.round((RESERVE - 1) * 100)} % Reserve.</small></p></details>` : ""}
         </section>`;
       }).join("")}
       <p class="center"><a class="btn small" href="#einkauf"><span data-ic="shopping-cart"></span> Zur Einkaufsliste</a></p>`;
+  }
+
+  // Wer hat noch keinen Daumen hoch gegeben? Für die Person wird nichts gekauft, also deutlich zeigen.
+  function drawDaumen() {
+    const list = wishes(), persons = personsFor(list, leute), ohne = persons.filter((p) => p.ohne && !p.offen).map((p) => p.name), frei = persons.filter((p) => p.offen).length;
+    const ich = ohne.includes(myName()), andere = ohne.filter((n) => n !== myName());
+    el.querySelector("#daumen").innerHTML = !list.length || !(ohne.length || frei) ? "" : `<p class="warn"><span data-ic="triangle-alert"></span> ${[
+      ich ? "<b>Du hast noch keinen Daumen hoch gegeben.</b> Für dich wird noch nichts eingekauft." : "",
+      andere.length ? `Noch ohne Daumen hoch: ${andere.map(esc).join(", ")}. Für diese Personen wird nichts eingeplant.` : "",
+      frei ? `${frei} von ${MAX_FRUEH_MITTAG} Plätzen sind noch ohne Namen und zählen nicht mit.` : ""].filter(Boolean).join(" ")}</p>`;
   }
 
   function drawStatus() {
@@ -235,7 +247,7 @@ function renderBuffet(kind, el) {
     const b = e.target.closest("[data-selbst]"); if (!b) return;
     await set("mahlzeiten", b.dataset.selbst, { selbst: !!b.dataset.on });
   });
-  const draw = () => { zeigeSat(faktorenVon(docs)); drawStatus(); drawQuick(); drawWishes(); drawResult(); };
+  const draw = () => { zeigeSat(faktorenVon(docs)); drawStatus(); drawQuick(); drawDaumen(); drawWishes(); drawResult(); };
   const us = [
     watch("mahlzeiten", (l) => { docs = l; draw(); }),
     watch("leute", (l) => { leute = l; draw(); }),

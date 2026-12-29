@@ -1,8 +1,9 @@
 // Getränkeplanung: Hier zählt nicht die Sättigung, sondern wie viel jede Person am Tag trinkt.
 // Menge pro Tag = Leute, die es trinken × Tassen/Gläser pro Tag × Menge pro Tasse, dazu etwas Reserve.
 //  - Daumen hoch = trinkt mit, Daumen runter = trinkt nicht mit, ohne Angabe = trinkt mit.
-//  - Sorten für den Kaffee (Milch, Hafermilch ...) ersetzen einander: Wer nichts oder mehrere gewählt hat,
-//    zählt anteilig bei jeder Sorte, damit nicht für jede Sorte die volle Menge gekauft wird.
+//  - Sorten für den Kaffee (Milch, Hafermilch ...) gehen ohne Daumen: Geplant wird mit einer festen Zahl Kaffeetrinker
+//    (Daniel, 29.12.: 5 von 7, änderbar). Sie teilen sich gleichmäßig auf die Sorten auf. Hat eine Sorte eine feste
+//    Personenzahl, bekommen die anderen Sorten den Rest.
 //  - Männer und Frauen zählen hier gleich.
 // Gespeichert in der Sammlung "mahlzeiten" (typ "getraenk", ohne Feld "tag"), damit die Firestore-Regeln weiter passen.
 import { DAYS } from "./util.js";
@@ -10,6 +11,9 @@ import { groupSize, istDa, guessCategory } from "./food.js";
 
 export const TYP = "getraenk";
 export const RESERVE = 1.1;
+export const KAFFEE_ID = "kaffee-plan", KAFFEE_STANDARD = 5;
+/** Wie viele Leute trinken Kaffee? Dokument "kaffee-plan" (typ "kaffee", Feld personen) in "mahlzeiten". */
+export const kaffeeTrinker = (stored = []) => { const n = stored.find((d) => d.id === KAFFEE_ID)?.personen; return n == null ? KAFFEE_STANDARD : Math.max(0, Number(n) || 0); };
 const ALLE = DAYS.map((d) => d.id);
 const SILVESTER = [ALLE[0]];
 
@@ -21,7 +25,7 @@ export const STANDARD = [
 
 // Vorschläge zum Antippen
 export const VORSCHLAEGE = [
-  { name: "Kaffeepulver", anzahl: 2, menge: 8, einheit: "g", packung: 500 },
+  { name: "Kaffeepulver", personen: KAFFEE_STANDARD, anzahl: 2, menge: 8, einheit: "g", packung: 500 },
   { name: "Teebeutel", anzahl: 1, menge: 1, einheit: "" },
   { name: "Mineralwasser", anzahl: 6, menge: 250, einheit: "ml", packung: 1500 },
   { name: "Orangensaft", anzahl: 1, menge: 200, einheit: "ml", packung: 1000 },
@@ -49,26 +53,22 @@ function leuteAm(leute, tag) {
 }
 const sagt = (g, feld, n) => n !== null && (g[feld] || []).includes(n);
 
-/** Wie viele Leute trinken das am Tag? (Kaffee-Sorten anteilig, deshalb auch halbe) */
-export function trinkerAm(g, alle, leute, tag) {
+/** Wie viele Leute trinken das am Tag? (Kaffee-Sorten anteilig, deshalb auch halbe) kaffee = Zahl der Kaffeetrinker */
+export function trinkerAm(g, alle, leute, tag, kaffee = KAFFEE_STANDARD) {
   if (!tageVonGetraenk(g).includes(tag)) return 0;
   const da = leuteAm(leute, tag);
   if (Number(g.personen) > 0) return Math.min(Number(g.personen), da.length);
-  // Sorten, die sich gegenseitig ersetzen. Fest eingetragene Personenzahlen laufen getrennt.
-  const sorten = g.kaffee ? alle.filter((x) => x.kaffee && !(Number(x.personen) > 0) && tageVonGetraenk(x).includes(tag)) : [g];
-  let n = 0;
-  for (const p of da) {
-    const erlaubt = sorten.filter((x) => !sagt(x, "dagegen", p));
-    const gewaehlt = erlaubt.filter((x) => sagt(x, "stimmen", p));
-    const trinkt = gewaehlt.length ? gewaehlt : erlaubt;
-    if (trinkt.some((x) => x.id === g.id)) n += 1 / trinkt.length;
+  if (g.kaffee) {
+    const sorten = alle.filter((x) => x.kaffee && tageVonGetraenk(x).includes(tag)), fest = sorten.filter((x) => Number(x.personen) > 0);
+    const rest = Math.min(kaffee, da.length) - fest.reduce((a, x) => a + Number(x.personen), 0);
+    return Math.max(0, rest) / (sorten.length - fest.length);
   }
-  return n;
+  return da.filter((p) => !sagt(g, "dagegen", p)).length;
 }
 
 /** Bedarf je Tag: [{ tag, personen, menge }], menge in der Einheit des Getränks, mit Reserve. */
-export function bedarfProTag(g, alle, leute) {
-  return ALLE.map((tag) => { const personen = trinkerAm(g, alle, leute, tag); return { tag, personen, menge: personen * (Number(g.anzahl) || 0) * (Number(g.menge) || 0) * RESERVE }; })
+export function bedarfProTag(g, alle, leute, kaffee) {
+  return ALLE.map((tag) => { const personen = trinkerAm(g, alle, leute, tag, kaffee); return { tag, personen, menge: personen * (Number(g.anzahl) || 0) * (Number(g.menge) || 0) * RESERVE }; })
     .filter((t) => t.menge > 0);
 }
 

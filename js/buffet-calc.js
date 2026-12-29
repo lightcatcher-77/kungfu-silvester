@@ -1,14 +1,14 @@
 // Buffet-Rechner für Frühstück und Mittagessen (Brot und Beläge):
 // aus den Wünschen (Votes) werden Portionen und Einkaufsmengen.
 //
-// Sättigungsmodell:
-//  - Jede Person hat pro Mahlzeit ein Budget von 1,0 (= angenehm satt).
-//  - Das Budget wird gleichmäßig auf alles verteilt, wofür die Person gevotet hat
-//    (und was an dem Tag angeboten wird).
-//  - Jedes Gericht hat einen Sättigungswert: wie viel vom Budget eine Portion füllt
-//    (z. B. Rührei aus 2 Eiern ≈ 0,30). Höchstens 1,0: eine Portion, die allein satt macht.
-//  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht.
-//  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
+// Sättigungsmodell (nur Daumen hoch zählen, Daniel 29.12.):
+//  - Jede Person hat pro Mahlzeit ein Budget von 1,0 (= satt).
+//  - Das Budget wird gleichmäßig auf alles verteilt, wofür die Person einen Daumen hoch gegeben hat
+//    (und was an dem Tag angeboten wird). Ohne Daumen hoch wird für sie nichts eingeplant.
+//  - Jedes Gericht hat einen Sättigungswert: wie viel vom Budget eine Portion füllt. Höchstens 1,0.
+//  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht. Was dadurch übrig
+//    bleibt, geht auf die anderen gewählten Gerichte, damit die Person insgesamt satt wird.
+//  - Gerichte ohne Mengen (z. B. „Reste vom Vortag“) machen rechnerisch nicht satt, weil dafür nichts gekauft wird.
 //  - Zum Schluss kommen 10 % Reserve drauf. Männer und Frauen bekommen verschieden viel (saettigung.js); pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
 //  - Tage, an denen der Essensplan ein warmes Gericht für die Mahlzeit hat, werden nicht eingerechnet.
 import { schaetze } from "./saettigung-schaetzen.js";
@@ -19,7 +19,7 @@ export const BUFFETS = {
   fruehstueck: { typ: "fruehstueck", wort: "Frühstück", route: "fruehstueck", days: ["2027-01-01", "2027-01-02", "2027-01-03"], match: isBreakfast },
   mittag: { typ: "mittag", wort: "Mittagessen", route: "mittag", days: ["2027-01-02", "2027-01-03"], match: isLunch },
 };
-export const MAXP = 3, RESERVE = 1.1, MIN_FILL = 0.8;
+export const MAXP = 3, RESERVE = 1.1, MIN_FILL = 0.95;
 export const SAT_LEVELS = [
   { v: 0.12, label: "Snack (z. B. Obst)" },
   { v: 0.2, label: "klein" },
@@ -88,23 +88,40 @@ export function tageStatus(kind, stored) {
 }
 export const aktiveTage = (kind, stored) => tageStatus(kind, stored).filter((t) => t.status === "buffet").map((t) => t.day);
 
-/** Alle Personen am Tag (ohne Tag: an irgendeinem Tag): eingetragene Leute + Abstimmende, aufgefüllt auf die Gruppengröße. */
+/** Stehen bei den Zutaten Mengen? Ohne Mengen kann nichts eingeplant werden. */
+export const hatMengen = (i) => (i.zutaten || []).some((z) => z.menge > 0);
+
+/** Alle Personen am Tag (ohne Tag: an irgendeinem Tag): eingetragene Leute + Abstimmende, aufgefüllt auf die Gruppengröße.
+ *  ohne = hat noch nirgends einen Daumen hoch gegeben, offen = Platz ohne Namen. */
 export function personsFor(items, leute, tag = null, morgens) {
   const names = [];
   const add = (n) => { if (n && !names.includes(n)) names.push(n); };
-  const da = (n) => { const p = leute.find((x) => x.name === n) || { name: n }; return isstFruehMittag(p) && istDa(p, tag, morgens); };
-  leute.filter((p) => !p._marker && p.dabei !== false && isstFruehMittag(p) && istDa(p, tag, morgens)).forEach((p) => add(p.name));
-  items.forEach((i) => { (i.stimmen || []).filter(da).forEach(add); (i.dagegen || []).filter(da).forEach(add); });
-  const voted = (n) => items.some((i) => (i.stimmen || []).includes(n) || (i.dagegen || []).includes(n));
-  const list = names.map((n) => ({ name: n, alles: !voted(n) }));
+  const da = (p) => p.dabei !== false && isstFruehMittag(p) && istDa(p, tag, morgens);
+  leute.filter((p) => !p._marker && da(p)).forEach((p) => add(p.name));
+  items.forEach((i) => [...(i.stimmen || []), ...(i.dagegen || [])].filter((n) => da(leute.find((x) => x.name === n) || { name: n })).forEach(add));
+  const list = names.map((n) => ({ name: n, ohne: !items.some((i) => (i.stimmen || []).includes(n)) }));
   const size = tag ? groupSize(tag, morgens === undefined ? undefined : morgens ? "Frühstück" : "Mittagessen") : MAX_FRUEH_MITTAG;
-  for (let k = list.length; k < size; k++) list.push({ name: `Platz ${k + 1}`, alles: true, offen: true });
+  for (let k = list.length; k < size; k++) list.push({ name: `Platz ${k + 1}`, ohne: true, offen: true });
   return list;
 }
 
-/** Rechnet Portionen pro Tag und Zutaten insgesamt. items: Wünsche mit {id,name,zutaten,sat,tage,stimmen}. */
-/** kind: "fruehstueck" oder "mittag" (Mittag zählt „nur morgens“-Gäste nicht mit). */
-/** f: Faktoren aus saettigung.js, wie satt 1 Portion Männer und Frauen macht. */
+/** Verteilt das Budget 1,0 auf die gewählten Gerichte: [{ item, n }], n = Portionen vor dem Mann/Frau-Faktor. */
+function verteile(gewaehlt) {
+  const out = [];
+  let rest = 1, offen = gewaehlt.map((item) => ({ item, sat: satVon(item) }));
+  while (offen.length) {
+    const share = rest / offen.length, voll = offen.filter((x) => share / x.sat > MAXP);
+    if (!voll.length) { offen.forEach((x) => out.push({ item: x.item, n: share / x.sat })); rest = 0; break; }
+    for (const x of voll) { out.push({ item: x.item, n: MAXP }); rest -= MAXP * x.sat; }
+    offen = offen.filter((x) => !voll.includes(x));
+  }
+  return { teile: out, fill: 1 - rest };
+}
+
+/** Rechnet Portionen pro Tag und Zutaten insgesamt. items: Wünsche mit {id,name,zutaten,sat,tage,stimmen}.
+ *  kind: "fruehstueck" oder "mittag" (Mittag zählt „nur morgens“-Gäste nicht mit).
+ *  f: Faktoren aus saettigung.js, wie satt 1 Portion Männer und Frauen macht.
+ *  tage[tag].plan: was für jede Person eingeplant ist; hinweise: wer nicht (ganz) satt wird. */
 export function berechne(items, leute, days, kind, f = STANDARD) {
   const morgens = kind ? kind === "fruehstueck" : undefined;
   const persons = personsFor(items, leute);
@@ -113,28 +130,21 @@ export function berechne(items, leute, days, kind, f = STANDARD) {
   for (const day of days) {
     const heute = items.filter((i) => (i.tage?.length ? i.tage : days).includes(day));
     if (!heute.length) continue;
-    const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: 0 }]));
-    const hinweise = [];
+    const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: [] }]));
+    const hinweise = [], plan = [];
     const leuteHeute = personsFor(items, leute, day, morgens);
     for (const p of leuteHeute) {
-      const nein = (i) => (i.dagegen || []).includes(p.name);
-      // Daumen runter: für dieses Lebensmittel nicht mitgezählt
-      const erlaubt = heute.filter((i) => !nein(i));
-      if (!erlaubt.length) continue; // hat alles abgelehnt
-      let liked = p.alles ? erlaubt : erlaubt.filter((i) => (i.stimmen || []).includes(p.name));
-      if (!liked.length) liked = erlaubt; // hat nur Dinge gewählt, die an diesem Tag fehlen
-      const share = 1 / liked.length, mal = bedarfVon(p.name, leute, f);
-      let fill = 0;
-      for (const i of liked) {
-        const sat = satVon(i);
-        const n = Math.min(share / sat, MAXP);
-        const r = rows.get(i.id); r.portionen += n * mal; r.esser += 1; fill += n * sat;
-      }
+      if (p.ohne) continue; // gar kein Daumen hoch: steht in persons
+      const liked = heute.filter((i) => (i.stimmen || []).includes(p.name));
+      liked.forEach((i) => rows.get(i.id).esser.push(p.name));
+      const { teile, fill } = verteile(liked.filter(hatMengen)), mal = bedarfVon(p.name, leute, f);
+      for (const t of teile) rows.get(t.item.id).portionen += t.n * mal;
+      plan.push({ name: p.name, teile: teile.map((t) => ({ name: t.item.name, portionen: t.n * mal })) });
       if (fill < MIN_FILL) hinweise.push({ name: p.name, fill });
     }
     const out = [...rows.values()].map((r) => ({ ...r, portionen: r.portionen * RESERVE }));
-    tage[day] = { rows: out, hinweise, personen: leuteHeute.length };
-    for (const r of out) for (const z of r.item.zutaten || []) {
+    tage[day] = { rows: out, hinweise, plan, personen: leuteHeute.length };
+    for (const r of out) for (const z of r.portionen > 0 ? r.item.zutaten || [] : []) {
       const key = (z.name || "").toLowerCase() + "|" + (z.einheit || "");
       const e = zutaten.get(key) || { name: z.name, einheit: z.einheit || "", kategorie: z.kategorie, menge: 0, fuer: [] };
       e.menge += (z.menge || 0) * r.portionen;

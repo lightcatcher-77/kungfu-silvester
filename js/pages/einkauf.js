@@ -2,8 +2,8 @@ import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, CAT_ORDER, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
 import { faktorenVon, mealPortions, mitbringPortionen, festePortionen, veraltet } from "../saettigung.js";
-import { getraenkeVon, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
-import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
+import { getraenkeVon, kaffeeTrinker, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
+import { berechne, BUFFETS, aktiveTage, personsFor } from "../buffet-calc.js";
 
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
 const singular = (w) => /[lr]n$/.test(w) ? w.slice(0, -1) : w;
@@ -81,7 +81,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       if (!td.length) continue;
       const res = berechne(wuensche, leute, td, kind, fakt);
       for (const z of res.zutaten) {
-        const tage = td.filter((d) => res.tage[d]?.rows.some((r) => (r.item.zutaten || []).some((x) => x.name === z.name)));
+        const tage = td.filter((d) => res.tage[d]?.rows.some((r) => r.portionen > 0 && (r.item.zutaten || []).some((x) => x.name === z.name)));
         put(z, z.menge, `${cfg.wort} ${tage.map(dayShort).join(", ")} (${z.fuer.join(", ")})`, t.nr, tage);
       }
     }
@@ -89,7 +89,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
   // Getränke: nach Trinkmenge pro Person und Tag statt nach Sättigung
   const getraenke = getraenkeVon(meals);
   for (const g of getraenke) {
-    const tage = bedarfProTag(g, getraenke, leute);
+    const tage = bedarfProTag(g, getraenke, leute, kaffeeTrinker(meals));
     for (const t of TRIPS) {
       const td = tage.filter((d) => tripGetraenk(d.tag, g, plan) === t.nr);
       if (td.length) put({ name: g.name, einheit: g.einheit, abteilung: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
@@ -197,7 +197,14 @@ export function renderEinkauf(el) {
     const shown = trip ? TRIPS.filter((t) => t.nr === trip) : TRIPS;
     const fk = faktorenVon(meals), geplant = new Set(allMeals(meals).filter((m) => m.rezeptId && !isMitbring(m) && !festePortionen(m) && (!trip || tripOf(m.tag, m.art, p) === trip)).map((m) => m.rezeptId));
     const alt = rezepte.filter((r) => geplant.has(r.id) && veraltet(r, fk));
-    $head.innerHTML = shown.map(box).join("") + (alt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Sättigung geändert, Mengen noch alt bei: ${alt.map((r) => `<a href="#rezepte/${esc(r.id)}">${esc(r.name)}</a>`).join(", ")}. Im Rezept auf „Aktualisieren“ tippen.</p>` : "") + `
+    // Frühstück und Mittagessen zählen nur Daumen hoch: zeigen, für wen noch nichts eingeplant ist
+    const fehlt = Object.keys(BUFFETS).map((kind) => {
+      const c = BUFFETS[kind], w = meals.filter((m) => m.typ === kind);
+      if (!w.length || !aktiveTage(kind, meals).some((d) => !trip || tripOf(d, c.wort, p) === trip)) return "";
+      const namen = personsFor(w, leute).filter((x) => x.ohne && !x.offen).map((x) => esc(x.name));
+      return namen.length ? `<a href="#${c.route}">${c.wort}</a>: ${namen.join(", ")}` : "";
+    }).filter(Boolean);
+    $head.innerHTML = shown.map(box).join("") + (fehlt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Noch ohne Daumen hoch, für diese Personen ist nichts eingeplant. ${fehlt.join(" · ")}</p>` : "") + (alt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Sättigung geändert, Mengen noch alt bei: ${alt.map((r) => `<a href="#rezepte/${esc(r.id)}">${esc(r.name)}</a>`).join(", ")}. Im Rezept auf „Aktualisieren“ tippen.</p>` : "") + `
       <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn1 ? "Einkauf 1" : "Einkauf 2"}</b>
         <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn1 ? "lieber aus Einkauf 2" : "lieber aus Einkauf 1 (falls erst nach dem Frühstück eingekauft wird)"}</button></p>`;
   }

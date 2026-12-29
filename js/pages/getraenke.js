@@ -1,8 +1,8 @@
 // Getränkeplanung: wer trinkt was, wie viel pro Tag, und was daraus für die zwei Einkäufe folgt.
 import { watch, set, remove } from "../store.js";
 import { esc, myName, dayShort, toast, DAYS } from "../util.js";
-import { fmtNum } from "../food.js";
-import { TYP, STANDARD, VORSCHLAEGE, RESERVE, getraenkeVon, tageVonGetraenk, bedarfProTag, packungen } from "../getraenke.js";
+import { fmtNum, GROUP_SIZE } from "../food.js";
+import { TYP, STANDARD, VORSCHLAEGE, RESERVE, getraenkeVon, tageVonGetraenk, bedarfProTag, packungen, KAFFEE_ID, kaffeeTrinker } from "../getraenke.js";
 import { TRIPS, PLAN_ID, tripGetraenk, pretty } from "./einkauf.js";
 import { burst } from "../fireworks.js";
 
@@ -17,16 +17,17 @@ export function renderGetraenke(el) {
   let docs = [], leute = [], status = [], editing = null;
   el.innerHTML = `
     <h1><span data-ic="cup-soda"></span> Getränke</h1>
-    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Hier geht es nicht ums Sattwerden, sondern darum, wie viel jeder am Tag trinkt, zum Beispiel Milch und Hafermilch für den Kaffee. Tippt an, was ihr trinkt. Die Mengen landen automatisch in der Einkaufsliste.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Hier geht es nicht ums Sattwerden, sondern darum, wie viel jeder am Tag trinkt, zum Beispiel Milch und Hafermilch für den Kaffee. Für den Kaffee stellt ihr nur ein, wie viele Kaffee trinken. Die Mengen landen automatisch in der Einkaufsliste.</p>
     <div id="form-slot"></div>
+    <section class="card" id="kaffee"></section>
     <div id="list"></div>
     <section class="card" id="quick"></section>
     <details class="card how">
       <summary>So wird gerechnet</summary>
       <ul>
         <li>Leute, die es trinken × Tassen oder Gläser pro Tag × Menge pro Tasse, für jeden Tag mit allen, die da sind. Dazu ${Math.round((RESERVE - 1) * 100)} % Reserve.</li>
-        <li>Daumen hoch heißt „trinke ich“, Daumen runter „trinke ich nicht“. Wer nichts antippt, wird mitgerechnet.</li>
-        <li>Bei Milchsorten für den Kaffee wird aufgeteilt: Wer noch nichts gewählt hat, zählt anteilig bei jeder Sorte. Wer nur Hafermilch wählt, zählt nur dort.</li>
+        <li>Daumen hoch heißt „trinke ich“, Daumen runter „trinke ich nicht“. Wer nichts antippt, wird mitgerechnet. Das gilt nicht für Milch im Kaffee.</li>
+        <li>Milchsorten für den Kaffee brauchen keine Daumen: Die eingestellte Zahl der Kaffeetrinker teilt sich gleichmäßig auf die Sorten auf. Trägst du bei einer Sorte unter „Bearbeiten“ eine feste Personenzahl ein, bekommen die anderen den Rest.</li>
         <li>Milch aus Rezepten und vom Frühstück kommt in der <a href="#einkauf">Einkaufsliste</a> noch dazu und steht dort in einer Summe.</li>
       </ul>
     </details>`;
@@ -43,7 +44,7 @@ export function renderGetraenke(el) {
     if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>Noch keine Getränke. Tippe unten einen Vorschlag an.</p></div>`; return; }
     $list.innerHTML = list.map((g) => {
       const up = (g.stimmen || []).includes(me), down = (g.dagegen || []).includes(me);
-      const tage = bedarfProTag(g, list, leute), t = tageVonGetraenk(g);
+      const tage = bedarfProTag(g, list, leute, kaffeeTrinker(docs)), t = tageVonGetraenk(g);
       const kauf = TRIPS.map((tr) => ({ tr, menge: tage.filter((d) => tripGetraenk(d.tag, g, plan()) === tr.nr).reduce((a, d) => a + d.menge, 0) })).filter((k) => k.menge > 0);
       return `
       <article class="card fr-item" data-id="${esc(g.id)}">
@@ -53,12 +54,12 @@ export function renderGetraenke(el) {
             <p class="meta">${esc(komma(g.anzahl))} × ${esc(komma(g.menge))} ${esc(einheitText(g))} pro Person und Tag${g.kaffee ? " · für den Kaffee" : ""}</p>
             <p class="meta">${t.length === ALLE.length ? "an allen Tagen" : t.map(dayShort).map(esc).join(", ")}${Number(g.personen) > 0 ? ` · fest ${esc(komma(g.personen))} ${Number(g.personen) === 1 ? "Person" : "Personen"}` : ""}</p>
           </div>
-          <div class="votes">
+          ${g.kaffee ? "" : `<div class="votes">
             <button class="vote ${up ? "on" : ""}" data-act="stimmen" type="button" aria-pressed="${up}" aria-label="Trinke ich" title="${esc((g.stimmen || []).join(", "))}"><span data-ic="thumbs-up"></span><b>${g.stimmen?.length || 0}</b></button>
             <button class="vote down ${down ? "on" : ""}" data-act="dagegen" type="button" aria-pressed="${down}" aria-label="Trinke ich nicht" title="${esc((g.dagegen || []).join(", "))}"><span data-ic="thumbs-down"></span><b>${g.dagegen?.length || 0}</b></button>
-          </div>
+          </div>`}
         </div>
-        ${g.stimmen?.length || g.dagegen?.length ? `<p class="meta">${[g.stimmen?.length ? "Trinken mit: " + g.stimmen.map(esc).join(", ") : "", g.dagegen?.length ? "Trinken nicht mit: " + g.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
+        ${!g.kaffee && (g.stimmen?.length || g.dagegen?.length) ? `<p class="meta">${[g.stimmen?.length ? "Trinken mit: " + g.stimmen.map(esc).join(", ") : "", g.dagegen?.length ? "Trinken nicht mit: " + g.dagegen.map(esc).join(", ") : ""].filter(Boolean).join(" · ")}</p>` : ""}
         ${kauf.map((k) => { const p = packungen(k.menge, g.packung, g.einheit); return `<div class="fr-row"><div><b>${k.tr.titel}</b> <small class="muted">${k.tr.wann}</small></div><div class="fr-qty">${pretty(k.menge, g.einheit)}${g.einheit ? "" : " Stück"}${p ? ` <small class="muted">(${p})</small>` : ""}</div></div>`; }).join("") || `<p class="meta">Trinkt gerade niemand, wird nicht eingekauft.</p>`}
         ${tage.length ? `<p class="meta"><small>Gerechnet mit ${tage.map((d) => `${esc(dayShort(d.tag).slice(0, 2))} ${fmtNum(d.personen)}`).join(" · ")} Personen</small></p>` : ""}
         <div class="idea-actions">
@@ -118,7 +119,7 @@ export function renderGetraenke(el) {
         </div>
         <div class="row2">
           <label>Packungsgröße <small class="muted">(gleiche Einheit, 1 l = 1000)</small><input name="packung" inputmode="decimal" value="${esc(komma(g.packung))}" placeholder="z. B. 1000"></label>
-          <label>Feste Personenzahl <small class="muted">(leer = nach Daumen)</small><input name="personen" inputmode="decimal" value="${esc(komma(g.personen))}"></label>
+          <label>Feste Personenzahl <small class="muted">(leer = automatisch)</small><input name="personen" inputmode="decimal" value="${esc(komma(g.personen))}"></label>
         </div>
         <fieldset class="chips"><legend>An welchen Tagen?</legend>
           ${DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d.id}" ${tage.includes(d.id) ? "checked" : ""}> ${esc(d.short)}</label>`).join("")}
@@ -141,7 +142,22 @@ export function renderGetraenke(el) {
     f.scrollIntoView({ behavior: "smooth" });
   }
 
-  const draw = () => { drawList(); drawQuick(); };
+  const $kaffee = el.querySelector("#kaffee");
+  function drawKaffee() {
+    const n = kaffeeTrinker(docs);
+    $kaffee.innerHTML = `<h3>Wie viele trinken Kaffee?</h3>
+      <div class="actions"><button class="btn small" type="button" data-k="-1" aria-label="Einer weniger" ${n <= 0 ? "disabled" : ""}>−</button>
+      <b aria-live="polite">${n} von ${GROUP_SIZE} Personen</b>
+      <button class="btn small" type="button" data-k="1" aria-label="Einer mehr" ${n >= GROUP_SIZE ? "disabled" : ""}>+</button></div>
+      <p class="meta">Danach richtet sich die Milch für den Kaffee, aufgeteilt auf alle Milchsorten.</p>`;
+  }
+  $kaffee.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-k]"); if (!b) return;
+    const n = Math.max(0, Math.min(GROUP_SIZE, kaffeeTrinker(docs) + Number(b.dataset.k)));
+    try { await set("mahlzeiten", KAFFEE_ID, { typ: "kaffee", personen: n }); } catch (err) { fehler(err); }
+  });
+
+  const draw = () => { drawKaffee(); drawList(); drawQuick(); };
   const us = [
     watch("mahlzeiten", (l) => { docs = l; draw(); }),
     watch("leute", (l) => { leute = l; draw(); }),
