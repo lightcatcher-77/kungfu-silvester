@@ -42,19 +42,30 @@ export function allMeals(stored) { return DAYS.flatMap((d) => mealsForDay(d.id, 
 
 // ---- Zutaten ----
 const UNITS = ["g", "kg", "ml", "l", "el", "tl", "stk", "stück", "pck", "packung", "dose", "dosen", "bund", "prise", "becher", "flasche", "flaschen", "glas", "zehe", "zehen", "scheiben", "tasse"];
+// Abteilungen in der Reihenfolge, wie man durch den Laden geht
+export const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
+// Regeln der Reihe nach, die erste passende gewinnt. Ausnahmen und zusammengesetzte Wörter stehen deshalb oben
+// (Paprikapulver ist kein Gemüse, Orangensaft kein Obst, Kräuterquark kein Kraut).
 const CATS = [
-  ["Obst & Gemüse", /apfel|banane|zitrone|limette|orange|beere|tomate|gurke|paprika|zwiebel|knoblauch|kartoffel|möhre|karotte|salat|spinat|zucchini|aubergine|pilz|champignon|lauch|ingwer|kräuter|petersilie|basilikum|schnittlauch|avocado|kohl|brokkoli|frühlingszwiebel|chili|obst|gemüse|trauben|mais/],
-  ["Kühlregal", /milch|butter|sahne|käse|joghurt|quark|ei\b|eier|schmand|mozzarella|feta|parmesan|frischkäse|crème|creme|tofu|raclette/],
-  ["Fleisch & Fisch", /fleisch|hack|hähnchen|huhn|pute|schwein|rind|wurst|würst|speck|schinken|lachs|fisch|garnele|salami|bacon/],
-  ["Brot & Backwaren", /brot|brötchen|toast|baguette|croissant|wrap|tortilla|laugen/],
-  ["Vorrat", /mehl|zucker|salz|pfeffer|öl|essig|nudel|pasta|reis|linsen|bohnen|kichererbsen|brühe|gewürz|paprikapulver|curry|senf|ketchup|mayo|soße|sauce|honig|marmelade|nutella|hummus|müsli|haferflocken|backpulver|hefe|dose|tomatenmark|passata|kokosmilch|sojasauce|nüsse|chips|schokolade/],
-  ["Getränke", /wasser|saft|cola|limo|bier|wein|sekt|prosecco|kaffee|tee|sprite|tonic|gin|wodka|rum|mate/],
-  ["Tiefkühl", /tk |tiefkühl|eis\b|pommes|tk-/],
+  ["Tiefkühl", /\btk\b|tiefkühl|tiefgefroren|gefroren|pommes|\beis\b|eiscreme|eiswürfel|(vanille|schoko|schokoladen|erdbeer)eis\b/],
+  ["Haushalt & Party", /papier|küchenrolle|zewa|folie|(müll|gefrier)beutel|müllsäcke|spülmittel|spülmaschine|spültabs|geschirrtabs|schwämme|serviette|kerze|feuerwerk|rakete|böller|luftschlange|konfetti|luftballon|pappteller|(papp|plastik)becher|strohhalm|streichhölzer|feuerzeug|grillkohle|grillanzünder|batterie|seife|zahnpasta|duschgel|shampoo|wachsgießen|bleigießen|knallbonbon|\bdeko/],
+  ["Obst & Gemüse", /wassermelone|honigmelone|weintraube|fleischtomate|butternut|zuckerschote|grüne bohnen|buschbohnen|maiskolben|(zitronen|limetten)saft/],
+  ["Vorrat", /brühe|bouillon|gewürz|essiggurke|cornichon|oliven|pulver|flocken|tomatenmark|passiert|passata|(gehackte|stückige|geschälte|getrocknete|dosen?) tomate|dosentomate|getrocknet|mais|popcorn|apfelmus|(kokos|kondens)milch|milchreis|nougat|nutella|erdnuss|ketchup|mayo|marmelade|konfitüre|aufstrich|paniermehl|semmelbrösel|chips|schokolade|soße|sauce|suppe|pesto|thunfisch|kidney|kaffee(?!sahne)|espresso|teebeutel|(?<!eis)tee\b|nudel(?!salat)|spaghetti|penne|pasta|lasagne|gnocchi|(^|[^p])reis|essig|öl(?![a-zäöüß])|salz\b|pfeffer\b|paprika (edelsüß|rosenscharf)|keks|salzstange/],
+  ["Kühlregal", /(hafer|soja|mandel)(milch|drink)|teig/],
+  ["Getränke", /wasser|eistee|saft\b|schorle|cola\b|limo|(?<!sch)wein|bier(?!schinken|wurst)|weizen\b|sekt\b|prosecco|champagner|crémant|spezi|sprite|fanta|tonic|ginger|\bgin\b|wodka|vodka|\brum\b|whisk|likör|schnaps|aperol|\bmate\b|energy|bowle|punsch/],
+  ["Brot & Backwaren", /brot|brötchen|semmel|toast(?!käse)|baguette|ciabatta|croissant|wrap|tortilla|laugen|brez|buns|\bpita|\bnaan|kuchen|stollen|krapfen|berliner/],
+  ["Fleisch & Fisch", /fleisch|leberkäse|hack(?!t)|hähnchen|huhn|hühner(?!ei)|pute|schwein|rinder|\brind|wurst(?!-?käse)|würst|wiener|salami|speck|schinken(?!-?käse)|bacon|lachs|fisch|garnele|forelle|steak|schnitzel|frikadelle|cevapcici/],
+  ["Kühlregal", /milch|butter|margarine|sahne|käse|joghurt|jogurt|skyr|quark|kefir|\bei\b|\beier|hühnerei|eigelb|eiweiß|schmand|mozzarella|feta\b|parmesan|gouda|emmentaler|cheddar|halloumi|camembert|crème|creme|tofu|raclette|hummus|tzatziki|pudding/],
+  ["Fleisch & Fisch", /aufschnitt/],
+  ["Obst & Gemüse", /apfel|äpfel|birne|banane|zitrone|limette|orange|mandarine|clementine|beere|kirsche|kiwi|mango|ananas|granatapfel|melone|traube|tomate|gurke|paprika|zwiebel|knoblauch|kartoffel|möhre|karotte|salat|rucola|spinat|zucchini|aubergine|pilz|champignon|lauch|porree|sellerie|kürbis|fenchel|spargel|radieschen|rote bete|ingwer|kräuter|petersilie|basilikum|schnittlauch|minze|koriander|rosmarin|thymian|\bdill|avocado|kohl|brokkoli|chili|obst|gemüse/],
+  ["Vorrat", /mehl|zucker|salz|pfeffer|linsen|bohnen|kichererbsen|erbsen|couscous|bulgur|quinoa|polenta|curry|senf|honig|sirup|müsli|granola|hefe|kakao|vanille|zimt|oregano|majoran|muskat|kümmel|kurkuma|lorbeer|nelken|\banis\b|sternanis|nuss|nüsse|mandel|rosinen|cracker|knabber|lebkuchen|plätzchen|gummibär|haribo|süßigkeit|schoko|bonbon|sesam|stärke|natron|\bdosen?\b|konserve/],
 ];
-export function guessCategory(name) {
-  const n = " " + name.toLowerCase() + " ";
-  for (const [cat, re] of CATS) if (re.test(n)) return cat;
-  return "Sonstiges";
+const KONSERVE = /^(dosen?|glas|gläser|tl)$/i;
+/** Abteilung im Laden aus dem Artikelnamen. einheit hilft bei Konserven (1 Dose Tomaten) und Gewürzen (1 TL ...). */
+export function guessCategory(name, einheit = "") {
+  const n = String(name || "").toLowerCase().trim();
+  const cat = CATS.find(([, re]) => re.test(n))?.[0] || "Sonstiges";
+  return cat === "Obst & Gemüse" && KONSERVE.test(einheit) ? "Vorrat" : cat;
 }
 
 /** "200 g Mehl" -> {menge: 200, einheit: "g", name: "Mehl"} */
@@ -67,7 +78,7 @@ export function parseIngredient(line) {
   if (unit && !UNITS.includes(unit.toLowerCase().replace(".", ""))) { rest = (unit + " " + rest).trim(); unit = ""; }
   if (!num && unit) { rest = (unit + " " + rest).trim(); unit = ""; }
   const name = (rest || "").trim() || line.trim();
-  return { menge, einheit: (unit || "").replace(".", ""), name, kategorie: guessCategory(name) };
+  return { menge, einheit: (unit || "").replace(".", ""), name, kategorie: guessCategory(name, unit) };
 }
 // Ganze Dinge (Stück, Dose, Glas ...) aufrunden, Gramm/Milliliter auf 10 runden
 const COUNTABLE = /^(|stück|stk|dose|dosen|glas|gläser|packung|packungen|pck|bund|flasche|flaschen|becher|zehe|zehen|scheibe|scheiben|tüte|beutel)$/i;

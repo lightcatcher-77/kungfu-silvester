@@ -1,11 +1,10 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
+import { allMeals, guessCategory, CAT_ORDER, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
 import { faktorenVon, mealPortions, mitbringPortionen } from "../saettigung.js";
 import { getraenkeVon, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
-const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
 const singular = (w) => /[lr]n$/.test(w) ? w.slice(0, -1) : w;
 const keyOf = (s) => s.toLowerCase().trim().split(/\s+/).map(singular).join("-").replace(/[^a-zäöüß0-9-]+/g, "-").slice(0, 80);
@@ -51,7 +50,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
     const [menge, einheit] = norm(menge0, z.einheit);
     const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
     const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
-    const e = map.get(id) || { id, base, trip, name: z.name, einheit, menge: 0, kategorie: z.kategorie || guessCategory(z.name), fuer: [], tage: [] };
+    const e = map.get(id) || { id, base, trip, name: z.name, einheit, menge: 0, kategorie: z.abteilung || guessCategory(z.name, z.einheit), fuer: [], tage: [] };
     if (z.packung) e.packung = z.packung;
     e.menge += menge;
     if (!e.fuer.includes(label)) e.fuer.push(label);
@@ -93,7 +92,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
     const tage = bedarfProTag(g, getraenke, leute);
     for (const t of TRIPS) {
       const td = tage.filter((d) => tripGetraenk(d.tag, g, plan) === t.nr);
-      if (td.length) put({ name: g.name, einheit: g.einheit, kategorie: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
+      if (td.length) put({ name: g.name, einheit: g.einheit, abteilung: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
     }
   }
   return [...map.values()];
@@ -140,7 +139,7 @@ export function renderEinkauf(el) {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.name.value.trim();
-    await add("einkauf", { manuell: true, name, kategorie: guessCategory(name) === "Sonstiges" ? "Haushalt & Party" : guessCategory(name), erledigt: false, wer: "", von: myName(), einkauf: trip || 1 });
+    await add("einkauf", { manuell: true, name, erledigt: false, wer: "", von: myName(), einkauf: trip || 1 });
     f.reset(); toast(`Hinzugefügt (${TRIPS[(trip || 1) - 1].titel})`);
   });
 
@@ -152,6 +151,12 @@ export function renderEinkauf(el) {
     });
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: Number(s.einkauf) || 1, tage: [], label: s.name }));
     const all = [...auto, ...manual].filter((i) => !i.entfernt);
+    // Abteilung: automatisch aus dem Namen, außer jemand hat sie von Hand gewählt (Feld "abteilung" an der Position).
+    // Die Kategorie, die in Rezepten gespeichert ist, zählt nicht: ältere Einträge sind dort teils falsch einsortiert.
+    for (const i of all) {
+      i.autoKat = i.auto ? i.kategorie : guessCategory(i.name);
+      i.kategorie = CAT_ORDER.includes(i.abteilung) ? i.abteilung : i.autoKat;
+    }
     for (const i of all) i.hinweise = hinweise(i, all);
     return all;
   }
@@ -212,10 +217,10 @@ export function renderEinkauf(el) {
     if (filter === "meine") list = list.filter((i) => i.wer === myName());
     if (!list.length) { $list.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${inTrip.length ? "Hier ist nichts mehr offen." : "Noch leer. Trag Rezepte in den Essensplan ein oder füge oben etwas hinzu."}</p></div>`; return; }
     const groups = new Map();
-    for (const i of list) { const k = CAT_ORDER.includes(i.kategorie) ? i.kategorie : "Sonstiges"; (groups.get(k) || groups.set(k, []).get(k)).push(i); }
+    for (const i of list) { const k = i.kategorie; (groups.get(k) || groups.set(k, []).get(k)).push(i); }
     $list.innerHTML = CAT_ORDER.filter((c) => groups.has(c)).map((c) => `
       <section class="card shop">
-        <h3>${c}</h3>
+        <h3>${esc(c)} <small>${groups.get(c).filter(offen).length || "nichts"} offen</small></h3>
         ${groups.get(c).sort((a, b) => (a.erledigt || a.vorhanden) - (b.erledigt || b.vorhanden) || a.trip - b.trip || a.name.localeCompare(b.name)).map((i) => `
           <div class="shop-item ${i.erledigt || i.vorhanden ? "done" : ""}" data-id="${i.id}">
             <label class="check"><input type="checkbox" data-act="check" ${i.erledigt ? "checked" : ""}><span>${esc(i.label)}</span>${trip ? "" : `<span class="trip-tag">E${i.trip}</span>`}</label>
@@ -229,6 +234,7 @@ export function renderEinkauf(el) {
               <button class="btn small ${i.wer ? "" : "ghost"}" data-act="wer" type="button">${i.wer ? "<span data-ic='shopping-bag'></span> " + esc(i.wer) : "Ich kaufe"}</button>
               <button class="btn small ghost" data-act="da" type="button">${i.vorhanden ? "Doch kaufen" : "Schon da"}</button>
               <button class="btn small ghost" data-act="move" type="button" title="In den anderen Einkauf verschieben"><span data-ic="arrow-left-right"></span> E${3 - i.trip}</button>
+              <select class="kat" data-act="kat" aria-label="Abteilung im Laden" title="Abteilung im Laden">${CAT_ORDER.map((c) => `<option ${c === i.kategorie ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
               <label class="price"><input data-act="preis" inputmode="decimal" placeholder="€" value="${Number(i.preis) > 0 ? esc(String(i.preis).replace(".", ",")) : ""}" aria-label="Preis in Euro"></label>
               <button class="btn small ghost danger" data-act="del" type="button" aria-label="Entfernen"><span data-ic='x'></span></button>
             </div>
@@ -239,7 +245,7 @@ export function renderEinkauf(el) {
   const find = (t) => items().find((x) => x.id === t.closest("[data-id]")?.dataset.id);
   const saveFor = (i) => (data) => i.auto ? set("einkauf", i.id, data) : update("einkauf", i.id, data);
   $list.addEventListener("click", async (e) => {
-    const b = e.target.closest("[data-act]"); if (!b || b.dataset.act === "preis") return;
+    const b = e.target.closest("[data-act]"); if (!b || b.dataset.act === "preis" || b.dataset.act === "kat") return;
     const i = find(b); if (!i) return;
     const save = saveFor(i);
     const act = b.dataset.act;
@@ -253,6 +259,17 @@ export function renderEinkauf(el) {
     }
   });
   $list.addEventListener("change", async (e) => {
+    const sel = e.target.closest("[data-act=kat]");
+    if (sel) {
+      const i = find(sel); if (!i) return;
+      const abteilung = sel.value === i.autoKat ? "" : sel.value; // leer = wieder automatisch
+      // Dieselbe Zutat im anderen Einkauf zieht mit um
+      const gleiche = i.auto ? items().filter((x) => x.auto && x.base === i.base) : [i];
+      const ziel = sel.value;
+      await Promise.all(gleiche.map((x) => saveFor(x)({ abteilung })));
+      toast(`${i.name}: jetzt bei ${ziel}`);
+      return;
+    }
     const inp = e.target.closest("[data-act=preis]"); if (!inp) return;
     const i = find(inp); if (!i) return;
     const v = parseFloat(inp.value.replace(/[^\d,.]/g, "").replace(",", "."));

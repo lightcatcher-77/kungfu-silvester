@@ -226,8 +226,10 @@ details summary { cursor: pointer; font-weight: 700; color: var(--gold-2); margi
 .trip-switch { margin-top: 8px; }
 .warn-txt { color: #ffb347; display: block; }
 .trip-head .warn-txt { display: inline; }
+.shop h3 small { color: var(--muted); font-weight: 600; font-size: .75rem; text-transform: none; letter-spacing: 0; margin-left: 4px; }
 .trip-tag { margin-left: auto; font-size: .7rem; font-weight: 700; color: var(--gold); border: 1px solid var(--gold); border-radius: 999px; padding: 1px 7px; }
 .shop-actions .price input { width: 62px; min-height: 0; padding: 5px 8px; font-size: .85rem; text-align: right; }
+.shop-actions .kat { width: auto; max-width: 160px; min-height: 36px; padding: 4px 8px; font-size: .85rem; }
 .tx { padding-left: 20px; margin: 6px 0; }
 .tx li { margin: 4px 0; }
 .pos { color: #8fe0a0; } .neg { color: var(--red-2); }
