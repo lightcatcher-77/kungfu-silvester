@@ -49,7 +49,7 @@ export async function zusammenfuehren(quelle, ziel) {
   const allergien = [...new Set([ziel.allergien, quelle.allergien].filter(Boolean).flatMap((a) => a.split(",").map((x) => x.trim())).filter(Boolean))].join(", ");
   const strenger = { vegan: 2, vegetarisch: 1, alles: 0 };
   const ernaehrung = (strenger[quelle.ernaehrung] || 0) > (strenger[ziel.ernaehrung] || 0) ? quelle.ernaehrung : (ziel.ernaehrung || "alles");
-  await set("leute", ziel.id, { name: ziel.name, ernaehrung, allergien, figur: ziel.figur || quelle.figur || "panda", dabei: true, fruehere: frueher });
+  await set("leute", ziel.id, { name: ziel.name, ernaehrung, allergien, figur: ziel.figur || quelle.figur || "panda", dabei: true, fruehere: frueher, geschlecht: ziel.geschlecht || quelle.geschlecht || "" });
   if (quelle.id !== ziel.id) await remove("leute", quelle.id);
   return n;
 }

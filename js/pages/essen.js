@@ -1,7 +1,8 @@
 import { watch, add, set, update, toggleInList } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, DAYS, todayOrFirst, ls, lines, toast } from "../util.js";
-import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, mealPortions, groupSize, gaesteAm, portionenZumSpeichern, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
+import { parseIngredient, mealsForDay, slotId, dietWarnings, headcount, formatIngredient, GROUP_PORTIONS, groupSize, gaesteAm, fmtNum, isBreakfast, buffetKind, nurMorgens, nurAbends, MITBRING, isMitbring } from "../food.js";
+import { faktorenVon, saettigungKarte, mealPortions, mealZahl, mealText, festePortionen, zahlZumSpeichern, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { BUFFETS } from "../buffet-calc.js";
 import { kommentarHtml, bindKommentare } from "../kommentare.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
@@ -16,6 +17,7 @@ export function renderEssen(el) {
     <div class="pagehead"><h1><span data-ic='utensils'></span> Essensplan</h1><button class="btn primary" id="new" type="button">+ Mahlzeit</button></div>
     <div class="seg days">${DAYS.map((d) => `<button type="button" data-day="${d.id}">${d.short}</button>`).join("")}</div>
     <div class="chef-row"><img class="page-mascot" src="img/panda-chef.svg" alt="Koch-Panda"><p class="muted" id="hc"></p></div>
+    <div id="sat"></div>
     <div id="form-slot"></div>
     <div id="list"></div>
     <div class="grid2" style="margin-top:14px">
@@ -29,6 +31,8 @@ export function renderEssen(el) {
     </div>`;
   const $list = el.querySelector("#list"), $slot = el.querySelector("#form-slot");
   bindKommentare($list);
+  const zeigeSat = saettigungKarte(el.querySelector("#sat"));
+  const fakt = () => faktorenVon(stored);
   const basis = (m) => (stored.some((s) => s.id === m.id) ? {} : { tag: m.tag, art: m.art, zeit: m.zeit || "" });
   const setDay = (d) => { day = d; ls.set("ks:essday", d); el.querySelectorAll("[data-day]").forEach((b) => b.classList.toggle("on", b.dataset.day === d)); $slot.innerHTML = ""; draw(); };
   el.querySelectorAll("[data-day]").forEach((b) => b.addEventListener("click", () => setDay(b.dataset.day)));
@@ -36,6 +40,7 @@ export function renderEssen(el) {
 
   function showForm() {
     const m = editing, bf = isBreakfast(m.art), lunch = buffetKind(m.art) === "mittag";
+    const mitZahl = !(bf || (lunch && !m.gericht && !m.rezeptId)), zahl = mealZahl(m, leute);
     const verknuepft = rezepte.find((r) => r.id === m.rezeptId);
     const mbSlot = !m.neu && m.tag === MITBRING.tag && m.art === MITBRING.art, mb = mbSlot && isMitbring(m);
     const dish = `<label>Rezept aus der Sammlung<select name="rezeptId"><option value="">kein Rezept, nur Text</option>
@@ -56,8 +61,15 @@ export function renderEssen(el) {
         <details ${m.gericht || m.rezeptId ? "open" : ""}><summary>Stattdessen ein warmes Gericht eintragen</summary>${dish}</details>` : dish}
         <div class="row2">
           <label>Uhrzeit<input name="zeit" type="time" value="${esc(m.zeit)}"></label>
-          ${bf || (lunch && !m.gericht && !m.rezeptId) ? "" : `<label>Portionen<input name="portionen" type="number" min="0.5" step="0.1" value="${esc(mealPortions(m))}"></label>`}
         </div>
+        ${mitZahl ? `<div class="row2 ${zahl.u ? "row3" : ""}">
+          <label>Männer<input name="maenner" type="number" inputmode="numeric" min="0" max="30" step="1" value="${zahl.m}"></label>
+          <label>Frauen<input name="frauen" type="number" inputmode="numeric" min="0" max="30" step="1" value="${zahl.w}"></label>
+          ${zahl.u ? `<label>Ohne Angabe<input name="ohne" type="number" inputmode="numeric" min="0" max="30" step="1" value="${zahl.u}"></label>` : ""}
+        </div>
+        <p class="meta" id="ergibt" aria-live="polite"></p>
+        <details ${festePortionen(m) ? "open" : ""}><summary>Portionen lieber fest eintragen</summary>
+          <label>Feste Portionszahl <small class="muted">(leer = aus Männern und Frauen gerechnet)</small><input name="portionen" type="number" min="0.5" step="0.1" value="${festePortionen(m) || ""}"></label></details>` : ""}
         ${m.neu || brauchtHaupt(m) ? `<label>Hauptverantwortlich <small class="muted">(genau eine Person)</small><select name="haupt"><option value="">noch frei</option>
           ${[...new Set([...leute.filter((p) => !p._marker && p.name && p.dabei !== false).map((p) => p.name), m.haupt].filter(Boolean))].sort((a, b) => a.localeCompare(b)).map((n) => `<option ${n === m.haupt ? "selected" : ""}>${esc(n)}</option>`).join("")}</select></label>
         <label>Machen mit <small class="muted">(Namen mit Komma, mindestens ${MIN_HELFER})</small><input name="koeche" value="${esc(helferVon(m).join(", "))}"></label>`
@@ -71,6 +83,12 @@ export function renderEssen(el) {
       </form>`;
     const f = $slot.querySelector("#f");
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
+    const zahlF = () => ({ m: Number(f.maenner.value) || 0, w: Number(f.frauen.value) || 0, u: Number(f.ohne?.value) || 0 });
+    const zeigeErgibt = () => {
+      const fest = Number(f.portionen.value), z = zahlF();
+      f.querySelector("#ergibt").textContent = fest ? `Fest eingetragen: ${fmtNum(fest)} Portionen` : `Ergibt ${fmtNum(portionenFuer(z, fakt())) || 0} Portionen${z.u ? ". Ohne Angabe zählt als 1 Portion, eintragen geht unter Leute." : ""}`;
+    };
+    if (mitZahl) { for (const i of [f.maenner, f.frauen, f.ohne, f.portionen]) i?.addEventListener("input", zeigeErgibt); zeigeErgibt(); }
     let basisName = verknuepft?.name || ""; // Rezeptname beim Auswählen: nur wenn der Text davon abweicht, wird umbenannt
     const umbenannt = () => { const t = f.gericht?.value.trim(); return !!(f.rezeptId?.value && basisName && t && t !== basisName); };
     const zeigeHinweis = () => {
@@ -94,7 +112,7 @@ export function renderEssen(el) {
       const data = {
         tag: m.tag, art: m.neu ? f.art.value.trim() : m.art, zeit: f.zeit.value,
         rezeptId: f.rezeptId?.value || "", gericht: r ? neuerName || r.name : f.gericht?.value.trim() || "",
-        portionen: portionenZumSpeichern(f.portionen?.value, m.tag, m.art),
+        ...(mitZahl ? { portionen: Number(f.portionen.value) || 0, portionenFest: !!Number(f.portionen.value), ...zahlZumSpeichern(zahlF(), leute, m.tag, m.neu ? f.art.value.trim() : m.art) } : {}),
         ...(f.haupt ? { haupt: f.haupt.value } : {}), koeche: lines(f.koeche.value).filter((n) => !f.haupt || n !== f.haupt.value), notiz: f.notiz.value.trim(), ausgeblendet: false,
         ...(mbSlot ? { mitbring: !!f.mitbring.checked } : {}),
       };
@@ -146,8 +164,9 @@ export function renderEssen(el) {
   }
 
   function draw() {
-    const gaeste = gaesteAm(day), n = groupSize(day), spaet = groupSize(day, "Abendessen");
-    const plan = n === spaet ? `der Koch-Panda plant ${fmtNum(n)} Portionen pro Mahlzeit` : `der Koch-Panda plant ${fmtNum(n)} Portionen zum Frühstück und ${fmtNum(spaet)} für die Mahlzeiten danach`;
+    const gaeste = gaesteAm(day), n = groupSize(day), zahl = zaehle(leute, day, "Abendessen"), fk = fakt();
+    zeigeSat(fk);
+    const plan = `der Koch-Panda plant ${fmtNum(portionenFuer(zahl, fk))} Portionen pro Mahlzeit (${zahlText(zahl)})`;
     el.querySelector("#hc").innerHTML = `Heute sind wir ${n}${gaeste.length ? ` (mit ${gaeste.map((g) => esc(g.name) + (nurMorgens(g, day) ? ", wahrscheinlich nur morgens" : nurAbends(g, day) ? ", nur abends" : "")).join("; ")})` : ""}, ${plan}.<br><small>„Wer kocht, muss nicht spülen.“</small>`;
     const meals = mealsForDay(day, stored);
     const me = myName();
@@ -208,21 +227,21 @@ export function renderEssen(el) {
       const r = rezepte.find((x) => x.id === m.rezeptId);
       const warn = dietWarnings(r, leute);
       const cooking = (m.koeche || []).includes(me);
-      const factor = r ? (mealPortions(m)) / (r.portionen || 1) : 1;
+      const factor = r ? mealPortions(m, leute, fk) / (r.portionen || 1) : 1;
       return `
       <article class="card meal-card ${m.gericht || r ? "" : "open"}" data-id="${m.id}">
         <div class="idea-top">
           <div>
             <p class="meal-art">${esc(m.art)}${m.zeit ? ` · ${esc(m.zeit)} Uhr` : ""}</p>
             <h3>${m.gericht || r ? esc(r?.name || m.gericht) : `<span class="muted">Noch offen</span>`}</h3>
-            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? `${fmtNum(mealPortions(m))} Portionen` : ""}</p>
+            <p class="meta">${brauchtHaupt(m) ? "" : m.koeche?.length ? "<span data-ic='chef-hat'></span> " + m.koeche.map(esc).join(", ") + " · " : "Noch kein Koch · "}${m.gericht || r ? mealText(m, leute, fk) : ""}</p>
           </div>
           ${brauchtHaupt(m) ? "" : `<button class="btn small ${cooking ? "" : "ghost"}" data-act="cook" type="button">${cooking ? "<span data-ic='check'></span> Ich koche" : "Ich koche mit"}</button>`}
         </div>
         ${brauchtHaupt(m) ? resp(m) : ""}
         ${warn.length ? `<p class="warn"><span data-ic='triangle-alert'></span> ${warn.map(esc).join("; ")}</p>` : ""}
         ${m.notiz ? `<p>${esc(m.notiz)}</p>` : ""}
-        ${r ? `<details><summary>Zutaten für ${fmtNum(mealPortions(m))} Portionen</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
+        ${r ? `<details><summary>Zutaten für ${mealText(m, leute, fk)}</summary><ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z, factor))}</li>`).join("")}</ul></details>` : ""}
         <div class="idea-actions"><button class="btn small ghost" data-act="edit" type="button">${m.gericht || r ? "Bearbeiten" : "Gericht eintragen"}</button>${r ? `<a class="btn small ghost" href="#rezepte/${r.id}"><span data-ic="book-open"></span> Rezept ansehen</a>` : ""}</div>
         ${kommentarHtml("mahlzeiten", m.id, m.kommentare, basis(m))}
       </article>`;

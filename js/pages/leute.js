@@ -4,6 +4,7 @@ import { DIETS, headcount, MAX_GROUP, tageVon, anwesenheitsHinweis } from "../fo
 import { figurImg, figurPicker, erlaubteFigur } from "../figuren.js";
 import { doppelte, zusammenfuehren, findeAlias, FELDER } from "../personen.js";
 import { GAESTE } from "../food.js";
+import { GESCHLECHT } from "../saettigung.js";
 
 const idFor = (name) => name.toLowerCase().trim().replace(/[^a-zäöüß0-9]+/g, "-");
 
@@ -17,6 +18,7 @@ export function renderLeute(el) {
       <label>Name<input name="name" required maxlength="30" value="${esc(myName())}"></label>
       <div id="figur-leute">${figurPicker("panda", myName())}</div>
       <label>Ernährung<select name="ernaehrung">${Object.entries(DIETS).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
+      <label>Für die Essensmengen<select name="geschlecht"><option value="">keine Angabe</option>${Object.entries(GESCHLECHT).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></label>
       <label>Allergien / Unverträglichkeiten / mag ich gar nicht<input name="allergien" maxlength="200" placeholder="z. B. Nüsse, Koriander"></label>
       <div class="actions"><button class="btn primary" type="submit">Speichern</button></div>
     </form>
@@ -29,7 +31,7 @@ export function renderLeute(el) {
 
   const fill = (p) => {
     el.querySelector("#figur-leute").innerHTML = figurPicker(p.figur, p.name);
-    f.name.value = p.name; f.ernaehrung.value = p.ernaehrung || "alles"; f.allergien.value = p.allergien || "";
+    f.name.value = p.name; f.ernaehrung.value = p.ernaehrung || "alles"; f.allergien.value = p.allergien || ""; f.geschlecht.value = p.geschlecht || "";
     el.querySelector("#ftitle").textContent = p.name === myName() ? "Mich eintragen" : `${p.name} bearbeiten`;
   };
 
@@ -37,7 +39,7 @@ export function renderLeute(el) {
     e.preventDefault();
     const name = f.name.value.trim();
     const figur = erlaubteFigur(f.querySelector("input[name=figur]:checked")?.value || "panda", name);
-    await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true, figur });
+    await set("leute", idFor(name), { name, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), dabei: true, figur, geschlecht: f.geschlecht.value });
     if (name === myName()) {
       let prof = {}; try { prof = JSON.parse(localStorage.getItem("ks:profil") || "{}"); } catch {}
       try { localStorage.setItem("ks:profil", JSON.stringify({ ...prof, ernaehrung: f.ernaehrung.value, allergien: f.allergien.value.trim(), figur })); } catch {}
@@ -50,6 +52,7 @@ export function renderLeute(el) {
   $list.addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
     const p = leute.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!p) return;
+    if (b.dataset.g) { await set("leute", p.id, { geschlecht: b.dataset.g }); toast("Gespeichert"); return; }
     if (b.dataset.act === "edit") { fill(p); f.scrollIntoView({ behavior: "smooth" }); }
     else if (b.dataset.sure) { await remove("leute", p.id); }
     else { b.dataset.sure = "1"; b.textContent = "Sicher?"; }
@@ -104,7 +107,8 @@ export function renderLeute(el) {
     $list.innerHTML = [...leute].filter((p) => !p._marker).sort((a, b) => a.name.localeCompare(b.name)).map((p) => `
       <div class="card person" data-id="${p.id}">
         <div class="pwho">${figurImg(p.figur, "big")}<div><b>${esc(p.name)}</b>
-          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}${nurAn(p)}</p></div></div>
+          <p class="meta">${esc(DIETS[p.ernaehrung] || "isst alles")}${GESCHLECHT[p.geschlecht] ? " · " + GESCHLECHT[p.geschlecht] : ""}${p.allergien ? " · <span data-ic='triangle-alert'></span> " + esc(p.allergien) : ""}${nurAn(p)}</p>
+          ${GESCHLECHT[p.geschlecht] ? "" : `<p class="meta">Für die Mengen: ${Object.entries(GESCHLECHT).map(([k, v]) => `<button class="btn small ghost" data-act="g" data-g="${k}" type="button">${v}</button>`).join(" ")}</p>`}</div></div>
         <div class="idea-actions">
           <button class="btn small ghost" data-act="edit" type="button">Bearbeiten</button>
           <button class="btn small ghost danger" data-act="del" type="button">Entfernen</button>

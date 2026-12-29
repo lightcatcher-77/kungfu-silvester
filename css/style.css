@@ -597,3 +597,12 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .filter-chips .chip { min-height: 38px; background: var(--panel); color: var(--text); font: 600 .9rem var(--font-body); }
 .filter-chips .chip small { opacity: .75; }
 .filter-chips .chip.on { background: var(--gold); border-color: var(--gold); color: #2a1d00; }
+
+/* Mengen nach Männern und Frauen */
+.sat-card summary { cursor: pointer; }
+.sat-card .actions { flex-wrap: wrap; }
+.row2.row3 { grid-template-columns: 1fr 1fr 1fr; }
+.steppers { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 10px 0 8px; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper .btn { min-width: 40px; }
+.stepper b { min-width: 1.4em; text-align: center; }

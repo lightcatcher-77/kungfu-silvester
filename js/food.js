@@ -98,7 +98,7 @@ export function dietWarnings(rezept, leute) {
   if (veg.length && !tags.includes("vegetarisch") && !tags.includes("vegan")) w.push(`nicht vegetarisch (${veg.join(", ")})`);
   return w;
 }
-// Die Kungfu Gang: 7 Personen an allen Tagen, jeder bekommt eine volle Portion.
+// Die Kungfu Gang: 7 Personen an allen Tagen. Wie viele Portionen das sind, rechnet saettigung.js.
 export const GROUP_SIZE = 7;
 export const GROUP_PORTIONS = GROUP_SIZE;
 // Gäste, die nur an einzelnen Tagen dabei sind (zählen an diesen Tagen voll mit).
@@ -140,13 +140,6 @@ export function tageVon(p) {
 /** Ist die Person am Tag da? morgens = true heißt Frühstück/Vormittag, false „Mittag/nach dem Vormittag“
  *  (dann fehlen „nur morgens“-Gäste). „Nur abends“-Gäste fehlen in beiden Fällen. */
 export const istDa = (p, tag, morgens) => { const t = tageVon(p); return !tag || !t || (t.includes(tag) && !(morgens === false && nurMorgens(p, tag)) && !(morgens !== undefined && nurAbends(p, tag))); };
-/** Portionen einer Mahlzeit. Leer, alte 6,4 und der alte Standard 7 heißen „ganze Gruppe an dem Tag“. */
-export function mealPortions(m) {
-  const p = Number(m?.portionen);
-  return !p || p === 6.4 || p === GROUP_SIZE ? groupSize(m?.tag, m?.art || "") : p;
-}
-/** Zum Speichern: entspricht der Wert der Gruppe am Tag, bleibt er automatisch (0). */
-export const portionenZumSpeichern = (wert, tag, art = "") => { const p = Number(wert); return p && p !== groupSize(tag, art) ? p : 0; };
 export function headcount(leute) { return leute.filter((p) => !p._marker && p.dabei !== false).length; }
 
 // ---- Silvester-Buffet: am 31.12. abends bringt jeder 1 bis 2 schöne Sachen mit ----
@@ -173,5 +166,3 @@ export function mitbringDoppelt(name, items, ohneId) {
   if (k.length < 3) return [];
   return items.filter((i) => i.id !== ohneId && (() => { const o = mitbringKey(i.name); return o.length >= 3 && (o === k || (Math.min(o.length, k.length) >= 5 && (o.includes(k) || k.includes(o)))); })());
 }
-/** Portionen für ein zentral eingekauftes Buffet-Gericht mit Rezept (Standard: halbe Gruppe am Silvesterabend). */
-export const mitbringPortionen = (i) => Number(i?.portionen) || Math.ceil(groupSize(MITBRING.tag, MITBRING.art) / 2);

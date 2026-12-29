@@ -9,8 +9,9 @@
 //    (z. B. Rührei aus 2 Eiern ≈ 0,30). Höchstens 1,0: eine Portion, die allein satt macht.
 //  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht.
 //  - Wer noch nicht abgestimmt hat, bekommt von allem etwas (damit nichts fehlt).
-//  - Zum Schluss kommen 10 % Reserve drauf. Alle essen volle Portionen; pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
+//  - Zum Schluss kommen 10 % Reserve drauf. Männer und Frauen bekommen verschieden viel (saettigung.js); pro Tag zählt, wer da ist (Gäste nur an ihren Tagen).
 //  - Tage, an denen der Essensplan ein warmes Gericht für die Mahlzeit hat, werden nicht eingerechnet.
+import { bedarfVon, STANDARD } from "./saettigung.js";
 import { MAX_FRUEH_MITTAG, isstFruehMittag, groupSize, istDa, mealsForDay, isBreakfast, isLunch } from "./food.js";
 
 export const BUFFETS = {
@@ -42,7 +43,7 @@ export const PRESETS = {
     { name: "Müsli mit Milch", sat: 0.3, zutaten: ["60 g Müsli", "150 ml Milch"] },
     { name: "Joghurt mit Obst", sat: 0.2, zutaten: ["150 g Joghurt", "80 g Obst"] },
     { name: "Porridge", sat: 0.3, zutaten: ["50 g Haferflocken", "200 ml Milch", "0.5 Banane", "10 g Honig"] },
-    { name: "Haferflocken mit Skyr und Hafermilch", sat: 0.6, zutaten: ["60 g Haferflocken", "150 g Skyr", "150 ml Hafermilch", "80 g Obst"] },
+    { name: "Haferflocken mit Skyr und Hafermilch", sat: 1, zutaten: ["60 g Haferflocken", "150 g Skyr", "150 ml Hafermilch", "80 g Obst"] },
     { name: "Overnight Oats", sat: 0.3, zutaten: ["50 g Haferflocken", "150 g Joghurt", "100 ml Milch", "80 g Obst"] },
     { name: "Pancakes", sat: 0.3, zutaten: ["40 g Mehl", "0.5 Eier", "70 ml Milch", "10 g Butter", "10 g Zucker"] },
     { name: "Omelett mit Käse", sat: 0.3, zutaten: ["2 Eier", "20 g Käse", "5 g Butter"] },
@@ -96,7 +97,8 @@ export function personsFor(items, leute, tag = null, morgens) {
 
 /** Rechnet Portionen pro Tag und Zutaten insgesamt. items: Wünsche mit {id,name,zutaten,sat,tage,stimmen}. */
 /** kind: "fruehstueck" oder "mittag" (Mittag zählt „nur morgens“-Gäste nicht mit). */
-export function berechne(items, leute, days, kind) {
+/** f: Faktoren aus saettigung.js, wie satt 1 Portion Männer und Frauen macht. */
+export function berechne(items, leute, days, kind, f = STANDARD) {
   const morgens = kind ? kind === "fruehstueck" : undefined;
   const persons = personsFor(items, leute);
   const tage = {};
@@ -114,12 +116,12 @@ export function berechne(items, leute, days, kind) {
       if (!erlaubt.length) continue; // hat alles abgelehnt
       let liked = p.alles ? erlaubt : erlaubt.filter((i) => (i.stimmen || []).includes(p.name));
       if (!liked.length) liked = erlaubt; // hat nur Dinge gewählt, die an diesem Tag fehlen
-      const share = 1 / liked.length;
+      const share = 1 / liked.length, mal = bedarfVon(p.name, leute, f);
       let fill = 0;
       for (const i of liked) {
         const sat = clampSat(i.sat);
         const n = Math.min(share / sat, MAXP);
-        const r = rows.get(i.id); r.portionen += n; r.esser += 1; fill += n * sat;
+        const r = rows.get(i.id); r.portionen += n * mal; r.esser += 1; fill += n * sat;
       }
       if (fill < MIN_FILL) hinweise.push({ name: p.name, fill });
     }

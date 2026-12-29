@@ -1,6 +1,7 @@
 import { watch, add, set, update, remove } from "../store.js";
 import { esc, myName, dayShort, toast, ls } from "../util.js";
-import { allMeals, guessCategory, fmtNum, mealPortions, roundQty, isMitbring, mitbringPortionen, isBreakfast, MITBRING } from "../food.js";
+import { allMeals, guessCategory, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
+import { faktorenVon, mealPortions, mitbringPortionen } from "../saettigung.js";
 import { berechne, BUFFETS, aktiveTage } from "../buffet-calc.js";
 
 const CAT_ORDER = ["Obst & Gemüse", "Brot & Backwaren", "Kühlregal", "Fleisch & Fisch", "Tiefkühl", "Vorrat", "Getränke", "Haushalt & Party", "Sonstiges"];
@@ -42,7 +43,7 @@ const FRISCH = (i) => i.kategorie === "Brot & Backwaren" || i.kategorie === "Fle
 
 /** Baut die automatische Liste aus allen geplanten Mahlzeiten, getrennt nach Einkauf 1 und 2. */
 function buildAuto(meals, rezepte, leute = [], plan = {}) {
-  const map = new Map();
+  const map = new Map(), fakt = faktorenVon(meals);
   const put = (z, menge0, label, trip, tage) => {
     const [menge, einheit] = norm(menge0, z.einheit);
     const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
@@ -56,14 +57,14 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r || isMitbring(m)) continue; // Silvester-Buffet: jeder bringt selbst mit
-    const factor = mealPortions(m) / (r.portionen || 1);
+    const factor = mealPortions(m, leute, fakt) / (r.portionen || 1);
     for (const z of r.zutaten || []) put(z, (z.menge || 0) * factor, `${r.name} (${dayShort(m.tag)})`, tripOf(m.tag, m.art, plan), [m.tag]);
   }
   // Silvester-Buffet: was zentral eingekauft wird (Rezept skaliert oder selbst eingetragene Gesamtmengen)
   for (const i of meals.filter((m) => m.typ === "mitbring" && m.zentral)) {
     const r = i.rezeptId && rezepte.find((x) => x.id === i.rezeptId);
     const zut = r ? r.zutaten || [] : i.zutaten || [];
-    const factor = r ? mitbringPortionen(i) / (r.portionen || 1) : 1;
+    const factor = r ? mitbringPortionen(i, leute, fakt) / (r.portionen || 1) : 1;
     for (const z of zut) put(z, (z.menge || 0) * factor, `${i.name} (Silvester-Buffet)`, tripOf(MITBRING.tag, MITBRING.art, plan), [MITBRING.tag]);
   }
   // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell), pro Einkauf getrennt gerechnet
@@ -75,7 +76,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
     for (const t of TRIPS) {
       const td = days.filter((d) => tripOf(d, cfg.wort, plan) === t.nr);
       if (!td.length) continue;
-      const res = berechne(wuensche, leute, td, kind);
+      const res = berechne(wuensche, leute, td, kind, fakt);
       for (const z of res.zutaten) {
         const tage = td.filter((d) => res.tage[d]?.rows.some((r) => (r.item.zutaten || []).some((x) => x.name === z.name)));
         put(z, z.menge, `${cfg.wort} ${tage.map(dayShort).join(", ")} (${z.fuer.join(", ")})`, t.nr, tage);

@@ -3,10 +3,12 @@ import { watch, add, update, remove } from "../store.js";
 import { nameInEssensplan } from "../rezeptname.js";
 import { esc, myName, lines, toast } from "../util.js";
 import { TAGS, parseIngredient, formatIngredient, GROUP_SIZE, GROUP_PORTIONS, fmtNum } from "../food.js";
+import { faktorenVon, saettigungKarte, portionenFuer, zaehle, zahlText } from "../saettigung.js";
 import { aiAvailable, generateRecipe } from "../ai.js";
 
 export function renderRezepte(el) {
-  let rezepte = [];
+  let rezepte = [], stored = [], leute = [];
+  const zahlen = new Map(); // Rezept-ID -> selbst gewählte {m, w} zum Umrechnen (nur Anzeige)
   let editing = null;
   let open = new Set();
   // Direktlink wie #rezepte/<id>: dieses Rezept aufgeklappt anzeigen
@@ -19,10 +21,21 @@ export function renderRezepte(el) {
     <div class="pagehead"><h1><span data-ic='book-open'></span> Rezepte</h1><button class="btn primary" id="new" type="button">+ Rezept</button></div>
     <div class="chef-row"><img class="page-mascot" src="img/panda-book.svg" alt="Panda mit Rezeptbuch"><p class="muted">Unsere Rezeptsammlung. Eigene Rezepte gehen jederzeit, auf Wunsch auch mit KI.</p></div>
     <input id="q" type="search" placeholder="Rezept suchen" style="margin:10px 0 14px">
+    <div id="sat"></div>
     <div id="form-slot"></div>
     <div id="list"></div>`;
   const $slot = el.querySelector("#form-slot");
   const $list = el.querySelector("#list");
+  const zeigeSat = saettigungKarte(el.querySelector("#sat"));
+  // Mengen umrechnen: für wie viele Männer und Frauen wird gekocht?
+  const zahlVon = (id) => zahlen.get(id) || zaehle(leute, "", "");
+  function mengen(r) {
+    const z = zahlVon(r.id), p = portionenFuer(z, faktorenVon(stored)), step = (k, wort) => `
+      <div class="stepper"><span>${wort}</span><button class="btn small ghost" type="button" data-step="${k}-" aria-label="${wort}: einer weniger" ${z[k] ? "" : "disabled"}>−</button><b>${z[k]}</b><button class="btn small ghost" type="button" data-step="${k}+" aria-label="${wort}: einer mehr">+</button></div>`;
+    return `<div class="steppers">${step("m", "Männer")}${step("w", "Frauen")}</div>
+      <p class="meta">${p ? `Mengen für ${zahlText(z)}: ${fmtNum(p)} Portionen (das Rezept ist für ${fmtNum(r.portionen)} geschrieben)` : "Wähl, für wie viele gekocht wird."}</p>
+      <ul class="ingr">${p ? (r.zutaten || []).map((x) => `<li>${esc(formatIngredient(x, p / (r.portionen || 1)))}</li>`).join("") : ""}</ul>`;
+  }
   el.querySelector("#new").addEventListener("click", () => { editing = null; showForm({ portionen: GROUP_PORTIONS }); });
   el.querySelector("#q").addEventListener("input", (e) => { q = e.target.value.toLowerCase(); draw(); });
 
@@ -109,7 +122,7 @@ export function renderRezepte(el) {
         </button>
         ${(r.tags || []).length ? `<p class="tags">${r.tags.map((t) => `<span class="tag">${TAGS[t] || esc(t)}</span>`).join("")}</p>` : ""}
         ${open.has(r.id) ? `
-          <ul class="ingr">${(r.zutaten || []).map((z) => `<li>${esc(formatIngredient(z))}</li>`).join("")}</ul>
+          <div data-mengen>${mengen(r)}</div>
           ${r.zubereitung ? `<p class="prep">${esc(r.zubereitung).replace(/\n/g, "<br>")}</p>` : ""}
           ${r.link ? `<p><a href="${esc(r.link)}" target="_blank" rel="noopener">Zum Originalrezept <span data-ic='external-link'></span></a></p>` : ""}
           <p class="meta">Eingetragen von ${esc(r.von || "?")}</p>
@@ -123,6 +136,15 @@ export function renderRezepte(el) {
 
   bindKommentare($list);
   $list.addEventListener("click", async (e) => {
+    const s = e.target.closest("[data-step]");
+    if (s) {
+      const r = rezepte.find((x) => x.id === s.closest("[data-id]").dataset.id); if (!r) return;
+      const k = s.dataset.step[0], z = { ...zahlVon(r.id) };
+      z[k] = Math.max(0, Math.min(30, z[k] + (s.dataset.step[1] === "+" ? 1 : -1)));
+      zahlen.set(r.id, z);
+      const box = s.closest("[data-mengen]"); box.innerHTML = mengen(r); box.querySelector(`[data-step="${s.dataset.step}"]`)?.focus();
+      return;
+    }
     const b = e.target.closest("[data-act]"); if (!b) return;
     const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (!r) return;
     if (b.dataset.act === "toggle") { open.has(r.id) ? open.delete(r.id) : open.add(r.id); draw(); }
@@ -131,11 +153,17 @@ export function renderRezepte(el) {
     else { b.dataset.sure = "1"; b.textContent = "Wirklich löschen?"; }
   });
 
-  return watch("rezepte", (l) => {
+  const neuRechnen = () => {
+    zeigeSat(faktorenVon(stored));
+    $list.querySelectorAll("[data-mengen]").forEach((b) => { const r = rezepte.find((x) => x.id === b.closest("[data-id]").dataset.id); if (r) b.innerHTML = mengen(r); });
+  };
+  const us = [watch("mahlzeiten", (l) => { stored = l; neuRechnen(); }), watch("leute", (l) => { leute = l; neuRechnen(); })];
+  us.push(watch("rezepte", (l) => {
     rezepte = l.filter((r) => !r._marker); draw();
     if (focusId && !focused) {
       const card = $list.querySelector(`[data-id="${CSS.escape(focusId)}"]`);
       if (card) { focused = true; card.classList.add("focus"); setTimeout(() => card.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }
     }
-  });
+  }));
+  return () => us.forEach((u) => u && u());
 }

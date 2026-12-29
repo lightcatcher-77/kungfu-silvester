@@ -6,6 +6,7 @@ import { watch, set, remove, toggleInList } from "../store.js";
 import { esc, myName, dayShort, toast, lines } from "../util.js";
 import { parseIngredient, formatIngredient, fmtNum, GROUP_SIZE, GAESTE, MAX_FRUEH_MITTAG } from "../food.js";
 import { BUFFETS, PRESETS, SAT_LEVELS, satLabel, clampSat, berechne, RESERVE, MAXP, tageStatus, aktiveTage } from "../buffet-calc.js";
+import { faktorenVon, saettigungKarte } from "../saettigung.js";
 import { burst } from "../fireworks.js";
 import { aiAvailable, generatePortion } from "../ai.js";
 
@@ -47,6 +48,7 @@ function renderBuffet(kind, el) {
     <h1><span data-ic="${T.ic}"></span> ${W}</h1>
     <p class="muted"><img class="page-mascot" src="${T.mascot}" alt="${T.alt}">${T.intro}</p>
     <div id="status"></div>
+    <div id="sat"></div>
     <section class="card" id="quick"></section>
     <div id="form-slot"></div>
     <div id="wishes"></div>
@@ -59,12 +61,14 @@ function renderBuffet(kind, el) {
         <li>Jedes Gericht hat einen Sättigungswert. Portionen pro Person = Budget-Anteil geteilt durch Sättigungswert, höchstens ${MAXP} pro Gericht. Eine Portion kann bis zu 1,0 sättigen, also allein satt machen.</li>
         <li>Wenn du nicht weißt, wie viel Gramm von was in eine Portion gehört (z. B. Haferflocken mit Skyr und Hafermilch), tippe beim Gericht auf „Mengen mit KI ergänzen“.</li>
         <li>Wer noch nicht abgestimmt hat, wird mit „mag alles“ gerechnet, damit nichts fehlt.</li>
-        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.filter((g) => g.fruehMittag === false).length ? ". " + GAESTE.filter((g) => g.fruehMittag === false).map((g) => esc(g.name)).join(" und ") + " sind bei Frühstück und Mittagessen nicht dabei und zählen hier nicht mit" : ""}). Alle bekommen volle Portionen.</li>
+        <li>Obendrauf kommen ${Math.round((RESERVE - 1) * 100)} % Reserve. Gerechnet wird pro Tag mit allen, die da sind (Kungfu Gang ${GROUP_SIZE} Personen${GAESTE.filter((g) => g.fruehMittag === false).length ? ". " + GAESTE.filter((g) => g.fruehMittag === false).map((g) => esc(g.name)).join(" und ") + " sind bei Frühstück und Mittagessen nicht dabei und zählen hier nicht mit" : ""}).</li>
+        <li>Männer und Frauen werden von einer Portion verschieden satt. Der Bedarf wird deshalb mit der Sättigung oben umgerechnet.</li>
         <li>Steht im <a href="#essen">Essensplan</a> für den Tag schon ein warmes Gericht (z. B. Suppe oder Blechpizza), wird der Tag hier nicht gerechnet.</li>
         <li>Die Mengen landen automatisch in der <a href="#einkauf">Einkaufsliste</a>.</li>
       </ul>
     </details>`;
   const $status = el.querySelector("#status");
+  const zeigeSat = saettigungKarte(el.querySelector("#sat"));
   const $quick = el.querySelector("#quick"), $slot = el.querySelector("#form-slot");
   const $wishes = el.querySelector("#wishes"), $result = el.querySelector("#result");
   const wishes = () => docs.filter((d) => d.typ === kind).sort((a, b) => (b.stimmen?.length || 0) - (a.stimmen?.length || 0) || (a.erstellt || 0) - (b.erstellt || 0));
@@ -145,7 +149,7 @@ function renderBuffet(kind, el) {
   }
 
   function drawWishes() {
-    const me = myName(), list = wishes();
+    const me = myName(), list = wishes(), fakt = faktorenVon(docs);
     if (!list.length) { $wishes.innerHTML = `<div class="card empty"><img class="sleepy" src="img/panda-sleep.svg" alt="Schlafender Panda"><p>${T.leer}</p></div>`; return; }
     $wishes.innerHTML = list.map((w) => {
       const voted = (w.stimmen || []).includes(me);
@@ -157,7 +161,7 @@ function renderBuffet(kind, el) {
           <div>
             <h3>${esc(w.name)}</h3>
             <p class="meta">1 Portion: ${esc(portionText(w))}</p>
-            <p class="meta">macht etwa ${Math.round(clampSat(w.sat) * 100)} % satt (${esc(satLabel(clampSat(w.sat)))}) · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
+            <p class="meta">macht satt: Mann etwa ${Math.round(clampSat(w.sat) * fakt.mann)} %, Frau etwa ${Math.round(clampSat(w.sat) * fakt.frau)} % · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
           </div>
           <div class="votes">
             <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
@@ -200,7 +204,7 @@ function renderBuffet(kind, el) {
   function drawResult() {
     const list = wishes();
     if (!list.length) { $result.innerHTML = ""; return; }
-    const calc = berechne(list, leute, aktiveTage(kind, docs), kind);
+    const calc = berechne(list, leute, aktiveTage(kind, docs), kind, faktorenVon(docs));
     const open = calc.persons.filter((p) => p.alles && !p.offen).map((p) => p.name);
     const free = calc.persons.filter((p) => p.offen).length;
     const days = Object.keys(calc.tage);
@@ -231,7 +235,7 @@ function renderBuffet(kind, el) {
     const b = e.target.closest("[data-selbst]"); if (!b) return;
     await set("mahlzeiten", b.dataset.selbst, { selbst: !!b.dataset.on });
   });
-  const draw = () => { drawStatus(); drawQuick(); drawWishes(); drawResult(); };
+  const draw = () => { zeigeSat(faktorenVon(docs)); drawStatus(); drawQuick(); drawWishes(); drawResult(); };
   const us = [
     watch("mahlzeiten", (l) => { docs = l; draw(); }),
     watch("leute", (l) => { leute = l; draw(); }),
