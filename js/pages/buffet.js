@@ -11,9 +11,11 @@ import { burst } from "../fireworks.js";
 import { aiAvailable, generatePortion } from "../ai.js";
 
 const slug = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-const satOptions = (v, auto) => {
+// Werte stehen als „macht satt“ in Prozent da, genau wie auf der Karte. Der gespeicherte Wert v ist der Vergleich zur Referenz.
+const prozentText = (v, f) => `Mann ${Math.round(v * f.mann)} %, Frau ${Math.round(v * f.frau)} %`;
+const satOptions = (v, auto, f) => {
   const levels = SAT_LEVELS.some((s) => s.v === v) ? SAT_LEVELS : [...SAT_LEVELS, { v, label: satLabel(v) }].sort((a, b) => a.v - b.v);
-  return `<option value="auto" ${auto ? "selected" : ""}>automatisch aus den Zutaten geschätzt</option>` + levels.map((s) => `<option value="${s.v}" ${!auto && s.v === v ? "selected" : ""}>${s.label} (${fmtNum(s.v)})</option>`).join("");
+  return `<option value="auto" ${auto ? "selected" : ""}>automatisch aus den Zutaten geschätzt</option>` + levels.map((s) => `<option value="${s.v}" ${!auto && s.v === v ? "selected" : ""}>${prozentText(s.v, f)} · ${s.label}</option>`).join("");
 };
 // Zutaten ohne Menge (z. B. nur „Skyr“) oder gar keine: dann bietet die Karte die KI an
 const mengenFehlen = (w) => !(w.zutaten || []).length || (w.zutaten || []).some((z) => !z.menge);
@@ -107,8 +109,8 @@ function renderBuffet(kind, el) {
         <p><button class="btn small ai-dish ai-wide" type="button" id="ai"><span data-ic="sparkles"></span> <span class="lbl">Mengen mit KI ergänzen</span></button></p>
         <p class="muted"><small>Die KI schlägt für den Namen und die Zutaten oben Gramm und Milliliter für 1 Person vor und schätzt, wie satt das macht. Du kannst alles danach noch ändern.</small></p>
         <p class="ai-status muted" id="ai-status" aria-live="polite"></p>
-        <label>Wie sättigend ist 1 Portion? <small class="muted">(1 = so satt wie Haferflocken mit Skyr)</small>
-          <select name="sat">${satOptions(satVon(w), istSatAuto(w))}</select></label>
+        <label>Wie satt macht 1 Portion? <small class="muted">(Haferflocken mit Skyr: ${prozentText(1, faktorenVon(docs))})</small>
+          <select name="sat">${satOptions(satVon(w), istSatAuto(w), faktorenVon(docs))}</select></label>
         <fieldset class="chips"><legend>An welchen Tagen?</legend>
           ${DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d}" ${tage.includes(d) ? "checked" : ""}> ${esc(dayShort(d))}</label>`).join("")}
         </fieldset>
@@ -127,8 +129,8 @@ function renderBuffet(kind, el) {
         const r = await generatePortion(name, lines(f.zutaten.value), kind);
         if (!f.isConnected) return;
         f.zutaten.value = r.zutaten.map((z) => formatIngredient(parseIngredient(z), 1)).join("\n");
-        f.sat.innerHTML = satOptions(r.sat);
-        $s.innerHTML = `<span data-ic="check"></span> KI-Vorschlag eingetragen: 1 Portion macht etwa ${Math.round(r.sat * 100)} % so satt wie Haferflocken mit Skyr.${r.hinweis ? " " + esc(r.hinweis) : ""} Prüfen, bei Bedarf ändern und dann auf Speichern tippen.`;
+        f.sat.innerHTML = satOptions(r.sat, false, faktorenVon(docs));
+        $s.innerHTML = `<span data-ic="check"></span> KI-Vorschlag eingetragen: 1 Portion macht etwa so satt: ${prozentText(r.sat, faktorenVon(docs))}.${r.hinweis ? " " + esc(r.hinweis) : ""} Prüfen, bei Bedarf ändern und dann auf Speichern tippen.`;
       } catch (err) {
         console.error(err); $s.classList.add("err"); $s.textContent = "Die KI ist gerade nicht erreichbar. Trag die Mengen selbst ein oder versuch es gleich noch mal.";
       } finally { busy = false; $b.disabled = false; $b.classList.remove("busy"); $b.querySelector(".lbl").textContent = "Mengen mit KI ergänzen"; }
