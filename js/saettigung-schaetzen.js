@@ -7,6 +7,7 @@ const EIWEISS_BONUS = 5; // Punkte je Gramm Eiweiß, zusätzlich zu den Kalorien
 // [Muster, kcal je 100 g, Eiweiß je 100 g, Gramm je Stück, Gramm je Scheibe, Gramm je Packung/Dose/Glas/Becher]. Der erste Treffer gilt.
 const NAEHR = [
   [/wasser|salz|pfeffer|brühe|kaffee|\btee\b|zimt|muskat|oregano|majoran|kräuter(?!quark)|kreuzkümmel|paprikapulver|gewürz(?!gurke)|backpulver|hefe|petersilie|basilikum|schnittlauch|essig|chiliflocken|senf/i, 0, 0, 1, 1, 10],
+  [/milchreis/i, 350, 7, 0, 0, 500],
   [/hafermilch|haferdrink|sojadrink|mandelmilch/i, 45, 1, 200, 0, 1000],
   [/haferflocken|müsli|granola/i, 370, 12, 50, 0, 500],
   [/skyr/i, 63, 11, 150, 0, 450],
@@ -28,7 +29,7 @@ const NAEHR = [
   [/(^|\s)öl(\s|$)|olivenöl|rapsöl|sonnenblumenöl/i, 880, 0, 10, 0, 500],
   [/würstchen|wurst|würste|salami|speck|bacon/i, 290, 14, 60, 12, 200],
   [/schinken/i, 120, 20, 30, 20, 150],
-  [/hack/i, 240, 19, 125, 0, 500],
+  [/hack(?!t)/i, 240, 19, 125, 0, 500],
   [/hähnchen|huhn|pute|rind|schwein|fleisch|fisch|lachs|garnele/i, 160, 21, 150, 30, 400],
   [/tofu/i, 130, 14, 200, 0, 200],
   [/brötchen|bagel|laugen/i, 270, 9, 60, 0, 360],
