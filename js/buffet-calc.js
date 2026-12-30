@@ -139,7 +139,7 @@ export function berechne(items, leute, days, kind, f = STANDARD) {
       liked.forEach((i) => rows.get(i.id).esser.push(p.name));
       const { teile, fill } = verteile(liked.filter(hatMengen)), mal = bedarfVon(p.name, leute, f);
       for (const t of teile) rows.get(t.item.id).portionen += t.n * mal;
-      plan.push({ name: p.name, teile: teile.map((t) => ({ name: t.item.name, portionen: t.n * mal })) });
+      plan.push({ name: p.name, teile: teile.map((t) => ({ name: t.item.name, zutaten: t.item.zutaten, portionen: t.n * mal })) });
       if (fill < MIN_FILL) hinweise.push({ name: p.name, fill });
     }
     const out = [...rows.values()].map((r) => ({ ...r, portionen: r.portionen * RESERVE }));

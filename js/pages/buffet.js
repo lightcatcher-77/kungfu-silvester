@@ -17,6 +17,15 @@ const satOptions = (v, auto, f) => {
   const levels = SAT_LEVELS.some((s) => s.v === v) ? SAT_LEVELS : [...SAT_LEVELS, { v, label: satLabel(v) }].sort((a, b) => a.v - b.v);
   return `<option value="auto" ${auto ? "selected" : ""}>automatisch aus den Zutaten geschätzt</option>` + levels.map((s) => `<option value="${s.v}" ${!auto && s.v === v ? "selected" : ""}>${prozentText(s.v, f)} · ${s.label}</option>`).join("");
 };
+// Menge für eine einzelne Person: Gramm und Milliliter auf 5, Stück auf halbe, Baguette und Packungen auf viertel gerundet (die Einkaufsmengen rechnen genau weiter)
+const proPerson = (z, n) => {
+  const m = z.menge * n, e = (z.einheit || "").toLowerCase(), t = /^(pck|packung|becher|dose|glas)/.test(e) || /baguette/i.test(z.name) ? 4 : 2;
+  if (!m || e === "prise") return "";
+  const fein = /^(g|ml)$/.test(e), q = fein ? Math.max(5, Math.round(m / 5) * 5) : /^(kg|l)$/.test(e) ? m : Math.max(1 / t, Math.round(m * t) / t);
+  const bruch = { 0.25: "¼", 0.5: "½", 0.75: "¾" }[q % 1], zahl = !fein && bruch ? `${Math.floor(q) || ""}${bruch}` : fmtNum(q);
+  return [zahl, q <= 1 && e === "scheiben" ? "Scheibe" : z.einheit, q <= 1 && /^eier$/i.test(z.name) ? "Ei" : z.name].filter(Boolean).join(" ");
+};
+const tellerText = (x) => x.zutaten.map((z) => proPerson(z, x.portionen)).filter(Boolean).join(", ");
 // Zutaten ohne Menge (z. B. nur „Skyr“) oder gar keine: dann bietet die Karte die KI an
 const mengenFehlen = (w) => !(w.zutaten || []).length || (w.zutaten || []).some((z) => !z.menge);
 const portionText = (it) => (it.zutaten || []).map((z) => formatIngredient(z, 1)).join(", ");
@@ -205,7 +214,7 @@ function renderBuffet(kind, el) {
     const list = wishes();
     if (!list.length) { $result.innerHTML = ""; return; }
     const calc = berechne(list, leute, aktiveTage(kind, docs), kind, faktorenVon(docs));
-    const days = Object.keys(calc.tage), genau = (n) => fmtNum(Math.max(n, 0.1));
+    const days = Object.keys(calc.tage);
     $result.innerHTML = `<h2 class="h2">Das wird gebraucht</h2>
       ${days.map((d) => {
         const t = calc.tage[d], rows = t.rows.filter((r) => r.esser.length).sort((a, b) => b.portionen - a.portionen), ohne = t.rows.filter((r) => !r.esser.length);
@@ -216,7 +225,7 @@ function renderBuffet(kind, el) {
               <small class="muted">${r.portionen ? r.item.zutaten.map((z) => esc(formatIngredient(z, r.portionen))).join(", ") : "wird nicht eingekauft"}</small></div>`).join("")}
           ${ohne.length ? `<p class="meta"><small>Ohne Daumen, nicht eingeplant: ${ohne.map((r) => esc(r.item.name)).join(", ")}</small></p>` : ""}
           ${t.hinweise.length ? `<p class="warn"><span data-ic='triangle-alert'></span> Wird davon nicht satt: ${t.hinweise.map((h) => `${esc(h.name)} (${h.fill > 0.005 ? `ca. ${Math.round(h.fill * 100)} %` : "nur Gerichte ohne Mengen gewählt"})`).join(", ")}. Ein weiterer Daumen hoch hilft.</p>` : ""}
-          ${t.plan.length ? `<details><summary>Wer bekommt wie viel?</summary>${t.plan.map((p) => `<p class="meta"><b>${esc(p.name)}</b>: ${p.teile.map((x) => `${genau(x.portionen)} × ${esc(x.name)}`).join(", ") || "nichts"}</p>`).join("")}<p class="meta"><small>In Portionen, ohne die ${Math.round((RESERVE - 1) * 100)} % Reserve.</small></p></details>` : ""}
+          ${t.plan.length ? `<details><summary>Wer bekommt wie viel?</summary>${t.plan.map((p) => `<div class="meta teller"><b>${esc(p.name)}</b>${p.teile.length ? `<ul>${p.teile.map((x) => `<li>${esc(x.name)}: ${esc(tellerText(x))}</li>`).join("")}</ul>` : ": nichts"}</div>`).join("")}<p class="meta"><small>Pro Person gerundet, ohne die ${Math.round((RESERVE - 1) * 100)} % Reserve.</small></p></details>` : ""}
         </section>`;
       }).join("")}
       <p class="center"><a class="btn small" href="#einkauf"><span data-ic="shopping-cart"></span> Zur Einkaufsliste</a></p>`;
