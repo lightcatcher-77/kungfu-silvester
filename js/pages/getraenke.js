@@ -3,7 +3,7 @@ import { watch, set, remove } from "../store.js";
 import { esc, myName, dayShort, toast, DAYS } from "../util.js";
 import { fmtNum, GROUP_SIZE } from "../food.js";
 import { TYP, STANDARD, VORSCHLAEGE, RESERVE, getraenkeVon, tageVonGetraenk, bedarfProTag, packungen, KAFFEE_ID, kaffeeTrinker } from "../getraenke.js";
-import { TRIPS, PLAN_ID, tripGetraenk, pretty } from "./einkauf.js";
+import { tripsVon, PLAN_ID, tripGetraenk, pretty } from "./einkauf.js";
 import { burst } from "../fireworks.js";
 
 const ALLE = DAYS.map((d) => d.id);
@@ -45,7 +45,7 @@ export function renderGetraenke(el) {
     $list.innerHTML = list.map((g) => {
       const up = (g.stimmen || []).includes(me), down = (g.dagegen || []).includes(me);
       const tage = bedarfProTag(g, list, leute, kaffeeTrinker(docs)), t = tageVonGetraenk(g);
-      const kauf = TRIPS.map((tr) => ({ tr, menge: tage.filter((d) => tripGetraenk(d.tag, g, plan()) === tr.nr).reduce((a, d) => a + d.menge, 0) })).filter((k) => k.menge > 0);
+      const kauf = tripsVon(plan()).map((tr) => ({ tr, menge: tage.filter((d) => tripGetraenk(d.tag, g, plan()) === tr.nr).reduce((a, d) => a + d.menge, 0) })).filter((k) => k.menge > 0);
       return `
       <article class="card fr-item" data-id="${esc(g.id)}">
         <div class="idea-top">

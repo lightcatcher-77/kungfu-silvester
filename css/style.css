@@ -612,3 +612,4 @@ input[type="checkbox"]:focus-visible { outline: 2px solid var(--gold, #f5c542); 
 .stepper .btn { min-width: 40px; }
 .stepper b { min-width: 1.4em; text-align: center; }
 .teller { margin: 8px 0; } .teller ul { margin: 2px 0 0; padding-left: 18px; }
+.trips[hidden] { display: none; }

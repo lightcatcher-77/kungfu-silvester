@@ -32,7 +32,11 @@ export const TRIPS = [
   { nr: 1, titel: "Einkauf 1", wann: "vor Silvester", datum: "2026-12-30" },
   { nr: 2, titel: "Einkauf 2", wann: "Sa 02.01.", datum: "2027-01-02" },
 ];
+// Alles auf einmal (Daniel, 30.12.: „vermutlich alles in einem Einkauf morgen“): Feld einEinkauf im Dokument "einkauf-plan", auf der Seite umschaltbar.
+export const EIN_TRIP = [{ nr: 1, titel: "Einkauf", wann: "Do 31.12., alles auf einmal", datum: "2026-12-31" }];
+export const tripsVon = (plan = {}) => (plan.einEinkauf ? EIN_TRIP : TRIPS);
 export function tripOf(tag, art, plan = {}) {
+  if (plan.einEinkauf) return 1;
   if (!tag || tag < "2027-01-02") return 1;
   if (tag === "2027-01-02" && isBreakfast(art)) return plan.saFruehIn1 ? 1 : 2;
   return 2;
@@ -41,12 +45,23 @@ export function tripOf(tag, art, plan = {}) {
 export const tripGetraenk = (tag, g, plan = {}) => tripOf(tag, g.kaffee ? "Frühstück" : "", plan);
 // Was nicht lange hält: Brot, Fleisch, empfindliches Obst/Gemüse
 const FRISCH = (i) => i.kategorie === "Brot & Backwaren" || i.kategorie === "Fleisch & Fisch" ||
-  /salat|kräuter|petersilie|basilikum|schnittlauch|beere|avocado|banane|champignon|pilz|hack|brötchen|croissant|baguette/i.test(i.name);
+  /salat|rucola|kräuter|petersilie|basilikum|schnittlauch|beere|avocado|banane|champignon|pilz|hack|brötchen|croissant|baguette/i.test(i.name);
+
+// Brötchen kaufen wir zum Aufbacken (Daniel, 30.12.). Burgerbrötchen bleiben, wie sie sind.
+const AUFBACK = /aufback/i;
+// Gleiches zusammenfassen, auch wenn es mal einzeln und mal in der Mehrzahl eingetragen ist
+const GLEICH = { apfel: "Äpfel", banane: "Bananen", baguettes: "Baguette" };
+export function kaufName(name) {
+  const g = GLEICH[String(name || "").trim().toLowerCase()]; if (g) return g;
+  const m = String(name || "").trim().match(/^(.*?)[\s-]*brötchen$/i);
+  return !m || /burger|hot ?dog|aufback/i.test(name) ? name : m[1] ? `${m[1]}-Aufbackbrötchen` : "Aufbackbrötchen";
+}
 
 /** Baut die automatische Liste aus allen geplanten Mahlzeiten, getrennt nach Einkauf 1 und 2. */
 function buildAuto(meals, rezepte, leute = [], plan = {}) {
   const map = new Map(), fakt = faktorenVon(meals);
-  const put = (z, menge0, label, trip, tage) => {
+  const put = (z0, menge0, label, trip, tage) => {
+    const z = { ...z0, name: kaufName(z0.name) };
     const [menge, einheit] = norm(menge0, z.einheit);
     const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
     const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
@@ -110,10 +125,11 @@ export function renderEinkauf(el) {
   let filter = ls.get("ks:einkauffilter") || "alle";
   let trip = Number(ls.get("ks:einkaufnr")) || 1;
   const plan = () => status.find((s) => s.id === PLAN_ID) || {};
+  const aktTrip = () => (plan().einEinkauf ? 1 : trip);
 
   el.innerHTML = `
     <h1><span data-ic="shopping-cart"></span> Einkaufsliste</h1>
-    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan und die <a href="#getraenke">Getränke</a> kommen automatisch dazu und werden zusammengerechnet. Wir kaufen zweimal ein: vor Silvester und am Sa 02.01. Jede Sache landet nach dem Tag, an dem sie gebraucht wird, im passenden Einkauf.</p>
+    <p class="muted"><img class="page-mascot" src="img/panda-shop.svg" alt="Panda mit Einkaufstüte">Zutaten aus dem Essensplan und die <a href="#getraenke">Getränke</a> kommen automatisch dazu und werden zusammengerechnet. <span id="wann"></span></p>
     <div class="seg trips">
       ${TRIPS.map((t) => `<button type="button" data-t="${t.nr}">${t.titel}<small>${t.wann}</small></button>`).join("")}
       <button type="button" data-t="0">Beide<small>Übersicht</small></button>
@@ -139,17 +155,17 @@ export function renderEinkauf(el) {
   f.addEventListener("submit", async (e) => {
     e.preventDefault();
     const name = f.name.value.trim();
-    await add("einkauf", { manuell: true, name, erledigt: false, wer: "", von: myName(), einkauf: trip || 1 });
-    f.reset(); toast(`Hinzugefügt (${TRIPS[(trip || 1) - 1].titel})`);
+    await add("einkauf", { manuell: true, name, erledigt: false, wer: "", von: myName(), einkauf: aktTrip() || 1 });
+    f.reset(); toast(plan().einEinkauf ? "Hinzugefügt" : `Hinzugefügt (${TRIPS[(trip || 1) - 1].titel})`);
   });
 
   function items() {
     const st = new Map(status.map((s) => [s.id, s]));
     const auto = buildAuto(meals, rezepte, leute, plan()).map((a) => {
       const s = st.get(a.id) || {};
-      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name + (a.packung ? ` (${packungen(a.menge, a.packung, a.einheit)})` : "") };
+      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: plan().einEinkauf ? 1 : Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name + (a.packung ? ` (${packungen(a.menge, a.packung, a.einheit)})` : "") };
     });
-    const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: Number(s.einkauf) || 1, tage: [], label: s.name }));
+    const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: plan().einEinkauf ? 1 : Number(s.einkauf) || 1, tage: [], label: s.name }));
     const all = [...auto, ...manual].filter((i) => !i.entfernt);
     // Abteilung: automatisch aus dem Namen, außer jemand hat sie von Hand gewählt (Feld "abteilung" an der Position).
     // Die Kategorie, die in Rezepten gespeichert ist, zählt nicht: ältere Einträge sind dort teils falsch einsortiert.
@@ -166,7 +182,13 @@ export function renderEinkauf(el) {
     const h = [];
     const spaet = (i.tage || []).filter((d) => d >= "2027-01-02").sort();
     const frueh = (i.tage || []).filter((d) => d < TRIPS[1].datum).sort();
-    if (i.trip === 1 && spaet.length && FRISCH(i)) {
+    if (plan().einEinkauf) {
+      if (!spaet.length || !FRISCH(i) || AUFBACK.test(i.name)) return h;
+      const n = i.name, tun = /hack|fleisch|hähnchen|pute/i.test(n) ? "auf das Datum achten oder einfrieren" : /croissant|baguette/i.test(n) ? "am besten zum Aufbacken nehmen" : i.kategorie === "Brot & Backwaren" ? "abgepackt nehmen" : i.kategorie === "Fleisch & Fisch" ? "abgepackt nehmen, auf das Datum achten" : "möglichst frisch aussuchen";
+      h.push(`wird ${(i.tage || []).length > spaet.length ? "zum Teil " : ""}erst ${spaet.map(dayShort).join(", ")} gebraucht: ${tun}`);
+      return h;
+    }
+    if (i.trip === 1 && spaet.length && FRISCH(i) && !AUFBACK.test(i.name)) {
       const teil = (i.tage || []).length > spaet.length;
       h.push(`frisch, ${teil ? "ein Teil wird" : "wird"} erst ${spaet.map(dayShort).join(", ")} gebraucht: ${teil ? "den Teil" : ""} lieber in Einkauf 2${/brötchen|croissant|baguette/i.test(i.name) ? " oder Aufbackware nehmen" : ""}`.replace(":  ", ": "));
     }
@@ -194,7 +216,7 @@ export function renderEinkauf(el) {
           ${warn ? ` · <span class="warn-txt"><span data-ic="triangle-alert"></span> ${warn} Hinweis${warn > 1 ? "e" : ""}</span>` : ""}</p>
       </div>`;
     };
-    const shown = trip ? TRIPS.filter((t) => t.nr === trip) : TRIPS;
+    const ein = p.einEinkauf, trip = aktTrip(), shown = trip ? tripsVon(p).filter((t) => t.nr === trip) : TRIPS;
     const fk = faktorenVon(meals), geplant = new Set(allMeals(meals).filter((m) => m.rezeptId && !isMitbring(m) && !festePortionen(m) && (!trip || tripOf(m.tag, m.art, p) === trip)).map((m) => m.rezeptId));
     const alt = rezepte.filter((r) => geplant.has(r.id) && veraltet(r, fk));
     // Frühstück und Mittagessen zählen nur Daumen hoch: zeigen, für wen noch nichts eingeplant ist
@@ -205,15 +227,20 @@ export function renderEinkauf(el) {
       return namen.length ? `<a href="#${c.route}">${c.wort}</a>: ${namen.join(", ")}` : "";
     }).filter(Boolean);
     $head.innerHTML = shown.map(box).join("") + (fehlt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Noch ohne Daumen hoch, für diese Personen ist nichts eingeplant. ${fehlt.join(" · ")}</p>` : "") + (alt.length ? `<p class="warn"><span data-ic="triangle-alert"></span> Sättigung geändert, Mengen noch alt bei: ${alt.map((r) => `<a href="#rezepte/${esc(r.id)}">${esc(r.name)}</a>`).join(", ")}. Im Rezept auf „Aktualisieren“ tippen.</p>` : "") + `
+      <p class="meta trip-switch">${ein ? "Wir kaufen <b>alles in einem Einkauf</b>, am Do 31.12." : "Wir kaufen <b>zweimal</b> ein."}
+        <button class="linkbtn" type="button" data-plan="ein">${ein ? "doch in zwei Einkäufe teilen" : "lieber alles in einem Einkauf"}</button></p>${ein ? "" : `
       <p class="meta trip-switch">Frühstück am Sa 02.01. kommt aus <b>${p.saFruehIn1 ? "Einkauf 1" : "Einkauf 2"}</b>
-        <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn1 ? "lieber aus Einkauf 2" : "lieber aus Einkauf 1 (falls erst nach dem Frühstück eingekauft wird)"}</button></p>`;
+        <button class="linkbtn" type="button" data-plan="fr">${p.saFruehIn1 ? "lieber aus Einkauf 2" : "lieber aus Einkauf 1 (falls erst nach dem Frühstück eingekauft wird)"}</button></p>`}`;
   }
   $head.addEventListener("click", async (e) => {
-    if (!e.target.closest("[data-plan]")) return;
-    await set("einkauf", PLAN_ID, { typ: "plan", saFruehIn1: !plan().saFruehIn1 });
+    const b = e.target.closest("[data-plan]"); if (!b) return;
+    await set("einkauf", PLAN_ID, { typ: "plan", ...(b.dataset.plan === "ein" ? { einEinkauf: !plan().einEinkauf } : { saFruehIn1: !plan().saFruehIn1 }) });
   });
 
   function draw() {
+    const trip = aktTrip(), ein = !!plan().einEinkauf;
+    el.querySelector(".trips").hidden = ein;
+    el.querySelector("#wann").textContent = ein ? "Wir kaufen alles auf einmal am Do 31.12. ein." : "Wir kaufen zweimal ein: vor Silvester und am Sa 02.01. Jede Sache landet nach dem Tag, an dem sie gebraucht wird, im passenden Einkauf.";
     el.querySelectorAll("[data-f]").forEach((b) => b.classList.toggle("on", b.dataset.f === filter));
     el.querySelectorAll("[data-t]").forEach((b) => b.classList.toggle("on", Number(b.dataset.t) === trip));
     const all = items();
@@ -242,7 +269,7 @@ export function renderEinkauf(el) {
             <div class="shop-actions">
               <button class="btn small ${i.wer ? "" : "ghost"}" data-act="wer" type="button">${i.wer ? "<span data-ic='shopping-bag'></span> " + esc(i.wer) : "Ich kaufe"}</button>
               <button class="btn small ghost" data-act="da" type="button">${i.vorhanden ? "Doch kaufen" : "Schon da"}</button>
-              <button class="btn small ghost" data-act="move" type="button" title="In den anderen Einkauf verschieben"><span data-ic="arrow-left-right"></span> E${3 - i.trip}</button>
+              ${ein ? "" : `<button class="btn small ghost" data-act="move" type="button" title="In den anderen Einkauf verschieben"><span data-ic="arrow-left-right"></span> E${3 - i.trip}</button>`}
               <select class="kat" data-act="kat" aria-label="Abteilung im Laden" title="Abteilung im Laden">${CAT_ORDER.map((c) => `<option ${c === i.kategorie ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>
               <label class="price"><input data-act="preis" inputmode="decimal" placeholder="€" value="${Number(i.preis) > 0 ? esc(String(i.preis).replace(".", ",")) : ""}" aria-label="Preis in Euro"></label>
               <button class="btn small ghost danger" data-act="del" type="button" aria-label="Entfernen"><span data-ic='x'></span></button>
