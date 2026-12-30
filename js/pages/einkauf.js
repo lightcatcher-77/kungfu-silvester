@@ -3,6 +3,7 @@ import { esc, myName, dayShort, toast, ls } from "../util.js";
 import { allMeals, guessCategory, CAT_ORDER, fmtNum, roundQty, isMitbring, isBreakfast, MITBRING } from "../food.js";
 import { faktorenVon, mealPortions, mitbringPortionen, festePortionen, veraltet } from "../saettigung.js";
 import { getraenkeVon, kaffeeTrinker, bedarfProTag, kategorieVon, packungen } from "../getraenke.js";
+import { zusammenfassen } from "../einkauf-namen.js";
 import { berechne, BUFFETS, aktiveTage, personsFor } from "../buffet-calc.js";
 
 // "Zwiebeln" und "Zwiebel" sollen zusammengefasst werden
@@ -23,6 +24,9 @@ export function pretty(menge, einheit) {
   if (einheit === "ml" && menge >= 1000) return `${fmtNum(menge / 1000)} l`;
   return [fmtNum(menge), einheit].filter(Boolean).join(" ");
 }
+
+/** Wie pretty, aber Löffel und Prisen auf halbe aufgerundet: „1,5 TL“ statt „1,2 TL“ */
+const loeffel = (menge, einheit) => pretty(/^(EL|TL|Prise)$/.test(einheit) ? Math.ceil(menge * 2 - 0.05) / 2 : menge, einheit);
 
 // ---- Einkaufsplanung: zwei Einkäufe ----
 // Einkauf 1 vor Silvester deckt Silvesterabend bis Neujahr ab (am 01.01. haben die Läden zu, also auch Fr Mittag/Abend).
@@ -60,30 +64,34 @@ export function kaufName(name) {
 /** Baut die automatische Liste aus allen geplanten Mahlzeiten, getrennt nach Einkauf 1 und 2. */
 function buildAuto(meals, rezepte, leute = [], plan = {}) {
   const map = new Map(), fakt = faktorenVon(meals);
-  const put = (z0, menge0, label, trip, tage) => {
-    const z = { ...z0, name: kaufName(z0.name) };
-    const [menge, einheit] = norm(menge0, z.einheit);
-    const base = "auto_" + keyOf(z.name) + "_" + keyOf(einheit || "x");
-    const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
-    const e = map.get(id) || { id, base, trip, name: z.name, einheit, menge: 0, kategorie: z.abteilung || guessCategory(z.name, z.einheit), fuer: [], tage: [] };
-    if (z.packung) e.packung = z.packung;
-    e.menge += menge;
-    if (!e.fuer.includes(label)) e.fuer.push(label);
-    for (const d of tage) if (!e.tage.includes(d)) e.tage.push(d);
-    map.set(id, e);
+  const put = (z0, menge0, label, trip, tage, gerichte) => {
+    const orig = kaufName(z0.name), [m0, e0] = norm(menge0, z0.einheit);
+    for (const { name, menge, einheit } of zusammenfassen(orig, m0, e0, gerichte)) {
+      const base = "auto_" + keyOf(name) + "_" + keyOf(einheit || "x");
+      const id = trip === 2 ? base + "__e2" : base; // Einkauf 1 behält die alten IDs (Haken, Wer kauft)
+      const e = map.get(id) || { id, base, trip, name, einheit, menge: 0, kategorie: z0.abteilung || guessCategory(name, einheit), fuer: [], tage: [], teile: new Map() };
+      if (z0.packung) e.packung = z0.packung;
+      e.menge += menge;
+      // Woraus die Position besteht, falls verschiedene Namen oder Einheiten zusammengelegt wurden
+      const tk = orig.toLowerCase() + "|" + e0, t = e.teile.get(tk) || { name: orig, einheit: e0, menge: 0 };
+      t.menge += m0; e.teile.set(tk, t);
+      if (!e.fuer.includes(label)) e.fuer.push(label);
+      for (const d of tage) if (!e.tage.includes(d)) e.tage.push(d);
+      map.set(id, e);
+    }
   };
   for (const m of allMeals(meals)) {
     const r = rezepte.find((x) => x.id === m.rezeptId);
     if (!r || isMitbring(m)) continue; // Silvester-Buffet: jeder bringt selbst mit
     const factor = mealPortions(m, leute, fakt, r) / (r.portionen || 1);
-    for (const z of r.zutaten || []) put(z, (z.menge || 0) * factor, `${r.name} (${dayShort(m.tag)})`, tripOf(m.tag, m.art, plan), [m.tag]);
+    for (const z of r.zutaten || []) put(z, (z.menge || 0) * factor, `${r.name} (${dayShort(m.tag)})`, tripOf(m.tag, m.art, plan), [m.tag], [r.name]);
   }
   // Silvester-Buffet: was zentral eingekauft wird (Rezept skaliert oder selbst eingetragene Gesamtmengen)
   for (const i of meals.filter((m) => m.typ === "mitbring" && m.zentral)) {
     const r = i.rezeptId && rezepte.find((x) => x.id === i.rezeptId);
     const zut = r ? r.zutaten || [] : i.zutaten || [];
     const factor = r ? mitbringPortionen(i, leute, fakt, r) / (r.portionen || 1) : 1;
-    for (const z of zut) put(z, (z.menge || 0) * factor, `${i.name} (Silvester-Buffet)`, tripOf(MITBRING.tag, MITBRING.art, plan), [MITBRING.tag]);
+    for (const z of zut) put(z, (z.menge || 0) * factor, `${i.name} (Silvester-Buffet)`, tripOf(MITBRING.tag, MITBRING.art, plan), [MITBRING.tag], [i.name]);
   }
   // Frühstück und Mittagessen: Mengen aus den Wünschen und Votes (Sättigungsmodell), pro Einkauf getrennt gerechnet
   for (const kind of Object.keys(BUFFETS)) {
@@ -97,7 +105,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       const res = berechne(wuensche, leute, td, kind, fakt);
       for (const z of res.zutaten) {
         const tage = td.filter((d) => res.tage[d]?.rows.some((r) => r.portionen > 0 && (r.item.zutaten || []).some((x) => x.name === z.name)));
-        put(z, z.menge, `${cfg.wort} ${tage.map(dayShort).join(", ")} (${z.fuer.join(", ")})`, t.nr, tage);
+        put(z, z.menge, `${cfg.wort} ${tage.map(dayShort).join(", ")} (${z.fuer.join(", ")})`, t.nr, tage, z.fuer);
       }
     }
   }
@@ -110,7 +118,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       if (td.length) put({ name: g.name, einheit: g.einheit, abteilung: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
     }
   }
-  return [...map.values()];
+  return [...map.values()].map((e) => ({ ...e, teile: e.teile.size > 1 ? [...e.teile.values()].map((t) => `${loeffel(t.menge, t.einheit)} ${t.name}`) : [] }));
 }
 
 /** Welche Mahlzeiten gehören zu welchem Einkauf? (für die Übersicht) */
@@ -163,7 +171,7 @@ export function renderEinkauf(el) {
     const st = new Map(status.map((s) => [s.id, s]));
     const auto = buildAuto(meals, rezepte, leute, plan()).map((a) => {
       const s = st.get(a.id) || {};
-      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: plan().einEinkauf ? 1 : Number(s.einkauf) || a.trip, label: pretty(a.menge, a.einheit) + " " + a.name + (a.packung ? ` (${packungen(a.menge, a.packung, a.einheit)})` : "") };
+      return { ...a, ...s, auto: true, autoTrip: a.trip, trip: plan().einEinkauf ? 1 : Number(s.einkauf) || a.trip, label: loeffel(a.menge, a.einheit) + " " + a.name + (a.packung ? ` (${packungen(a.menge, a.packung, a.einheit)})` : "") };
     });
     const manual = status.filter((s) => s.manuell).map((s) => ({ ...s, trip: plan().einEinkauf ? 1 : Number(s.einkauf) || 1, tage: [], label: s.name }));
     const all = [...auto, ...manual].filter((i) => !i.entfernt);
@@ -262,6 +270,7 @@ export function renderEinkauf(el) {
             <label class="check"><input type="checkbox" data-act="check" ${i.erledigt ? "checked" : ""}><span>${esc(i.label)}</span>${trip ? "" : `<span class="trip-tag">E${i.trip}</span>`}</label>
             <div class="shop-meta">
               ${i.fuer?.length ? `<small class="muted">für ${i.fuer.map(esc).join(", ")}</small>` : ""}
+              ${i.teile?.length ? `<small class="muted">· zusammengefasst aus ${i.teile.map(esc).join(" + ")}</small>` : ""}
               ${i.vorhanden ? `<small class="muted">· schon da / bringt jemand mit</small>` : ""}
               ${i.auto && i.trip !== i.autoTrip ? `<small class="muted">· von Hand verschoben</small>` : ""}
               ${i.hinweise.map((h) => `<small class="warn-txt"><span data-ic="triangle-alert"></span> ${esc(h)}</small>`).join("")}
