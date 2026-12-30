@@ -1,13 +1,20 @@
 // Einkaufsliste zusammenfassen (Daniel, 30.12.): Was im Laden dasselbe ist, steht nur einmal auf der Liste.
 // Betrifft nur die Einkaufsliste. Rezepte, Wünsche und die Mengenberechnung bleiben unverändert.
 // [Muster, Name auf der Liste, Umrechnung { Einheit: [Faktor, neue Einheit] }, nur bei diesen Gerichten]
-// Umrechnungen sind Küchenmaße: 1 EL = 15 ml/g, 1 Scheibe Käse = 25 g, 1 Gurke = 400 g, 1 Flasche Essig = 750 ml, 1 TL Salz = 12 Prisen.
+// Umrechnungen sind Küchenmaße: 1 EL = 15 ml/g, 1 Scheibe Käse = 25 g, 1 Gurke = 400 g, 1 Scheibe Brot = 50 g, 1 Flasche Essig = 750 ml, 1 TL Salz = 12 Prisen.
 const EL_G = { EL: [15, "g"], TL: [5, "g"], Prise: [0.4, "g"] };
 const EL_ML = { EL: [15, "ml"], TL: [5, "ml"] };
 const REGELN = [
   [/^gemüse$/, "Karotten", null, /gemüse-?sticks/i], // Gemüsesticks sind bei uns einfach Karotten
-  [/^(möhren?|karotten?|mohrrüben?)$/, "Karotten"],
+  [/^(möhren?|karotten?|mohrrüben?)$/, "Karotten", { "": [100, "g"] }],
   [/^(gurken?|salatgurken?)$/, "Gurke", { g: [1 / 400, ""] }],
+  [/^brot$/, "Brot", { g: [1 / 50, "Scheiben"], Scheibe: [1, "Scheiben"] }],
+  [/^toast(brot)?$/, "Toast", { g: [1 / 25, "Scheiben"], Scheibe: [1, "Scheiben"] }],
+  [/^tomaten?$/, "Tomaten", { "": [100, "g"] }],
+  [/^kartoffeln?$/, "Kartoffeln", { "": [100, "g"] }],
+  [/^zwiebeln?$/, "Zwiebeln", { g: [1 / 80, ""] }],
+  [/^(apfel|äpfel)$/, "Äpfel", { g: [1 / 150, ""] }],
+  [/^bananen?$/, "Bananen", { g: [1 / 120, ""] }],
   [/^(köpfe |kopf )?(salatkopf|kopfsalat)$/, "Kopfsalat"],
   [/^(wurst-?aufschnitt|aufschnittwurst|wurst)$/, "Wurst-Aufschnitt"],
   [/^(käse|schnittkäse|käse-?aufschnitt|scheibenkäse)$/, "Käse in Scheiben", { Scheiben: [25, "g"], Scheibe: [25, "g"] }],

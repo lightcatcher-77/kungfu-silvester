@@ -72,9 +72,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       const e = map.get(id) || { id, base, trip, name, einheit, menge: 0, kategorie: z0.abteilung || guessCategory(name, einheit), fuer: [], tage: [], teile: new Map() };
       if (z0.packung) e.packung = z0.packung;
       e.menge += menge;
-      // Woraus die Position besteht, falls verschiedene Namen oder Einheiten zusammengelegt wurden
-      const tk = orig.toLowerCase() + "|" + e0, t = e.teile.get(tk) || { name: orig, einheit: e0, menge: 0 };
-      t.menge += m0; e.teile.set(tk, t);
+      e.teile.set(orig.toLowerCase(), orig); // Namen in Rezepten und Wünschen, falls verschiedene zusammengelegt wurden
       if (!e.fuer.includes(label)) e.fuer.push(label);
       for (const d of tage) if (!e.tage.includes(d)) e.tage.push(d);
       map.set(id, e);
@@ -118,7 +116,7 @@ function buildAuto(meals, rezepte, leute = [], plan = {}) {
       if (td.length) put({ name: g.name, einheit: g.einheit, abteilung: kategorieVon(g), packung: g.packung }, td.reduce((a, d) => a + d.menge, 0), `${g.kaffee ? "Kaffee" : "Getränke"} ${td.map((d) => dayShort(d.tag)).join(", ")}`, t.nr, td.map((d) => d.tag));
     }
   }
-  return [...map.values()].map((e) => ({ ...e, teile: e.teile.size > 1 ? [...e.teile.values()].map((t) => `${loeffel(t.menge, t.einheit)} ${t.name}`) : [] }));
+  return [...map.values()].map((e) => ({ ...e, teile: e.teile.size > 1 ? [...e.teile.values()] : [] }));
 }
 
 /** Welche Mahlzeiten gehören zu welchem Einkauf? (für die Übersicht) */
@@ -270,7 +268,7 @@ export function renderEinkauf(el) {
             <label class="check"><input type="checkbox" data-act="check" ${i.erledigt ? "checked" : ""}><span>${esc(i.label)}</span>${trip ? "" : `<span class="trip-tag">E${i.trip}</span>`}</label>
             <div class="shop-meta">
               ${i.fuer?.length ? `<small class="muted">für ${i.fuer.map(esc).join(", ")}</small>` : ""}
-              ${i.teile?.length ? `<small class="muted">· zusammengefasst aus ${i.teile.map(esc).join(" + ")}</small>` : ""}
+              ${i.teile?.length ? `<small class="muted">· zusammengefasst aus ${i.teile.map(esc).join(", ")}</small>` : ""}
               ${i.vorhanden ? `<small class="muted">· schon da / bringt jemand mit</small>` : ""}
               ${i.auto && i.trip !== i.autoTrip ? `<small class="muted">· von Hand verschoben</small>` : ""}
               ${i.hinweise.map((h) => `<small class="warn-txt"><span data-ic="triangle-alert"></span> ${esc(h)}</small>`).join("")}
