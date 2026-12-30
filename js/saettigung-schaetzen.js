@@ -52,11 +52,11 @@ const NAEHR = [
   [/avocado/i, 160, 2, 150, 0, 150],
   [/banane/i, 90, 1, 120, 10, 0],
   [/apfelmus/i, 70, 0, 0, 0, 700],
-  [/saft|cola|limo/i, 44, 0, 200, 0, 1000],
+  [/saft|(?<!ru)cola|limo/i, 44, 0, 200, 0, 1000],
   [/äpfel|apfel|birne|orange|obst|beere|traube|kiwi|mango/i, 52, 0.5, 150, 15, 300],
   [/tomatenmark/i, 80, 4, 0, 0, 200],
   [/oliven/i, 140, 1, 4, 0, 160],
-  [/passata|tomate|gurke|paprika|zwiebel|knoblauch|möhre|karotte|lauch|zucchini|champignon|pilz|salat|spinat|gemüse|kohl|brokkoli|aubergine|ingwer|sellerie/i, 25, 1.3, 120, 10, 400],
+  [/passata|tomate|gurke|paprika|zwiebel|knoblauch|möhre|karotte|lauch|zucchini|champignon|pilz|salat|rucola|spinat|gemüse|kohl|brokkoli|aubergine|ingwer|sellerie/i, 25, 1.3, 120, 10, 400],
 ];
 const JE = { g: 1, ml: 1, kg: 1000, l: 1000, el: 12, tl: 4, prise: 0, zehe: 4, zehen: 4, bund: 30, tasse: 150 };
 
