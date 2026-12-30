@@ -51,5 +51,7 @@ export function checkliste(name, { ideen = [], programm = [], mahlzeiten = [] })
   const haupt = meals.filter((m) => m.haupt === name);
   const hilft = meals.filter((m) => helferVon(m).includes(name));
   const bringt = mahlzeiten.filter((m) => m.typ === "mitbring" && m.von === name);
-  return { vorschlaege, haupt, hilft, bringt };
+  // Abgestimmt = mindestens ein Daumen hoch: Nur danach wird für die Person eingekauft (siehe buffet-calc.js)
+  const stimmen = (kind) => mahlzeiten.filter((m) => m.typ === kind && (m.stimmen || []).includes(name));
+  return { vorschlaege, haupt, hilft, fruehstueck: stimmen("fruehstueck"), mittag: stimmen("mittag"), bringt };
 }

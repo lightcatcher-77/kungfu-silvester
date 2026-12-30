@@ -327,12 +327,14 @@ function watchOverview(el) {
 }
 
 // Checkliste der Gang auf der Startseite: Jeder, der die ganze Zeit da ist, schlägt mindestens einen Programmpunkt vor,
-// ist bei einer Mahlzeit hauptverantwortlich, hilft bei einer anderen mit und bringt etwas fürs Silvester-Buffet mit.
+// ist bei einer Mahlzeit hauptverantwortlich, hilft bei einer anderen mit, stimmt für Frühstück und Mittagessen ab und bringt etwas fürs Silvester-Buffet mit.
 // Rara und Mike stehen nur mit dem Buffet-Punkt drin. Abgehakt wird automatisch aus den Daten.
 const PUNKTE = [
   { key: "vorschlaege", text: "Programmpunkt vorgeschlagen", href: "#ideen" },
   { key: "haupt", text: "Hauptverantwortlich bei einer Mahlzeit", href: "#essen" },
   { key: "hilft", text: "Bei einer Mahlzeit mitgeholfen", href: "#essen" },
+  { key: "fruehstueck", text: "Fürs Frühstück abgestimmt", href: "#fruehstueck" },
+  { key: "mittag", text: "Fürs Mittagessen abgestimmt", href: "#mittag" },
   { key: "bringt", text: "Fürs Silvester-Buffet etwas eingetragen", href: "#buffet" },
 ];
 function drawGang($g, data) {
@@ -351,10 +353,11 @@ function drawGang($g, data) {
   const mitHaupt = meals.filter((m) => m.haupt).length, mitHelfer = meals.filter((m) => helferVon(m).length >= MIN_HELFER).length;
   const detail = (c, key) => key === "vorschlaege" ? c.vorschlaege.map((x) => x.titel).filter(Boolean).slice(0, 2).join(", ")
     : key === "bringt" ? c.bringt.map((x) => x.name).filter(Boolean).join(", ")
+    : key === "fruehstueck" || key === "mittag" ? `${c[key].length}× Daumen hoch`
     : c[key].map((m) => `${m.art} ${dayShort(m.tag)}`).join(", ");
   $g.innerHTML = `
     <h3><span data-ic="list-checks"></span> Checkliste der Gang</h3>
-    <p class="muted"><small>Für alle, die die ganze Zeit da sind: mindestens ein Programmpunkt, einmal hauptverantwortlich und einmal mithelfen beim Essen (Snacks zählen nicht).${buffet ? ` Fürs Silvester-Buffet bringt jeder ${MITBRING.min} bis ${MITBRING.max} Sachen mit${gaeste.length ? `, auch ${gaeste.map((p) => esc(p.name)).join(" und ")}` : ""}.` : ""} Hakt sich von selbst ab.</small></p>
+    <p class="muted"><small>Für alle, die die ganze Zeit da sind: mindestens ein Programmpunkt, einmal hauptverantwortlich und einmal mithelfen beim Essen (Snacks zählen nicht). Stimmt außerdem für <a href="#fruehstueck">Frühstück</a> und <a href="#mittag">Mittagessen</a> ab: Eingekauft wird nur für die, die mindestens einen Daumen hoch gegeben haben.${buffet ? ` Fürs Silvester-Buffet bringt jeder ${MITBRING.min} bis ${MITBRING.max} Sachen mit${gaeste.length ? `, auch ${gaeste.map((p) => esc(p.name)).join(" und ")}` : ""}.` : ""} Hakt sich von selbst ab.</small></p>
     <div class="gang-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${gesamt}" aria-valuenow="${erledigt}"><i style="width:${pct}%"></i></div>
     <p class="meta"><b>${erledigt} von ${gesamt}</b> Haken · Mahlzeiten mit Hauptverantwortlichem ${mitHaupt} von ${meals.length}, mit Helfer ${mitHelfer} von ${meals.length}</p>
     <ul class="gang-list">${zeilen.map(({ p, c, soll, n }) => `
