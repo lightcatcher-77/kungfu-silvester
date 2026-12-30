@@ -4,7 +4,7 @@
 // Sättigungsmodell (nur Daumen hoch zählen, Daniel 29.12.):
 //  - Jede Person hat pro Mahlzeit ein Budget von 1,0 (= satt).
 //  - Das Budget wird gleichmäßig auf alles verteilt, wofür die Person einen Daumen hoch gegeben hat
-//    (und was an dem Tag angeboten wird). Ohne Daumen hoch wird für sie nichts eingeplant.
+//    und gilt für alle Tage. Ohne Daumen hoch wird für sie nichts eingeplant.
 //  - Jedes Gericht hat einen Sättigungswert: wie viel vom Budget eine Portion füllt. Höchstens 1,0.
 //  - Portionen pro Person = Budget-Anteil / Sättigungswert, höchstens MAXP pro Gericht. Was dadurch übrig
 //    bleibt, geht auf die anderen gewählten Gerichte, damit die Person insgesamt satt wird.
@@ -128,7 +128,7 @@ export function berechne(items, leute, days, kind, f = STANDARD) {
   const tage = {};
   const zutaten = new Map();
   for (const day of days) {
-    const heute = items.filter((i) => (i.tage?.length ? i.tage : days).includes(day));
+    const heute = items; // Daumen hoch gelten für alle Tage (Daniel, 30.12.), ein altes Feld "tage" am Gericht zählt nicht mehr
     if (!heute.length) continue;
     const rows = new Map(heute.map((i) => [i.id, { item: i, portionen: 0, esser: [] }]));
     const hinweise = [], plan = [];

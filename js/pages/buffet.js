@@ -38,7 +38,7 @@ export const renderFruehstueck = (el) => renderBuffet("fruehstueck", el);
 export const renderMittag = (el) => renderBuffet("mittag", el);
 
 function renderBuffet(kind, el) {
-  const cfg = BUFFETS[kind], T = TEXTE[kind], DAYS = cfg.days, W = cfg.wort;
+  const cfg = BUFFETS[kind], T = TEXTE[kind], W = cfg.wort;
   let docs = [], leute = [];
   let editing = null; // Wunsch-Objekt oder {neu: true}
 
@@ -60,7 +60,7 @@ function renderBuffet(kind, el) {
       <summary>So wird gerechnet</summary>
       <ul>
         <li>Es zählen nur die Daumen hoch. Wer bei einem Gericht keinen Daumen hoch gibt, wird dafür nicht eingeplant. Daumen runter ist nur ein Hinweis für die anderen.</li>
-        <li>Für jede Person wird pro Mahlzeit einmal „satt“ eingeplant, gleichmäßig verteilt auf alles, was sie gewählt hat und was es an dem Tag gibt. Bei drei Daumen macht also jedes Gericht ein Drittel satt.</li>
+        <li>Für jede Person wird pro Mahlzeit einmal „satt“ eingeplant, gleichmäßig verteilt auf alles, was sie gewählt hat. Die Daumen gelten für alle Tage. Bei drei Daumen macht also jedes Gericht ein Drittel satt.</li>
         <li>Jedes Gericht hat einen Sättigungswert. Er wird aus den Zutaten geschätzt, im Vergleich zu Haferflocken mit Skyr (= 1,0), und lässt sich beim Gericht ändern. Je weniger etwas satt macht, desto mehr Portionen gibt es davon, höchstens etwa ${MAXP} pro Person und Gericht. Der Rest geht auf die anderen gewählten Gerichte.</li>
         <li>Wenn du nicht weißt, wie viel Gramm von was in eine Portion gehört (z. B. Haferflocken mit Skyr und Hafermilch), tippe beim Gericht auf „Mengen mit KI ergänzen“.</li>
         <li>Wer noch gar keinen Daumen hoch gegeben hat, für den wird nichts eingekauft. Gerichte ohne Mengen (z. B. Reste) zählen nicht zum Sattwerden.</li>
@@ -78,7 +78,7 @@ function renderBuffet(kind, el) {
 
   async function create(data) {
     const id = kind.slice(0, 2) + "-" + slug(data.name) + "-" + Date.now().toString(36);
-    await set("mahlzeiten", id, { typ: kind, tage: DAYS, stimmen: [myName()], von: myName(), erstellt: Date.now(), ...data });
+    await set("mahlzeiten", id, { typ: kind, stimmen: [myName()], von: myName(), erstellt: Date.now(), ...data });
   }
 
   function drawQuick() {
@@ -99,7 +99,7 @@ function renderBuffet(kind, el) {
   });
 
   function showForm(autoKi = false) {
-    const w = editing, tage = w.tage?.length ? w.tage : DAYS;
+    const w = editing;
     $slot.innerHTML = `
       <form class="card form" id="f">
         <h3>${w.neu ? T.eigen : esc(w.name) + " bearbeiten"}</h3>
@@ -111,9 +111,6 @@ function renderBuffet(kind, el) {
         <p class="ai-status muted" id="ai-status" aria-live="polite"></p>
         <label>Wie satt macht 1 Portion? <small class="muted">(Haferflocken mit Skyr: ${prozentText(1, faktorenVon(docs))})</small>
           <select name="sat">${satOptions(satVon(w), istSatAuto(w), faktorenVon(docs))}</select></label>
-        <fieldset class="chips"><legend>An welchen Tagen?</legend>
-          ${DAYS.map((d) => `<label class="chip"><input type="checkbox" name="tage" value="${d}" ${tage.includes(d) ? "checked" : ""}> ${esc(dayShort(d))}</label>`).join("")}
-        </fieldset>
         <div class="actions"><button class="btn" type="button" id="cancel">Abbrechen</button><button class="btn primary" type="submit">Speichern</button></div>
       </form>`;
     const f = $slot.querySelector("#f");
@@ -140,9 +137,8 @@ function renderBuffet(kind, el) {
     f.querySelector("#cancel").addEventListener("click", () => { $slot.innerHTML = ""; editing = null; });
     f.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const picked = [...f.querySelectorAll("[name=tage]:checked")].map((c) => c.value);
       const data = {
-        name: f.name.value.trim(), ...(f.sat.value === "auto" ? { satAuto: true } : { sat: clampSat(f.sat.value), satAuto: false }), tage: picked.length ? picked : DAYS,
+        name: f.name.value.trim(), ...(f.sat.value === "auto" ? { satAuto: true } : { sat: clampSat(f.sat.value), satAuto: false }),
         zutaten: lines(f.zutaten.value).map(parseIngredient),
       };
       if (w.neu) await create(data); else await set("mahlzeiten", w.id, data);
@@ -158,14 +154,13 @@ function renderBuffet(kind, el) {
     $wishes.innerHTML = list.map((w) => {
       const voted = (w.stimmen || []).includes(me);
       const downed = (w.dagegen || []).includes(me);
-      const tage = (w.tage?.length ? w.tage : DAYS);
       return `
       <article class="card fr-item" data-id="${w.id}">
         <div class="idea-top">
           <div>
             <h3>${esc(w.name)}</h3>
             <p class="meta">1 Portion: ${esc(portionText(w))}</p>
-            <p class="meta">macht satt: Mann etwa ${Math.round(satVon(w) * fakt.mann)} %, Frau etwa ${Math.round(satVon(w) * fakt.frau)} %${istSatAuto(w) ? " (geschätzt)" : ""} · ${tage.length === DAYS.length ? "an allen Tagen" : tage.map(dayShort).map(esc).join(", ")}</p>
+            <p class="meta">macht satt: Mann etwa ${Math.round(satVon(w) * fakt.mann)} %, Frau etwa ${Math.round(satVon(w) * fakt.frau)} %${istSatAuto(w) ? " (geschätzt)" : ""}</p>
           </div>
           <div class="votes">
             <button class="vote ${voted ? "on" : ""}" data-act="vote" type="button" aria-pressed="${voted}" aria-label="${T.vote}" title="${esc((w.stimmen || []).join(", "))}">
@@ -220,7 +215,7 @@ function renderBuffet(kind, el) {
               <div class="fr-qty">${r.portionen ? `${fmtNum(Math.ceil(r.portionen * 2) / 2)} Portionen` : "ohne Mengen"}</div>
               <small class="muted">${r.portionen ? r.item.zutaten.map((z) => esc(formatIngredient(z, r.portionen))).join(", ") : "wird nicht eingekauft"}</small></div>`).join("")}
           ${ohne.length ? `<p class="meta"><small>Ohne Daumen, nicht eingeplant: ${ohne.map((r) => esc(r.item.name)).join(", ")}</small></p>` : ""}
-          ${t.hinweise.length ? `<p class="warn"><span data-ic='triangle-alert'></span> Wird davon nicht satt: ${t.hinweise.map((h) => `${esc(h.name)} (${h.fill > 0.005 ? `ca. ${Math.round(h.fill * 100)} %` : "nichts Passendes an diesem Tag"})`).join(", ")}. Ein weiterer Daumen hoch hilft.</p>` : ""}
+          ${t.hinweise.length ? `<p class="warn"><span data-ic='triangle-alert'></span> Wird davon nicht satt: ${t.hinweise.map((h) => `${esc(h.name)} (${h.fill > 0.005 ? `ca. ${Math.round(h.fill * 100)} %` : "nur Gerichte ohne Mengen gewählt"})`).join(", ")}. Ein weiterer Daumen hoch hilft.</p>` : ""}
           ${t.plan.length ? `<details><summary>Wer bekommt wie viel?</summary>${t.plan.map((p) => `<p class="meta"><b>${esc(p.name)}</b>: ${p.teile.map((x) => `${genau(x.portionen)} × ${esc(x.name)}`).join(", ") || "nichts"}</p>`).join("")}<p class="meta"><small>In Portionen, ohne die ${Math.round((RESERVE - 1) * 100)} % Reserve.</small></p></details>` : ""}
         </section>`;
       }).join("")}
